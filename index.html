@@ -2621,7 +2621,7 @@ var EMVE_SUBJ_MR={'Marathi':'मराठी','Hindi':'हिंदी','English
   'Parisar 1':'परिसर अभ्यास भाग 1','Parisar 2':'परिसर अभ्यास भाग 2','History':'इतिहास','Geography':'भूगोल','Samaj A':'सामाजिक शास्त्रे',
   'Art':'कला','Arts':'कला','Karya':'कार्यानुभव','Sports':'शारीरिक शिक्षण'};
 /* 5 वी: वेळापत्रकातील परिसर अभ्यास भाग 1 + भाग 2 = निकालात एकच विषय 'Parisar' (दोन्ही शिक्षक भरू शकतात) */
-EMVE_CAT['Parisar']='परिसर अभ्यास';EMVE_CAT['Math 1']=EMVE_CAT['Math 2']='गणित';EMVE_SUBJ_MR['Math 1']='गणित भाग 1';EMVE_SUBJ_MR['Math 2']='गणित भाग 2';EMVE_SUBJ_MR['Parisar']='परिसर अभ्यास';
+EMVE_CAT['Parisar']='परिसर अभ्यास';EMVE_CAT['Samaj']=EMVE_SOC;EMVE_SUBJ_MR['Samaj']='सामाजिक शास्त्रे';EMVE_CAT['Math 1']=EMVE_CAT['Math 2']='गणित';EMVE_SUBJ_MR['Math 1']='गणित भाग 1';EMVE_SUBJ_MR['Math 2']='गणित भाग 2';EMVE_SUBJ_MR['Parisar']='परिसर अभ्यास';
 var emveWorkload=null;
 function emveParseWorkload(rows){
   emveWorkload=[];
@@ -2630,15 +2630,19 @@ function emveParseWorkload(rows){
     if(t&&sb&&c&&/^5/.test(c)&&/^Parisar [12]$/.test(sb)){sb='Parisar';if(emveWorkload.some(function(w){return w.cls===c&&w.subject===sb&&emveSameName(w.teacher,t);}))return;}
     /* 9 वी, 10 वी गणित: वेळापत्रकातील 'Math' = गणित भाग 1 + भाग 2 (गुण वेगवेगळे) */
     if(t&&sb&&(c==='9'||c==='10')&&/^Maths?$/.test(sb)){['Math 1','Math 2'].forEach(function(m){if(!emveWorkload.some(function(w){return w.cls===c&&w.subject===m&&emveSameName(w.teacher,t);}))emveWorkload.push({teacher:t,subject:m,cls:c});});return;}
+    /* 8 वी: इतिहास + भूगोल = एकच पेपर 'सामाजिक शास्त्रे' (Samaj) — दोन्ही शिक्षक गुण भरू शकतात; नोंदी इतिहास/भूगोल वेगळ्याच */
+    if(t&&sb&&c==='8'&&/^(History|Geography)$/.test(sb)&&!emveWorkload.some(function(w){return w.cls===c&&w.subject==='Samaj'&&emveSameName(w.teacher,t);}))emveWorkload.push({teacher:t,subject:'Samaj',cls:c});
     if(t&&sb&&c)emveWorkload.push({teacher:t,subject:sb,cls:c});
   });
 }
 function emveSameName(a,b){return String(a||'').replace(/\s+/g,' ').trim().toLowerCase()===String(b||'').replace(/\s+/g,' ').trim().toLowerCase();}
 /* subjects that get marks in a class (only ones that appear on the progress card); teacher = only own */
-function emveClassSubjects(cls,teacher){
+function emveMk8Skip(cls,sb){return cls==='8'&&(sb==='History'||sb==='Geography');}
+function emveClassSubjects(cls,teacher,all){
   var out=[];
   (emveWorkload||[]).forEach(function(w){
     if(w.cls!==cls||!EMVE_CAT[w.subject])return;
+    if(!all&&emveMk8Skip(w.cls,w.subject))return;
     if(teacher&&!emveSameName(w.teacher,teacher))return;
     if(out.indexOf(w.subject)<0)out.push(w.subject);
   });
@@ -2931,7 +2935,7 @@ function emveNtSplit(subj,txt){
 function emveNtLines(txt,subj){var p=subj?emveNtSplit(subj,txt).filter(Boolean):String(txt||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);if(p.length<2)return emveEsc(p[0]||'');return p.map(function(x,i){return (i+1)+'. '+emveEsc(x);}).join('<br>');}
 function emveNote(cls,sb,sId,t){var n=emveNotes[cls+'|'+sb+'|'+sId];return n&&n[t]?n[t]:'';}
 function emveAttr(t){return emveEsc(String(t||'')).replace(/"/g,'&quot;');}
-function emveNoteSubjects(cls,teacher){return emveClassSubjects(cls,teacher).filter(function(sb){return EMVE_NOTE_SUBJ[sb];});}
+function emveNoteSubjects(cls,teacher){return emveClassSubjects(cls,teacher,true).filter(function(sb){return EMVE_NOTE_SUBJ[sb];});}
 /* fetch saved notes of the given subjects; a failed read is remembered so entry can be blocked */
 function emveLoadNotes(cls,subjects,done){
   var todo=subjects.filter(function(sb){return !emveNotesLoaded[cls+'|'+sb];});
@@ -3005,9 +3009,9 @@ function emvePgCT(cls){for(var i=0;i<TEACHERS.length;i++){var t=TEACHERS[i];if(t
 function emvePgMe(){return curRole==='shik'&&curTc?emvePgTc(curTc.ttName||curTc.name).k:'';}
 function emvePgTabs(t){
   var out=[],me=emvePgMe(),my=me&&curTc.classOf?normalizeClass(curTc.classOf):'';function add(n){if(out.indexOf(n)<0)out.push(n);}
-  if(me){(emveWorkload||[]).forEach(function(w){if(!EMVE_CAT[w.subject]||!getCls(w.cls)||emvePgTc(w.teacher).k!==me)return;emvePgAddMk(add,w.cls,w.subject,t);if(emvePg58(w.cls)&&EMVE_NOTE_SUBJ[w.subject])emvePgAddNt(add,w.cls,w.subject);});
+  if(me){(emveWorkload||[]).forEach(function(w){if(!EMVE_CAT[w.subject]||!getCls(w.cls)||emvePgTc(w.teacher).k!==me)return;if(!emveMk8Skip(w.cls,w.subject))emvePgAddMk(add,w.cls,w.subject,t);if(emvePg58(w.cls)&&EMVE_NOTE_SUBJ[w.subject])emvePgAddNt(add,w.cls,w.subject);});
     if(my&&getCls(my)){if(emvePg58(my))add(emveNotesTab(my,EMVE_CT));add('att_'+my);add('info_'+my);add(EMVE_ATT_WD);}return out;}
-  (emveWorkload||[]).forEach(function(w){if(!EMVE_CAT[w.subject]||!getCls(w.cls))return;emvePgAddMk(add,w.cls,w.subject,t);if(emvePg58(w.cls)&&EMVE_NOTE_SUBJ[w.subject])emvePgAddNt(add,w.cls,w.subject);});
+  (emveWorkload||[]).forEach(function(w){if(!EMVE_CAT[w.subject]||!getCls(w.cls))return;if(!emveMk8Skip(w.cls,w.subject))emvePgAddMk(add,w.cls,w.subject,t);if(emvePg58(w.cls)&&EMVE_NOTE_SUBJ[w.subject])emvePgAddNt(add,w.cls,w.subject);});
   CLASSES.forEach(function(c){if(emvePg58(c.id))add(emveNotesTab(c.id,EMVE_CT));add('att_'+c.id);add('info_'+c.id);});
   add(EMVE_ATT_WD);return out;
 }
@@ -3041,13 +3045,13 @@ function emvePgBuild(t,data){
   (emveWorkload||[]).forEach(function(w){
     var cls=w.cls,sb=w.subject;if(!EMVE_CAT[sb]||!getCls(cls))return;
     var tc=emvePgTc(w.teacher),c58=emvePg58(cls),art=c58&&emveSubjGrp(sb)==='art';
-    var r=cnt(cls,emvePgMkRows(data,emvePgMkTab(cls,sb,t)),function(o){
+    var r;if(!emveMk8Skip(cls,sb)){r=cnt(cls,emvePgMkRows(data,emvePgMkTab(cls,sb,t)),function(o){
       if(!c58)return v(o,'s'+t+'l')&&v(o,'s'+t+'t')?1:0;
       if(art)return v(o,T+'fa_prat')?1:0;
       if(!v(o,T+'sa_lekh'))return 0;
       for(var k in o){if(k.indexOf(T+'fa_')===0&&v(o,k))return 1;}return 0;
     });
-    items.push({cls:cls,kind:'mk',sb:sb,tc:tc,d:r.d,n:r.n,err:r.err});
+    items.push({cls:cls,kind:'mk',sb:sb,tc:tc,d:r.d,n:r.n,err:r.err});}
     if(c58&&EMVE_NOTE_SUBJ[sb]){r=cnt(cls,emvePgNtRows(data,cls,sb),function(o){return v(o,'t'+t)?1:0;});items.push({cls:cls,kind:'nt',sb:sb,tc:tc,d:r.d,n:r.n,err:r.err});}
   });
   /* attendance: only finished months of this term that have working days set */
