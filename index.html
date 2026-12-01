@@ -718,6 +718,10 @@ table.pc2-tbl{width:100%!important;max-width:100%!important;margin:0;border-coll
 #emve-print-root.ep-raw .ep-body{font-size:11.5pt;}
 #emve-print-root.ep-raw .ep-body table:not(.ep-plain) th,#emve-print-root.ep-raw .ep-body table:not(.ep-plain) td{padding:7px 8px!important;font-size:11pt!important;}
 #emve-print-root.ep-raw .ep-body table{margin-bottom:14px!important;}
+/* exam supervision sheet: bigger letters and taller rows so it fills the A4 page (too long = whole page shrinks to one page) */
+#emve-print-root .ep-body table.ex-pt{font-size:13pt!important;}
+#emve-print-root .ep-body table.ex-pt th,#emve-print-root .ep-body table.ex-pt td{padding:var(--exp,6px) 6px!important;line-height:1.25!important;}
+#emve-print-root .ex-info{font-size:13pt!important;}
 #emve-print-root.ep-wk .ep-sp{height:0;}
 #emve-print-root .ep-sign{display:flex;justify-content:space-between;margin-top:40px;font-size:10.5pt;font-weight:700;text-align:center;}
 #emve-print-root .ep-sign div{min-width:150px;border-top:0.6pt solid #000;padding-top:4px;}
@@ -1800,7 +1804,7 @@ function exPrint(sid){
   var ds=t?exDutyOf(ex.id,t.sid).filter(function(d){return d.blk.charAt(0)!=='#';}):[];
   var list=ds.length?ds.slice().sort(function(a,b){return (parseInt(a.blk,10)||0)-(parseInt(b.blk,10)||0);}).map(function(d){return {n:exTcName(d.tc),b:d.blk};}):
     (TEACHERS||[]).filter(function(x){return exRole(x)==='ड्यूटी';}).map(function(x){return {n:x.full||x.name,b:''};});
-  var sup='<table class="ex-pt"><thead><tr><th style="width:40px;">अ.क्र.</th><th>पर्यवेक्षकाचे नाव</th><th style="width:90px;">ब्लॉक क्रमांक</th><th>स्वाक्षरी</th></tr></thead><tbody>'+
+  var sup='<table class="ex-pt ex-sup"><thead><tr><th style="width:40px;">अ.क्र.</th><th>पर्यवेक्षकाचे नाव</th><th style="width:90px;">ब्लॉक क्रमांक</th><th>स्वाक्षरी</th></tr></thead><tbody>'+
     list.map(function(x){i++;return '<tr><td style="text-align:center;">'+i+'</td><td>'+emveEsc(x.n)+'</td><td style="text-align:center;font-weight:800;">'+emveEsc(x.b)+'</td><td></td></tr>';}).join('')+'<tr><td>&nbsp;</td><td></td><td></td><td></td></tr></tbody></table>';
   var rows='';
   bl.forEach(function(b){
@@ -1815,8 +1819,10 @@ function exPrint(sid){
   var hz='<div style="text-align:center;font-weight:800;margin:14px 0 6px;">हजेरी तक्ता</div><table class="ex-pt"><thead><tr><th>ब्लॉक</th><th>इयत्ता</th><th>विषय</th><th>नंबर</th><th>एकूण</th><th style="width:28%;">गैरहजर</th><th>एकूण विद्यार्थी</th><th>स्वाक्षरी</th></tr></thead><tbody>'+rows+
     '<tr class="ex-bt"><td colspan="6"></td><td style="text-align:center;font-weight:800;">'+tot+'</td><td></td></tr></tbody></table>';
   var dt=t&&t.date?formatDateIndian(t.date):'&nbsp;&nbsp;&nbsp;&nbsp; / &nbsp;&nbsp;&nbsp;&nbsp; / '+new Date().getFullYear();
-  var info='<div style="display:flex;justify-content:space-around;flex-wrap:wrap;font-weight:700;margin:4px 0 10px;border-top:1px solid #333;padding-top:6px;"><span>परीक्षा: '+emveEsc(ex.name)+'</span><span>दि. '+dt+'</span>'+(t?'<span>सत्र: '+emveEsc(t.ses)+'</span>':'')+'<span>वेळ: '+(t&&t.time?emveEsc(t.time):'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ते &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;')+'</span></div>';
-  emvePrint('<div>'+info+sup+hz+'</div>',{title:'पर्यवेक्षण तक्ता',sub:' ',orient:'portrait',onePage:true});
+  var info='<div class="ex-info" style="display:flex;justify-content:space-around;flex-wrap:wrap;font-weight:700;margin:4px 0 10px;border-top:1px solid #333;padding-top:6px;"><span>परीक्षा: '+emveEsc(ex.name)+'</span><span>दि. '+dt+'</span>'+(t?'<span>सत्र: '+emveEsc(t.ses)+'</span>':'')+'<span>वेळ: '+(t&&t.time?emveEsc(t.time):'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ते &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;')+'</span></div>';
+  /* row height from the number of rows, so one A4 page is filled with big letters */
+  var R=(list.length+1)+(rows.match(/<tr/g)||[]).length+3,pad=Math.max(3,Math.min(14,Math.floor((780/R-21)/2)));
+  emvePrint('<div style="--exp:'+pad+'px">'+info+sup+hz+'</div>',{title:'पर्यवेक्षण तक्ता',sub:' ',orient:'portrait',onePage:true});
 }
 
 /* ===== tab: पर्यवेक्षक (supervisors per session) ===== */
