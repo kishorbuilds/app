@@ -720,8 +720,19 @@ table.pc2-tbl{width:100%!important;max-width:100%!important;margin:0;border-coll
 #emve-print-root.ep-raw .ep-body table{margin-bottom:14px!important;}
 /* exam supervision sheet: bigger letters and taller rows so it fills the A4 page (too long = whole page shrinks to one page) */
 #emve-print-root .ep-body table.ex-pt{font-size:13pt!important;}
-#emve-print-root .ep-body table.ex-pt th,#emve-print-root .ep-body table.ex-pt td{padding:var(--exp,6px) 6px!important;line-height:1.25!important;}
+#emve-print-root .ep-body table.ex-pt th,#emve-print-root .ep-body table.ex-pt td{padding:6px 6px!important;line-height:1.25!important;}
+/* exam sheet size steps: ex-s0 biggest … ex-s7 smallest; the print picks the biggest that fits one page */
+#emve-print-root .ex-s0 table.ex-pt{font-size:13pt!important;}#emve-print-root .ex-s0 table.ex-pt th,#emve-print-root .ex-s0 table.ex-pt td{padding:12px 6px!important;}#emve-print-root .ex-s0 .ex-info{font-size:13pt!important;}
+#emve-print-root .ex-s1 table.ex-pt{font-size:13pt!important;}#emve-print-root .ex-s1 table.ex-pt th,#emve-print-root .ex-s1 table.ex-pt td{padding:9px 6px!important;}#emve-print-root .ex-s1 .ex-info{font-size:13pt!important;}
+#emve-print-root .ex-s2 table.ex-pt{font-size:13pt!important;}#emve-print-root .ex-s2 table.ex-pt th,#emve-print-root .ex-s2 table.ex-pt td{padding:6px 6px!important;}#emve-print-root .ex-s2 .ex-info{font-size:13pt!important;}
+#emve-print-root .ex-s3 table.ex-pt{font-size:12pt!important;}#emve-print-root .ex-s3 table.ex-pt th,#emve-print-root .ex-s3 table.ex-pt td{padding:5px 6px!important;}#emve-print-root .ex-s3 .ex-info{font-size:12pt!important;}
+#emve-print-root .ex-s4 table.ex-pt{font-size:11.5pt!important;}#emve-print-root .ex-s4 table.ex-pt th,#emve-print-root .ex-s4 table.ex-pt td{padding:4px 6px!important;}#emve-print-root .ex-s4 .ex-info{font-size:11.5pt!important;}
+#emve-print-root .ex-s5 table.ex-pt{font-size:11pt!important;}#emve-print-root .ex-s5 table.ex-pt th,#emve-print-root .ex-s5 table.ex-pt td{padding:3px 6px!important;}#emve-print-root .ex-s5 .ex-info{font-size:11pt!important;}
+#emve-print-root .ex-s6 table.ex-pt{font-size:10.5pt!important;}#emve-print-root .ex-s6 table.ex-pt th,#emve-print-root .ex-s6 table.ex-pt td{padding:2px 6px!important;}#emve-print-root .ex-s6 .ex-info{font-size:10.5pt!important;}
+#emve-print-root .ex-s7 table.ex-pt{font-size:10pt!important;}#emve-print-root .ex-s7 table.ex-pt th,#emve-print-root .ex-s7 table.ex-pt td{padding:1px 6px!important;}#emve-print-root .ex-s7 .ex-info{font-size:10pt!important;}
 #emve-print-root .ex-info{font-size:13pt!important;}
+.ex-info>span{display:inline-block;margin:0 10px;}
+#emve-print-root .ep-page:has(.ex-pt){min-width:0!important;}
 #emve-print-root.ep-wk .ep-sp{height:0;}
 #emve-print-root .ep-sign{display:flex;justify-content:space-between;margin-top:40px;font-size:10.5pt;font-weight:700;text-align:center;}
 #emve-print-root .ep-sign div{min-width:150px;border-top:0.6pt solid #000;padding-top:4px;}
@@ -1543,7 +1554,8 @@ function exParse(R){
   exList=[];R.Exams.slice(1).forEach(function(x){var id=exId(x[0]);if(!id)return;exList.push({id:id,name:String(x[1]||''),cls:String(x[2]||'').split('|').map(normalizeClass).filter(Boolean),halls:String(x[3]||'').split('|').map(exId).filter(Boolean),on:normalizeDate(String(x[4]||'')),pb:parseInt(x[5],10)===1?1:2});});
   exBlk=[];R.ExamBlocks.slice(1).forEach(function(x){var id=exId(x[0]);if(!id)return;exBlk.push({ex:id,blk:parseInt(x[1],10)||1,hall:exId(x[2]),cap:parseInt(x[3],10)||0,cls:normalizeClass(x[4]),from:String(x[5]==null?'':x[5]),to:String(x[6]==null?'':x[6]),n:parseInt(x[7],10)||0,side:String(x[8]||'')});});
   exTT=[];R.ExamTT.slice(1).forEach(function(x,i){var id=exId(x[0]);if(!id)return;var sb={};String(x[4]||'').split('|').forEach(function(p){var j=p.indexOf(':');if(j>0){var c=normalizeClass(p.slice(0,j));if(c)sb[c]=p.slice(j+1).trim();}});
-    exTT.push({ex:id,date:normalizeDate(String(x[1]||'')),ses:String(x[2]||'सकाळ'),time:String(x[3]||''),sb:sb,sid:exId(x[5])||('S'+i)});});
+    var tm={};String(x[6]||'').split('|').forEach(function(p){var j=p.indexOf(':');if(j>0){var c=normalizeClass(p.slice(0,j));if(c)tm[c]=p.slice(j+1).trim();}});
+    exTT.push({ex:id,date:normalizeDate(String(x[1]||'')),ses:String(x[2]||'सकाळ'),time:String(x[3]||''),sb:sb,tm:tm,sid:exId(x[5])||('S'+i)});});
   exDuty=[];R.ExamDuty.slice(1).forEach(function(x){var id=exId(x[0]);if(!id)return;exDuty.push({ex:id,sid:String(x[1]||''),blk:String(x[2]||''),tc:String(x[3]||'')});});
 }
 var exBusy={},exPend={};
@@ -1565,7 +1577,7 @@ function exSaveSet(msg){exSave('ExamSet',function(){return [['सेटिंग
 function exSaveStaff(msg){exSave('ExamStaff',function(){return [['शिक्षक','भूमिका']].concat(Object.keys(exStaff).map(function(k){return [k,exStaff[k]];}));},msg);}
 function exSaveList(){exSave('Exams',function(){return [['ID','परीक्षा','वर्ग','हॉल','तयार','बेंचवर']].concat(exList.map(function(e){return [e.id,e.name,e.cls.join('|'),e.halls.join('|'),e.on,e.pb];}));});}
 function exSaveBlk(msg){exSave('ExamBlocks',function(){return [['ExamID','ब्लॉक','हॉल','क्षमता','वर्ग','पासून','पर्यंत','संख्या','बाजू']].concat(exBlk.map(function(b){return [b.ex,b.blk,b.hall,b.cap,b.cls,b.from,b.to,b.n,b.side];}));},msg);}
-function exSaveTT(msg){exSave('ExamTT',function(){return [['ExamID','तारीख','सत्र','वेळ','विषय','SID']].concat(exTT.map(function(t){return [t.ex,t.date,t.ses,t.time,Object.keys(t.sb).filter(function(c){return t.sb[c];}).map(function(c){return c+':'+t.sb[c];}).join('|'),t.sid];}));},msg);}
+function exSaveTT(msg){exSave('ExamTT',function(){return [['ExamID','तारीख','सत्र','वेळ','विषय','SID','इयत्तानिहाय वेळ']].concat(exTT.map(function(t){var tm=t.tm||{};return [t.ex,t.date,t.ses,t.time,Object.keys(t.sb).filter(function(c){return t.sb[c];}).map(function(c){return c+':'+t.sb[c];}).join('|'),t.sid,Object.keys(tm).filter(function(c){return tm[c];}).map(function(c){return c+':'+tm[c];}).join('|')];}));},msg);}
 function exSaveDuty(msg){exSave('ExamDuty',function(){return [['ExamID','SID','ब्लॉक','शिक्षक']].concat(exDuty.map(function(d){return [d.ex,d.sid,d.blk,d.tc];}));},msg);}
 function exRoll(s,i){var r=parseInt(s.roll,10);return isNaN(r)?i+1:r;}
 
@@ -1584,8 +1596,11 @@ function exFill(order,cnt,caps,min){
       pieces.push({h:hi,cls:c,a:pos,n:k});pos+=k;left-=k;sp-=k;
     }
   }
-  var used=0;pieces.forEach(function(p){if(p.h+1>used)used=p.h+1;});
-  return {pieces:pieces,used:used,tiny:tiny};
+  var used=0,mx=0,hs={},spread=0;pieces.forEach(function(p){if(p.h+1>used)used=p.h+1;(hs[p.cls]=hs[p.cls]||{})[p.h]=1;});
+  /* a class spread over more halls than it needs is hard for the children to find */
+  caps.forEach(function(c){if(c>mx)mx=c;});
+  order.forEach(function(c){var k=Object.keys(hs[c]||{}).length,need=Math.max(1,Math.ceil(cnt[c]/(mx||1)));if(k>need)spread+=k-need;});
+  return {pieces:pieces,used:used,tiny:tiny,spread:spread};
 }
 function exPerms(a){if(a.length<=1)return [a.slice()];var out=[];a.forEach(function(x,i){var r=a.slice(0,i).concat(a.slice(i+1));exPerms(r).forEach(function(p){out.push([x].concat(p));});});return out;}
 function exInv(o,nat){var n=0;for(var i=0;i<o.length;i++)for(var j=i+1;j<o.length;j++)if(nat.indexOf(o[i])>nat.indexOf(o[j]))n++;return n;}
@@ -1593,7 +1608,7 @@ function exInv(o,nat){var n=0;for(var i=0;i<o.length;i++)for(var j=i+1;j<o.lengt
 function exBestLine(cl,cnt,caps,min,nat){
   var best=null,ords=cl.length<=5?exPerms(cl):[cl.slice()];
   [min,0].forEach(function(m){if(best&&m===0)return;
-    ords.forEach(function(o){var f=exFill(o,cnt,caps,m);if(!f)return;var inv=exInv(o,nat),sc=f.tiny*1000+f.used*10+inv;if(!best||sc<best.sc)best={sc:sc,f:f,o:o,inv:inv};});});
+    ords.forEach(function(o){var f=exFill(o,cnt,caps,m);if(!f)return;var inv=exInv(o,nat),sc=f.tiny*1000+f.spread*300+f.used*10+inv;if(!best||sc<best.sc)best={sc:sc,f:f,o:o,inv:inv};});});
   return best;
 }
 function exGen(ex){
@@ -1606,14 +1621,17 @@ function exGen(ex){
   else{
     /* every split of the classes into the two lines; the two lines never share a class */
     var memo={};
-    function line(mask){if(memo[mask]!==undefined)return memo[mask];var cl=cls.filter(function(c,i){return mask&(1<<i);});memo[mask]=cl.length?exBestLine(cl,cnt,caps,min,nat):{sc:0,inv:0,f:{pieces:[],used:0,tiny:0},o:[]};return memo[mask];}
-    var full=(1<<cls.length)-1,best=null;
-    for(var m=0;m<=full;m++){
+    function line(mask){if(memo[mask]!==undefined)return memo[mask];var cl=cls.filter(function(c,i){return mask&(1<<i);});memo[mask]=cl.length?exBestLine(cl,cnt,caps,min,nat):{sc:0,inv:0,f:{pieces:[],used:0,tiny:0,spread:0},o:[]};return memo[mask];}
+    /* divisions of one standard (5 अ, 5 ब) write the same paper: keep them on the same side, never side by side */
+    var full=(1<<cls.length)-1,best=null,gr=cls.map(function(c){return parseInt(c,10)||c;});
+    function sameStd(m){for(var i=0;i<cls.length;i++)for(var j=i+1;j<cls.length;j++)if(gr[i]===gr[j]&&(!(m&(1<<i)))!==(!(m&(1<<j))))return false;return true;}
+    for(var pass=0;pass<2&&!best;pass++)for(var m=0;m<=full;m++){
+      if(pass===0&&!sameStd(m))continue;
       var A=line(m),B=line(full^m);if(!A||!B)continue;
-      var used=Math.max(A.f.used,B.f.used),sc=(A.f.tiny+B.f.tiny)*1000+used*10+Math.abs(A.f.used-B.f.used)*3+A.inv+B.inv;
+      var used=Math.max(A.f.used,B.f.used),sc=(A.f.tiny+B.f.tiny)*1000+(A.f.spread+B.f.spread)*300+used*10+Math.abs(A.f.used-B.f.used)*3+A.inv+B.inv;
       if(!best||sc<best.sc)best={sc:sc,A:A,B:B};
     }
-    if(best)res={lines:[best.A.f,best.B.f],tiny:best.A.f.tiny+best.B.f.tiny};
+    if(best)res={lines:[best.A.f,best.B.f],tiny:best.A.f.tiny+best.B.f.tiny,mixStd:pass>1};
     else{ /* not enough room with separate lines: one line through every seat (left, right, next hall…) */
       var caps2=[];caps.forEach(function(c){caps2.push(c,c);});var f=exFill(cls,cnt,caps2,0);
       if(f){f.pieces.forEach(function(p){p.side=p.h%2;p.h=Math.floor(p.h/2);});res={lines:[f],tiny:f.tiny,mixed:true};}
@@ -1626,7 +1644,7 @@ function exGen(ex){
     rows.push({ex:ex.id,hi:p.h,blk:0,hall:h.id,cap:h.b*ex.pb,cls:p.cls,from:String(exRoll(a,p.a)),to:String(exRoll(z,p.a+p.n-1)),n:p.n,side:ex.pb===1?'':(sd?'उजवी':'डावी')});});});
   rows.sort(function(a,b){return a.hi-b.hi||((a.side==='उजवी'?1:0)-(b.side==='उजवी'?1:0));});
   rows.forEach(function(r){if(!map[r.hi])map[r.hi]=++bn;r.blk=map[r.hi];delete r.hi;});
-  return {rows:rows,left:0,tiny:res.tiny,mixed:!!res.mixed};
+  return {rows:rows,left:0,tiny:res.tiny,mixed:!!res.mixed||!!res.mixStd};
 }
 function exStdCount(ex){var n=0;ex.cls.forEach(function(c){n+=getStds(c).length;});return n;}
 function exCap(halls,pb){var n=0;halls.forEach(function(id){var h=exHall(id);if(h)n+=h.b*pb;});return n;}
@@ -1709,7 +1727,7 @@ function exCreate(){
   if(ex){ex.name=tmp.name;ex.cls=tmp.cls;ex.halls=tmp.halls;ex.pb=tmp.pb;}else exList.push(tmp);
   exBlk=exBlk.filter(function(b){return b.ex!==tmp.id;}).concat(g.rows);
   exCur=tmp.id;exNew=false;
-  exSaveList();exSaveBlk(g.mixed?'जागा अपुरी: काही ब्लॉकमध्ये एकाच इयत्तेचे विद्यार्थी दोन्ही बाजूंना आहेत. आणखी हॉल निवडल्यास टाळता येईल.':g.tiny?'✓ जतन झाले. '+g.tiny+' छोटे तुकडे (पिवळे) तपासा.':'✓ बैठक व्यवस्था तयार व जतन झाली');
+  exSaveList();exSaveBlk(g.mixed?'जागा अपुरी: काही बेंचवर एकाच इयत्तेचे (उदा. 5 अ व 5 ब) विद्यार्थी शेजारी आहेत. आणखी हॉल निवडल्यास टाळता येईल.':g.tiny?'✓ जतन झाले. '+g.tiny+' छोटे तुकडे (पिवळे) तपासा.':'✓ बैठक व्यवस्था तयार व जतन झाली');
   renderExam();
 }
 function exDelete(){
@@ -1774,6 +1792,7 @@ function renderExTT(){
         '<div class="fg"><label>सत्र</label><select class="exc" data-kind="tt" data-f="ses" data-ti="'+ti+'">'+['सकाळ','दुपार'].map(function(s){return '<option'+(t.ses===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'+
         '<div class="fg"><label>वेळ</label><input class="exc" data-kind="tt" data-f="time" data-ti="'+ti+'" value="'+emveAttr(t.time)+'" placeholder="उदा. 10 ते 12"></div></div>'+
         '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;">'+ex.cls.map(function(c){return '<div class="fg" style="margin:0;"><label>'+emveClsLabel(c)+'</label><input list="ex-subj-dl" class="exc" data-kind="tt" data-f="sb" data-c="'+c+'" data-ti="'+ti+'" value="'+emveAttr(t.sb[c]||'')+'" placeholder="विषय (पेपर नसेल तर रिकामे)"></div>';}).join('')+'</div>'+
+        '<details style="margin-top:6px;"'+(t.tm&&Object.keys(t.tm).some(function(c){return t.tm[c];})?' open':'')+'><summary style="cursor:pointer;font-weight:700;color:var(--b);">⏱ इयत्तेनुसार वेगळी वेळ (उदा. 5-6 वी 90 मिनिटे, 7-8 वी 120 मिनिटे)</summary><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:6px;">'+ex.cls.map(function(c){return '<div class="fg" style="margin:0;"><label>'+emveClsLabel(c)+'</label><input class="exc" data-kind="tt" data-f="tm" data-c="'+c+'" data-ti="'+ti+'" value="'+emveAttr((t.tm||{})[c]||'')+'" placeholder="'+emveAttr(t.time||'वरची वेळ')+'"></div>';}).join('')+'</div></details>'+
         '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;"><button class="btn bo bsm" data-action="ex-ttcopy" data-ti="'+ti+'">⇣ हा विषय सर्व इयत्तांना</button><button class="btn bo bsm" data-action="ex-ttdel" data-ti="'+ti+'">🗑 काढा</button></div></div>';}).join('')+
     '<button class="btn bo" data-action="ex-ttadd">+ दिवस / सत्र जोडा</button>';
 }
@@ -1783,7 +1802,7 @@ function exTTAdd(){
   var ex=exFind(exCur);if(!ex)return;var L=exSessions(ex.id),last=L[L.length-1];
   var d='',tm='';
   if(last){tm=last.time;if(last.date){var x=new Date(last.date+'T00:00:00');x.setDate(x.getDate()+1);if(x.getDay()===0)x.setDate(x.getDate()+1);d=x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}}
-  exTT.push({ex:ex.id,date:d,ses:'सकाळ',time:tm,sb:{},sid:'S'+Date.now()});exSaveTT();renderExTT();renderExPr();
+  exTT.push({ex:ex.id,date:d,ses:'सकाळ',time:tm,sb:{},tm:last&&last.tm?JSON.parse(JSON.stringify(last.tm)):{},sid:'S'+Date.now()});exSaveTT();renderExTT();renderExPr();
 }
 /* print one session in the school's format: पर्यवेक्षण तक्ता + हजेरी तक्ता */
 function renderExPr(){
@@ -1795,34 +1814,64 @@ function renderExPr(){
     '<div class="fee-sub">पर्यवेक्षक "पर्यवेक्षक" टॅबमध्ये ठरवा; ठरवलेले असल्यास तक्त्यात ब्लॉक क्रमांक भरून येतात.</div>';
 }
 function exDutyOf(exid,sid){return exDuty.filter(function(d){return d.ex===exid&&d.sid===sid;});}
+/* "5-6 वी" from a list of classes (standards joined into ranges) */
+function exStdLabel(cl){var g=[];cl.forEach(function(c){var n=parseInt(c,10);if(!isNaN(n)&&g.indexOf(n)<0)g.push(n);});g.sort(function(a,b){return a-b;});
+  var out=[],i=0;while(i<g.length){var j=i;while(j+1<g.length&&g[j+1]===g[j]+1)j++;out.push(j>i?g[i]+'-'+g[j]:String(g[i]));i=j+1;}return out.join(', ')+' वी';}
+/* time line: one time, or "5-6 वी: … · 7-8 वी: …" when classes have their own time */
+function exTimeText(t,cls){
+  if(!t)return '';var by={},order=[];
+  cls.forEach(function(c){var x=String((t.tm||{})[c]||t.time||'').trim();if(!x)return;if(!by[x]){by[x]=[];order.push(x);}by[x].push(c);});
+  if(order.length<2)return order[0]||'';
+  return order.map(function(x){return exStdLabel(by[x])+': '+x;}).join(' · ');
+}
+var EX_DAYS=['रविवार','सोमवार','मंगळवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
 function exPrint(sid){
   var ex=exFind(exCur);if(!ex)return;
   var v=sid!=null?sid:(document.getElementById('ex-ps')||{}).value,t=v&&v!=='-'?exSesFind(v):null;
   function has(c){return !t||!!t.sb[c];}
   var bl=exBlocks(ex.id),tot=0,i=0;
-  /* supervisors: assigned ones with their block; else the duty list with an empty block column */
-  var ds=t?exDutyOf(ex.id,t.sid).filter(function(d){return d.blk.charAt(0)!=='#';}):[];
-  var list=ds.length?ds.slice().sort(function(a,b){return (parseInt(a.blk,10)||0)-(parseInt(b.blk,10)||0);}).map(function(d){return {n:exTcName(d.tc),b:d.blk};}):
-    (TEACHERS||[]).filter(function(x){return exRole(x)==='ड्यूटी';}).map(function(x){return {n:x.full||x.name,b:''};});
+  /* supervisors: assigned ones by block, then the free ones as राखीव, then those on leave; nobody assigned yet = duty list with an empty block column */
+  var D=t?exDutyOf(ex.id,t.sid):[],ds=D.filter(function(d){return d.blk.charAt(0)!=='#';});
+  var list;
+  if(ds.length){
+    list=ds.slice().sort(function(a,b){return (parseInt(a.blk,10)||0)-(parseInt(b.blk,10)||0);}).map(function(d){return {n:exTcName(d.tc),b:d.blk};});
+    var onLeave=function(k){return D.some(function(d){return d.blk==='#रजा'&&emveSameName(d.tc,k);});};
+    var busy=function(k){return ds.some(function(d){return emveSameName(d.tc,k);});};
+    var rest=(TEACHERS||[]).filter(function(x){return exRole(x)!=='ड्यूटी नाही'&&!busy(exTk(x));});
+    rest.filter(function(x){return !onLeave(exTk(x));}).sort(function(a,b){return (exRole(a)==='ड्यूटी'?0:1)-(exRole(b)==='ड्यूटी'?0:1);}).forEach(function(x){list.push({n:x.full||x.name,b:'राखीव'});});
+    rest.filter(function(x){return onLeave(exTk(x));}).forEach(function(x){list.push({n:x.full||x.name,b:'रजा'});});
+  }else list=(TEACHERS||[]).filter(function(x){return exRole(x)==='ड्यूटी';}).map(function(x){return {n:x.full||x.name,b:''};});
   var sup='<table class="ex-pt ex-sup"><thead><tr><th style="width:40px;">अ.क्र.</th><th>पर्यवेक्षकाचे नाव</th><th style="width:90px;">ब्लॉक क्रमांक</th><th>स्वाक्षरी</th></tr></thead><tbody>'+
     list.map(function(x){i++;return '<tr><td style="text-align:center;">'+i+'</td><td>'+emveEsc(x.n)+'</td><td style="text-align:center;font-weight:800;">'+emveEsc(x.b)+'</td><td></td></tr>';}).join('')+'<tr><td>&nbsp;</td><td></td><td></td><td></td></tr></tbody></table>';
-  var rows='';
+  /* same subject for every class in this session: say it once on top and drop the column (more room for गैरहजर) */
+  var subs=[];bl.forEach(function(b){b.rows.forEach(function(r){if(has(r.cls)&&t){var x=t.sb[r.cls];if(subs.indexOf(x)<0)subs.push(x);}});});
+  var one=t&&subs.length===1?subs[0]:'';
+  var rows='',shown=[];
   bl.forEach(function(b){
     var rs=b.rows.filter(function(r){return has(r.cls);});if(!rs.length)return;
-    var n=0;rs.forEach(function(r){n+=r.n;});tot+=n;
+    var n=0;rs.forEach(function(r){n+=r.n;if(shown.indexOf(r.cls)<0)shown.push(r.cls);});tot+=n;
     rs.forEach(function(r,k){
       rows+='<tr'+(k===0?' class="ex-bt"':'')+'>'+(k===0?'<td rowspan="'+rs.length+'" style="text-align:center;font-weight:800;">'+b.blk+'<br>('+emveEsc(exHallLabel(b.hall))+')</td>':'')+
-        '<td style="text-align:center;font-weight:700;">'+emveClsLabel(r.cls)+'</td><td style="text-align:center;">'+emveEsc(t?t.sb[r.cls]:'')+'</td><td style="text-align:center;">'+emveEsc(r.from)+' ते '+emveEsc(r.to)+'</td><td style="text-align:center;">'+r.n+'</td><td></td>'+
+        '<td style="text-align:center;font-weight:700;">'+emveClsLabel(r.cls)+'</td>'+(one?'':'<td style="text-align:center;">'+emveEsc(t?t.sb[r.cls]:'')+'</td>')+'<td style="text-align:center;">'+emveEsc(r.from)+' ते '+emveEsc(r.to)+'</td><td style="text-align:center;">'+r.n+'</td><td></td>'+
         (k===0?'<td rowspan="'+rs.length+'" style="text-align:center;font-weight:800;">'+n+'</td><td rowspan="'+rs.length+'"></td>':'')+'</tr>';});
   });
   if(!rows){toast('या सत्रात कोणत्याही इयत्तेचा पेपर नाही.','err');return;}
-  var hz='<div style="text-align:center;font-weight:800;margin:14px 0 6px;">हजेरी तक्ता</div><table class="ex-pt"><thead><tr><th>ब्लॉक</th><th>इयत्ता</th><th>विषय</th><th>नंबर</th><th>एकूण</th><th style="width:28%;">गैरहजर</th><th>एकूण विद्यार्थी</th><th>स्वाक्षरी</th></tr></thead><tbody>'+rows+
-    '<tr class="ex-bt"><td colspan="6"></td><td style="text-align:center;font-weight:800;">'+tot+'</td><td></td></tr></tbody></table>';
-  var dt=t&&t.date?formatDateIndian(t.date):'&nbsp;&nbsp;&nbsp;&nbsp; / &nbsp;&nbsp;&nbsp;&nbsp; / '+new Date().getFullYear();
-  var info='<div class="ex-info" style="display:flex;justify-content:space-around;flex-wrap:wrap;font-weight:700;margin:4px 0 10px;border-top:1px solid #333;padding-top:6px;"><span>परीक्षा: '+emveEsc(ex.name)+'</span><span>दि. '+dt+'</span>'+(t?'<span>सत्र: '+emveEsc(t.ses)+'</span>':'')+'<span>वेळ: '+(t&&t.time?emveEsc(t.time):'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ते &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;')+'</span></div>';
+  var hz='<div style="text-align:center;font-weight:800;margin:12px 0 6px;">हजेरी तक्ता</div><table class="ex-pt"><thead><tr><th>ब्लॉक</th><th>इयत्ता</th>'+(one?'':'<th>विषय</th>')+'<th>नंबर</th><th>एकूण</th><th style="min-width:120px;">गैरहजर</th><th>एकूण<br>विद्यार्थी</th><th>स्वाक्षरी</th></tr></thead><tbody>'+rows+
+    '<tr class="ex-bt"><td colspan="'+(one?5:6)+'" style="text-align:right;font-weight:800;">एकूण</td><td style="text-align:center;font-weight:800;">'+tot+'</td><td></td></tr></tbody></table>'+
+    '<div class="ex-info" style="text-align:center;font-weight:800;margin-top:10px;"><span>एकूण विद्यार्थी: '+tot+'</span><span>गैरहजर: ________</span><span>उपस्थित: ________</span></div>';
+  var dt='&nbsp;&nbsp;&nbsp;&nbsp; / &nbsp;&nbsp;&nbsp;&nbsp; / '+new Date().getFullYear();
+  if(t&&t.date){var dd=new Date(t.date+'T00:00:00');dt=formatDateIndian(t.date)+(isNaN(dd.getTime())?'':' ('+EX_DAYS[dd.getDay()]+')');}
+  var tm=exTimeText(t,shown);
+  var info='<div class="ex-info" style="text-align:center;font-weight:700;margin:4px 0 10px;border-top:1px solid #333;padding-top:6px;"><span>परीक्षा: '+emveEsc(ex.name)+'</span><span>दि. '+dt+'</span>'+(t?'<span>सत्र: '+emveEsc(t.ses)+'</span>':'')+(one?'<span>विषय: '+emveEsc(one)+'</span>':'')+'<span>वेळ: '+(tm?emveEsc(tm):'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ते &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;')+'</span></div>';
   /* row height from the number of rows, so one A4 page is filled with big letters */
-  var R=(list.length+1)+(rows.match(/<tr/g)||[]).length+3,pad=Math.max(3,Math.min(14,Math.floor((780/R-21)/2)));
-  emvePrint('<div style="--exp:'+pad+'px">'+info+sup+hz+'</div>',{title:'पर्यवेक्षण तक्ता',sub:' ',orient:'portrait',onePage:true});
+  /* tallest rows that still fit one page: try from big to small, measuring the real page */
+  var opt={title:'पर्यवेक्षण तक्ता',sub:' ',orient:'portrait',onePage:true,sign:['परीक्षा प्रमुख','मुख्याध्यापक']},pad=7;
+  info=info.replace(/<\/span><span/g,'</span> <span');hz=hz.replace(/<\/span><span/g,'</span> <span');
+  function html(p){return '<div class="ex-s'+p+'">'+info+sup+hz+'</div>';}
+  for(var p=0;p<=7;p++){var o2={};for(var k in opt)o2[k]=opt[k];o2.noPrint=true;emvePrint(html(p),o2);
+    var rt=document.getElementById('emve-print-root'),bz=rt&&rt.querySelector('.ep-body');if(!bz||!bz.style.zoom||parseFloat(bz.style.zoom)>=0.97){pad=p;break;}}
+  emvePrintDone();
+  emvePrint(html(pad),opt);
 }
 
 /* ===== tab: पर्यवेक्षक (supervisors per session) ===== */
@@ -1936,7 +1985,7 @@ function exOnChange(t){
   else if(k==='asg')exSetAsg(t.getAttribute('data-b'),t.value);
   else if(k==='leave')exSetLeave(t.getAttribute('data-k'),t.checked);
   else if(k==='tt'){var tt=exTT[parseInt(t.getAttribute('data-ti'),10)];if(!tt)return;var f=t.getAttribute('data-f');
-    if(f==='sb')tt.sb[t.getAttribute('data-c')]=String(t.value||'').trim();else tt[f]=String(t.value||'').trim();exTTSoon();}
+    if(f==='sb')tt.sb[t.getAttribute('data-c')]=String(t.value||'').trim();else if(f==='tm'){tt.tm=tt.tm||{};tt.tm[t.getAttribute('data-c')]=String(t.value||'').trim();}else tt[f]=String(t.value||'').trim();exTTSoon();}
 }
 function exAct(act,el){
   var i=parseInt(el.getAttribute('data-i'),10);
