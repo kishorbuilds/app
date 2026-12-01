@@ -1522,7 +1522,7 @@ function exHall(id){for(var i=0;i<exHalls.length;i++)if(exHalls[i].id===id)retur
 function exHallLabel(id){var h=exHall(id);return h?h.label:(getCls(id)?emveClsLabel(id):id);}
 function exFind(id){for(var i=0;i<exList.length;i++)if(exList[i].id===id)return exList[i];return null;}
 function exTk(t){return String(t.ttName||t.name||'');}
-function exTcName(k){var r='';(TEACHERS||[]).forEach(function(t){if(!r&&emveSameName(exTk(t),k))r=t.name||k;});return r||k;}
+function exTcName(k){return emveFullName(k);}
 function exRole(t){var k=exTk(t);for(var x in exStaff)if(exStaff.hasOwnProperty(x)&&emveSameName(x,k))return exStaff[x];return 'ड्यूटी';}
 function exId(x){var s=String(x==null?'':x).trim();return s==='-'?'':s;}
 function exLoad(done){
@@ -1799,7 +1799,7 @@ function exPrint(sid){
   /* supervisors: assigned ones with their block; else the duty list with an empty block column */
   var ds=t?exDutyOf(ex.id,t.sid).filter(function(d){return d.blk.charAt(0)!=='#';}):[];
   var list=ds.length?ds.slice().sort(function(a,b){return (parseInt(a.blk,10)||0)-(parseInt(b.blk,10)||0);}).map(function(d){return {n:exTcName(d.tc),b:d.blk};}):
-    (TEACHERS||[]).filter(function(x){return exRole(x)==='ड्यूटी';}).map(function(x){return {n:x.name,b:''};});
+    (TEACHERS||[]).filter(function(x){return exRole(x)==='ड्यूटी';}).map(function(x){return {n:x.full||x.name,b:''};});
   var sup='<table class="ex-pt"><thead><tr><th style="width:40px;">अ.क्र.</th><th>पर्यवेक्षकाचे नाव</th><th style="width:90px;">ब्लॉक क्रमांक</th><th>स्वाक्षरी</th></tr></thead><tbody>'+
     list.map(function(x){i++;return '<tr><td style="text-align:center;">'+i+'</td><td>'+emveEsc(x.n)+'</td><td style="text-align:center;font-weight:800;">'+emveEsc(x.b)+'</td><td></td></tr>';}).join('')+'<tr><td>&nbsp;</td><td></td><td></td><td></td></tr></tbody></table>';
   var rows='';
@@ -1993,6 +1993,8 @@ function emveFeeListParse(rows){
 function emveFeeListN(id){var L=emveFeeList[id]||{},n=0,c,k;for(c in L)if(L.hasOwnProperty(c))for(k in L[c])if(L[c].hasOwnProperty(k)&&L[c][k])n++;return n;}
 function emveFeeStds(f,cls){var all=getStds(cls),L=f&&emveFeeList[f.id];if(!L)return all;var m=L[cls]||{};return all.filter(function(s){return m[s.id];});}
 /* class teacher of a class (from roster) */
+/* full name for print (शिक्षक यादीतील 'पूर्ण नाव'); short name when not filled */
+function emveFullName(n){n=String(n||'').trim();if(!n)return '';var t=(TEACHERS||[]).find(function(x){return emveSameName(x.name,n)||emveSameName(x.ttName,n);});return t&&t.full?t.full:n;}
 function emveClassTeacher(cls){var t=(TEACHERS||[]).find(function(x){return normalizeClass(x.classOf)===cls;});return t?t.name:'';}
 /* collectors of a class: 'वर्गनिहाय संकलन' value 'A;B' (@CT = class teacher); else the fee's collector; else the class teacher */
 function emveFeeCollectors(f,cls){var v=f.clsCol&&f.clsCol[cls],out=[];(v?String(v).split(';'):[f.collector||'@CT']).forEach(function(n){n=String(n||'').trim();if(n==='@CT')n=emveClassTeacher(cls);if(n&&!out.some(function(x){return emveSameName(x,n);}))out.push(n);});return out;}
@@ -3063,7 +3065,7 @@ function loadMkTable(){
   wrap.innerHTML='<div class="print-header" style="text-align:center; margin-bottom:10px;">'+
     '<div style="font-size:0.85rem;">समता जोगेश्वरी मंडळाचे</div>'+
     '<strong style="font-size:1.1rem;">एकनाथ माध्यमिक विद्यालय, एरंडगाव</strong><br>'+
-    '<span>इयत्ता: '+clsLabel+' | सत्र: '+termLabel+' | विषय: '+emveSubjLabel(cls,subj)+' | शिक्षक: '+tcName+'</span>'+
+    '<span>इयत्ता: '+clsLabel+' | सत्र: '+termLabel+' | विषय: '+emveSubjLabel(cls,subj)+' | शिक्षक: '+emveEsc(emveFullName(tcName))+'</span>'+
     '</div>'+
     '<div class="tw mkw"><table class="mkt"><thead><tr><th rowspan="2">ह.क्र.</th><th rowspan="2">नाव</th>'+thGroup+'<th rowspan="2">एकूण</th><th rowspan="2">श्रेणी</th></tr><tr>'+thExams+'</tr></thead><tbody>'+rows+'</tbody></table></div><div style="margin-top:20px;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="saveallmk" data-cls="'+cls+'" data-subj="'+subj+'">&#x1F4BE; सर्व सेव्ह करा</button><button class="btn no-print" style="margin-left:10px;" data-action="emve-print" data-target="mk-wrap" data-title="गुण नोंदणी">🖨️ प्रिंट करा</button></div>';
   emveMkSticky();
@@ -3254,7 +3256,7 @@ function loadMkTable5(cls,subj,term){
   wrap.innerHTML='<div class="print-header" style="text-align:center; margin-bottom:10px;">'+
     '<div style="font-size:0.85rem;">समता जोगेश्वरी मंडळाचे</div>'+
     '<strong style="font-size:1.1rem;">एकनाथ माध्यमिक विद्यालय, एरंडगाव</strong><br>'+
-    '<span>इयत्ता: '+clsLabel+' | सत्र: '+termLabel+' | विषय: '+emveSubjLabel(cls,subj)+' | शिक्षक: '+tcName+'</span>'+
+    '<span>इयत्ता: '+clsLabel+' | सत्र: '+termLabel+' | विषय: '+emveSubjLabel(cls,subj)+' | शिक्षक: '+emveEsc(emveFullName(tcName))+'</span>'+
     '</div>'+
     '<div class="tw mkw"><table class="mkt">'+
     '<thead><tr>'+
@@ -3940,7 +3942,7 @@ function emveFoldCard(cls,s){
     return '<div class="fc-page fc-term">'+
       '<div class="fc-th">✱ '+(t===1?'प्रथम':'द्वितीय')+' सत्र ✱</div>'+
       (t===1?'<div class="fc-lines">'+line('विद्यार्थ्याचे नाव',s.name)+'<div class="fc-two">'+box('इयत्ता',std)+box('तुकडी',div)+'</div></div>'
-            :'<div class="fc-lines">'+line('वर्गशिक्षकाचे नाव श्री/श्रीमती',emveClassTeacher(cls))+'</div>')+
+            :'<div class="fc-lines">'+line('वर्गशिक्षकाचे नाव श्री/श्रीमती',emveFullName(emveClassTeacher(cls)))+'</div>')+
       '<table class="fc-tbl"><thead><tr><th>अ. नं.</th><th>विषय</th><th>श्रेणी</th><th>वर्णनात्मक नोंदी</th></tr></thead><tbody>'+rows+'</tbody></table>'+
       '<div class="fc-sign"><div>वर्गशिक्षक<br>स्वाक्षरी</div><div class="hm">मुख्याध्यापक<small>एकनाथ माध्यमिक विद्यालय, एरंडगाव</small></div><div>पालकांची<br>स्वाक्षरी</div></div>'+
     '</div>';
@@ -4184,7 +4186,7 @@ function secRTch(){
   if(curRole!=='super'&&curRole!=='mukh')return noAccess();
   var clsOpts=CLASSES.map(function(c){return '<option value="'+c.id+'">'+c.label+'</option>';}).join('');
   var rows=TEACHERS.filter(function(t){return !t.isMukh;}).map(function(tc){
-    return '<tr><td style="font-weight:700;">'+tc.name+'</td><td><strong style="color:var(--b);">'+String(tc.classOf||'').toUpperCase()+'</strong></td>'+
+    return '<tr><td style="font-weight:700;">'+tc.name+'<div style="font-size:.8rem;font-weight:600;color:'+(tc.full?'var(--mt)':'#b45309')+';">'+(tc.full?emveEsc(tc.full):'पूर्ण नाव भरलेले नाही')+'</div></td><td><strong style="color:var(--b);">'+String(tc.classOf||'').toUpperCase()+'</strong></td>'+
       '<td style="color:var(--mt);font-weight:500;">'+tc.subjects.join(', ')+'</td>'+
       '<td style="color:var(--mt);font-weight:500;">'+(tc.classes||[]).map(function(c){return String(c).toUpperCase();}).join(', ')+'</td>'+
       '<td style="white-space:nowrap;"><button class="btn bo bsm" data-action="edittc" data-tcid="'+tc.id+'">✏️ संपादन</button>'+( curRole==='super' ? ' <button class="btn bd bsm" data-action="removeteacher" data-tcid="'+tc.id+'">🗑️</button>' : '' )+'</td></tr>';
@@ -4197,8 +4199,8 @@ function secRTch(){
     '<div class="fg"><label>वर्गशिक्षक (वर्ग)</label><select id="tc-co"><option value="">--</option>'+clsOpts+'</select></div>'+
     '<div class="fg"><label>विषय (comma separated)</label><input type="text" id="tc-subj" placeholder="मराठी,हिंदी"></div>'+
     '</div><button class="btn bs" style="margin-top:10px;font-size:1rem;padding:10px 20px;" data-action="addteacher">✅ जोडा</button></div></details>':'')+
-    '<div id="tc-edit"></div>'+
-    '<div class="tw"><table><thead><tr><th>नाव</th><th>वर्गशिक्षक</th><th>विषय</th><th>शिकवतात ते वर्ग</th><th>कृती</th></tr></thead>'+
+    '<div id="tc-edit"></div>'+emveFullSugBtn()+
+    '<div class="tw"><table><thead><tr><th>नाव / पूर्ण नाव (print)</th><th>वर्गशिक्षक</th><th>विषय</th><th>शिकवतात ते वर्ग</th><th>कृती</th></tr></thead>'+
     '<tbody>'+rows+'</tbody></table></div></div>';
 }
 
@@ -4225,6 +4227,7 @@ function editTc(id){
   var chk=CLASSES.map(function(c){return '<label style="display:inline-flex;align-items:center;gap:6px;margin:4px 12px 4px 0;font-weight:700;"><input type="checkbox" class="tc-ecls" value="'+c.id+'"'+(mine.indexOf(c.id)>=0?' checked':'')+'> '+c.label+'</label>';}).join('');
   box.innerHTML='<div style="margin-bottom:18px;padding:16px;background:#f8fafc;border-radius:16px;border:2px solid var(--b);">'+
     '<div style="font-weight:900;font-size:1.05rem;margin-bottom:12px;">✏️ '+tc.name+' — माहिती बदला</div><div class="fg2">'+
+    '<div class="fg"><label>पूर्ण नाव (print वर येणारे)</label><input type="text" id="tc-efull" value="'+emveAttr(tc.full||emveFullSug(tc))+'" placeholder="उदा. श्री. घुगे ए. डी."></div>'+
     '<div class="fg"><label>वर्गशिक्षक (वर्ग)</label><select id="tc-eco">'+opts+'</select></div>'+
     '<div class="fg"><label>विषय (स्वल्पविरामाने वेगळे करा)</label><input type="text" id="tc-esubj" value="'+(tc.subjects||[]).join(', ').replace(/"/g,'&quot;')+'"></div>'+
     '</div><div class="fg"><label>शिकवतात ते वर्ग</label><div>'+chk+'</div></div>'+
@@ -4232,8 +4235,14 @@ function editTc(id){
     '<div style="font-size:.8rem;color:var(--mt);margin-top:10px;">पासवर्ड बदलण्यासाठी: व्यवस्थापन → पासवर्ड tab.</div></div>';
   box.scrollIntoView({behavior:'smooth',block:'start'});
 }
+/* names Kishor gave (2026-12-01), offered once to fill empty 'पूर्ण नाव'; after saving, the teacher list is the only source */
+var EMVE_FULL_SUG={dahiphale:'श्री. दहिफळे पी. एम.',najan:'श्री. नजन के. व्ही.',ghuge:'श्री. घुगे ए. डी.',kate:'श्री. काटे एम. बी.',gorde:'श्री. गोरडे के. जी.',are:'श्री. आरे एम. पी.',kadam:'श्री. कदम एन. आर.',bodkhe:'श्री. बोडखे डी. आर.',bhagwat:'श्रीम. भागवत व्ही. के.'};
+function emveFullSug(tc){var k=String(tc.ttName||tc.name||'').toLowerCase().replace(/^(mr|mrs|ms)\.?\s+/,'').trim();return EMVE_FULL_SUG[k]||'';}
+function emveFullSugBtn(){var n=(TEACHERS||[]).filter(function(t){return !t.full&&emveFullSug(t);}).length;return n?'<div class="alert ai"><div>✍️</div><div>'+n+' शिक्षकांची पूर्ण नावे (print साठी) तयार आहेत. <button class="btn bs bsm" data-action="tcfullfill">भरा व जतन करा</button></div></div>':'';}
+function emveFullFill(){var n=0;(TEACHERS||[]).forEach(function(t){if(!t.full&&emveFullSug(t)){t.full=emveFullSug(t);n++;}});if(!n)return;toast(n+' पूर्ण नावे भरली ✅');syncAll();showTab('atch');}
 function saveTc(id){
   var tc=(TEACHERS||[]).find(function(x){return parseInt(x.id,10)===parseInt(id,10);});if(!tc)return;
+  tc.full=String((document.getElementById('tc-efull')||{}).value||'').trim();
   tc.classOf=(document.getElementById('tc-eco')||{}).value||'';
   tc.subjects=String((document.getElementById('tc-esubj')||{}).value||'').split(/[,|]/).map(function(x){return x.trim();}).filter(Boolean);
   var cb=document.querySelectorAll('.tc-ecls'),cl=[];for(var i=0;i<cb.length;i++){if(cb[i].checked)cl.push(cb[i].value);}
@@ -5159,7 +5168,7 @@ function syncAll(){
   var sR=[['ID','Name','Class','Roll','Status','Reason','Father','Mother','DOB','Phone','RegNo']];students.forEach(function(s){sR.push([s.id,s.name,s.cls,s.roll||'',s.status,s.reason||'',s.father||'',s.mother||'',s.dob||'',s.phone||'',s.regNo||'']);});
   var tR=[['ID','SName','Class','BTitle','Subj','IDate','RDate','Due','TId','TName','RetTName']];transactions.forEach(function(t){tR.push([t.id,t.sName,t.cls,t.bTitle,t.subj||'',t.issueDate,t.retDate||'',t.due,t.tId||'',t.tName||'',t.retTName||'']);});
   var pwR=[['key','value'],['super',PW.super],['mukh',PW.mukh]];
-  var tcR=[['ID','Name','PW','ClassOf','Subjects','Classes','TTName']];TEACHERS.forEach(function(tc){tcR.push([tc.id,tc.name,tc.pw,tc.classOf||'',tc.subjects.join('|'),tc.classes.join('|'),tc.ttName||'']);});
+  var tcR=[['ID','Name','PW','ClassOf','Subjects','Classes','TTName','FullName']];TEACHERS.forEach(function(tc){tcR.push([tc.id,tc.name,tc.pw,tc.classOf||'',tc.subjects.join('|'),tc.classes.join('|'),tc.ttName||'',tc.full||'']);});
   var ntR=[['ID','Date','Title','Message','Author']];notices.forEach(function(n){ntR.push([n.id, n.date, n.title, n.msg, n.author]);});
   
   sheetPost('pustake',bR,function(){
@@ -5513,6 +5522,7 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='loadnikal')loadAndRenderNikal();
         else if(act==='savett')saveTimetable();
         else if(act.indexOf('ex-')===0){exAct(act,el);break;}
+        else if(act==='tcfullfill'){emveFullFill();break;}
         else if(act==='feepay'){emveFeePay(el.getAttribute('data-sid'));break;}
         else if(act==='feepart'){emveFeePart(el.getAttribute('data-sid'));break;}
         else if(act==='feewaive'){if(confirm('या विद्यार्थ्याची फी माफ करायची?'))emveFeeAdd(el.getAttribute('data-sid'),0,'माफ');break;}
@@ -6167,7 +6177,7 @@ function emveRosterHeaderMap(rows){
   function ix(names,def){for(var i=0;i<names.length;i++){var q=h.indexOf(names[i].toLowerCase());if(q>=0)return q;}return def;}
   return {
     id:ix(['id'],0), name:ix(['teachername','name'],1), pw:ix(['pw','password'],6),
-    classOf:ix(['classteacherof','classof'],2), subjects:ix(['subjects','subj'],3), classes:ix(['classes','class'],4), ttName:ix(['ttname','timetable name'],5)
+    classOf:ix(['classteacherof','classof'],2), subjects:ix(['subjects','subj'],3), classes:ix(['classes','class'],4), ttName:ix(['ttname','timetable name'],5), full:ix(['fullname','पूर्ण नाव'],-1)
   };
 }
 function parse2026TeacherRows(rows){
@@ -6182,7 +6192,7 @@ function parse2026TeacherRows(rows){
     var classOf=normalizeClass(r[m.classOf]);
     var pw=String(r[m.pw]||'').trim();
     var tt=String(r[m.ttName]||name).trim();
-    out.push({id:parseInt(r[m.id],10)||0,name:name,pw:pw,classOf:classOf,subjects:subjs,classes:cls,isMukh:false,ttName:tt});
+    out.push({id:parseInt(r[m.id],10)||0,name:name,pw:pw,classOf:classOf,subjects:subjs,classes:cls,isMukh:false,ttName:tt,full:m.full>=0?String(r[m.full]||'').trim():''});
   });
   return out;
 }
@@ -6302,9 +6312,9 @@ function syncAll(){
   var tR=[['ID','SName','Class','BTitle','Subj','IDate','RDate','Due','TId','TName','RetTName']];transactions.forEach(function(t){tR.push([t.id,t.sName,t.cls,t.bTitle,t.subj||'',t.issueDate,t.retDate||'',t.due,t.tId||'',t.tName||'',t.retTName||'']);});
   /* keep every key from the sheet (clerk too) */
   var pwR=[['key','value']];for(var pk in PW){if(PW.hasOwnProperty(pk)&&PW[pk])pwR.push([pk,PW[pk]]);}
-  var tcR=[['ID','Name','PW','ClassOf','Subjects','Classes','TTName']];
+  var tcR=[['ID','Name','PW','ClassOf','Subjects','Classes','TTName','FullName']];
   var upC=function(c){return String(c||'').toUpperCase();};
-  (TEACHERS||[]).forEach(function(tc){tcR.push([tc.id,tc.name,tc.pw||'',upC(tc.classOf),(tc.subjects||[]).join(' | '),(tc.classes||[]).map(upC).join(' | '),tc.ttName||tc.name||'']);});
+  (TEACHERS||[]).forEach(function(tc){tcR.push([tc.id,tc.name,tc.pw||'',upC(tc.classOf),(tc.subjects||[]).join(' | '),(tc.classes||[]).map(upC).join(' | '),tc.ttName||tc.name||'',tc.full||'']);});
   var ntR=[['ID','Date','Title','Message','Author']];notices.forEach(function(n){ntR.push([n.id,n.date,n.title,n.msg,n.author]);});
   /* never overwrite a sheet with an empty list (data not loaded yet) */
   var postIf=function(n,rows,cb){if(rows.length>1)sheetPost(n,rows,cb);else cb();};
