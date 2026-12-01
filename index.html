@@ -1727,7 +1727,7 @@ function renderExBlk(){
         (i===0?'<td rowspan="'+b.rows.length+'" style="text-align:center;font-weight:800;'+(over?'color:#dc2626;':'')+'">'+b.n+' / '+b.cap+(over?'<br>जास्त!':'')+'</td>':'')+'</tr>';}).join('');}).join('');
   var empty=ex.halls.filter(function(id){return !bl.some(function(b){return b.hall===id;});});
   /* where each class sits: what the students need */
-  var where=ex.cls.map(function(c){var p=exRows(ex.id).filter(function(r){return r.cls===c;});if(!p.length)return '';return '<div><b>'+emveClsLabel(c)+':</b> '+p.map(function(r){return 'रोल '+emveEsc(r.from)+'-'+emveEsc(r.to)+' → ब्लॉक '+r.blk+' ('+emveEsc(exHallLabel(r.hall))+')';}).join(' · ')+'</div>';}).join('');
+  var where=ex.cls.map(function(c){var p=exRows(ex.id).filter(function(r){return r.cls===c;});if(!p.length)return '';return '<div><b>'+emveClsLabel(c)+':</b> '+p.map(function(r){return 'हजेरी क्र. '+emveEsc(r.from)+'-'+emveEsc(r.to)+' → ब्लॉक '+r.blk+' ('+emveEsc(exHallLabel(r.hall))+')';}).join(' · ')+'</div>';}).join('');
   w.innerHTML='<div class="ct" style="margin-top:14px;">🪑 ब्लॉक ('+nb+')</div>'+
     '<div class="fee-hlist">'+where+'</div>'+
     (tiny?'<div class="alert aw"><div>⚠️</div><div>'+tiny+' छोटे तुकडे (पिवळ्या ओळी): त्या इयत्तेचे थोडेच विद्यार्थी वेगळ्या हॉलमध्ये. "हलवा" वापरा किंवा आणखी हॉल निवडून पुन्हा बनवा.</div></div>':'')+
@@ -1753,7 +1753,7 @@ function exDoorPrint(){
   var ex=exFind(exCur);if(!ex)return;
   var html=exBlocks(ex.id).map(function(b){
     return '<div class="ex-door"><div class="ex-dh">ब्लॉक '+b.blk+' <span>('+emveEsc(exHallLabel(b.hall))+')</span></div>'+
-      b.rows.map(function(r){return '<div class="ex-dr"><b>'+emveClsLabel(r.cls)+'</b><span>रोल '+emveEsc(r.from)+' ते '+emveEsc(r.to)+'</span><i>'+r.n+'</i></div>';}).join('')+
+      b.rows.map(function(r){return '<div class="ex-dr"><b>'+emveClsLabel(r.cls)+'</b><span>हजेरी क्र. '+emveEsc(r.from)+' ते '+emveEsc(r.to)+'</span><i>'+r.n+'</i></div>';}).join('')+
       '<div class="ex-df">एकूण '+b.n+' विद्यार्थी · '+emveEsc(ex.name)+'</div></div>';}).join('');
   emvePrint('<div>'+html+'</div>',{title:'हॉल दरवाजा यादी',sub:' ',orient:'portrait'});
 }
