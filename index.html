@@ -1530,7 +1530,7 @@ function renderSec(id){
    a class continues straight into the next hall, so every class sits in 1-2 neighbouring halls. */
 var EX_SUBJ=['मराठी','हिंदी','इंग्रजी','गणित','गणित भाग 1','गणित भाग 2','विज्ञान','विज्ञान भाग 1','विज्ञान भाग 2','सामाजिक शास्त्रे','इतिहास','भूगोल','परिसर अभ्यास','कला','कार्यानुभव','शारीरिक शिक्षण','संरक्षणशास्त्र','जलसुरक्षा'];
 var EX_ROLES=['ड्यूटी','ड्यूटी नाही','राखीव 1','राखीव 2'];
-var exHalls=[],exList=[],exBlk=[],exTT=[],exDuty=[],exStaff={},exSet={min:8},exLoaded=false,exCur='',exNew=false,exSes='';
+var exHalls=[],exList=[],exBlk=[],exTT=[],exDuty=[],exStaff={},exSet={min:8,far:1},exLoaded=false,exCur='',exNew=false,exSes='';
 function exIsAdm(){return curRole==='super'||curRole==='mukh'||curRole==='clerk';}
 function exDefHalls(){return CLASSES.map(function(c){return {id:c.id,label:c.label,b:25};});}
 function exHall(id){for(var i=0;i<exHalls.length;i++)if(exHalls[i].id===id)return exHalls[i];return null;}
@@ -1547,7 +1547,7 @@ function exLoad(done){
 function exParse(R){
   exHalls=[];R.ExamHalls.slice(1).forEach(function(x){var id=exId(x[0]);if(id)exHalls.push({id:id,label:String(x[1]||exHallLabel(id)),b:Math.max(0,parseInt(x[2],10)||0)});});
   if(!exHalls.length)exHalls=exDefHalls();
-  exSet={min:8};R.ExamSet.slice(1).forEach(function(x){if(String(x[0]).trim()==='किमान तुकडा'){var v=parseInt(x[1],10);if(!isNaN(v))exSet.min=v;}});
+  exSet={min:8,far:1};R.ExamSet.slice(1).forEach(function(x){var k=String(x[0]).trim(),v=parseInt(x[1],10);if(isNaN(v))return;if(k==='किमान तुकडा')exSet.min=v;else if(k==='दूरच्या इयत्ता शेजारी')exSet.far=v?1:0;});
   exStaff={};R.ExamStaff.slice(1).forEach(function(x){var k=exId(x[0]),r=String(x[1]||'').trim();if(k&&EX_ROLES.indexOf(r)>=0)exStaff[k]=r;});
   /* first time only: suggested roles (head = no duty; reserves); all editable in सेटिंग */
   if(!Object.keys(exStaff).length)(TEACHERS||[]).forEach(function(t){var k=exTk(t);if(/kate/i.test(k))exStaff[k]='ड्यूटी नाही';else if(/gorde/i.test(k))exStaff[k]='राखीव 1';else if(/ransing/i.test(k))exStaff[k]='राखीव 2';});
@@ -1573,7 +1573,7 @@ function exSave(tab,build,msg){
   });
 }
 function exSaveHalls(msg){exSave('ExamHalls',function(){return [['हॉल','नाव','बेंच']].concat(exHalls.map(function(h){return [h.id,h.label,h.b];}));},msg);}
-function exSaveSet(msg){exSave('ExamSet',function(){return [['सेटिंग','मूल्य'],['किमान तुकडा',exSet.min]];},msg);}
+function exSaveSet(msg){exSave('ExamSet',function(){return [['सेटिंग','मूल्य'],['किमान तुकडा',exSet.min],['दूरच्या इयत्ता शेजारी',exSet.far?1:0]];},msg);}
 function exSaveStaff(msg){exSave('ExamStaff',function(){return [['शिक्षक','भूमिका']].concat(Object.keys(exStaff).map(function(k){return [k,exStaff[k]];}));},msg);}
 function exSaveList(){exSave('Exams',function(){return [['ID','परीक्षा','वर्ग','हॉल','तयार','बेंचवर']].concat(exList.map(function(e){return [e.id,e.name,e.cls.join('|'),e.halls.join('|'),e.on,e.pb];}));});}
 function exSaveBlk(msg){exSave('ExamBlocks',function(){return [['ExamID','ब्लॉक','हॉल','क्षमता','वर्ग','पासून','पर्यंत','संख्या','बाजू']].concat(exBlk.map(function(b){return [b.ex,b.blk,b.hall,b.cap,b.cls,b.from,b.to,b.n,b.side];}));},msg);}
@@ -1602,6 +1602,8 @@ function exFill(order,cnt,caps,min){
   order.forEach(function(c){var k=Object.keys(hs[c]||{}).length,need=Math.max(1,Math.ceil(cnt[c]/(mx||1)));if(k>need)spread+=k-need;});
   return {pieces:pieces,used:used,tiny:tiny,spread:spread};
 }
+/* standards next to each other on a bench (8 with 7) are a cost; far ones (8 with 5) are free */
+function exNear(a,b){var pen=0;a.pieces.forEach(function(p){b.pieces.forEach(function(q){if(p.h!==q.h)return;var d=Math.abs((parseInt(p.cls,10)||0)-(parseInt(q.cls,10)||0));pen+=d<=1?6:d===2?2:0;});});return pen;}
 function exPerms(a){if(a.length<=1)return [a.slice()];var out=[];a.forEach(function(x,i){var r=a.slice(0,i).concat(a.slice(i+1));exPerms(r).forEach(function(p){out.push([x].concat(p));});});return out;}
 function exInv(o,nat){var n=0;for(var i=0;i<o.length;i++)for(var j=i+1;j<o.length;j++)if(nat.indexOf(o[i])>nat.indexOf(o[j]))n++;return n;}
 /* best order of one line: fewest tiny pieces, then fewest halls, then closest to the usual order (10 → 5) */
@@ -1628,7 +1630,7 @@ function exGen(ex){
     for(var pass=0;pass<2&&!best;pass++)for(var m=0;m<=full;m++){
       if(pass===0&&!sameStd(m))continue;
       var A=line(m),B=line(full^m);if(!A||!B)continue;
-      var used=Math.max(A.f.used,B.f.used),sc=(A.f.tiny+B.f.tiny)*1000+(A.f.spread+B.f.spread)*300+used*10+Math.abs(A.f.used-B.f.used)*3+A.inv+B.inv;
+      var used=Math.max(A.f.used,B.f.used),sc=(exSet.far?exNear(A.f,B.f):0)*3+(A.f.tiny+B.f.tiny)*1000+(A.f.spread+B.f.spread)*300+used*80+Math.abs(A.f.used-B.f.used)*60+A.inv+B.inv;
       if(!best||sc<best.sc)best={sc:sc,A:A,B:B};
     }
     if(best)res={lines:[best.A.f,best.B.f],tiny:best.A.f.tiny+best.B.f.tiny,mixStd:pass>1};
@@ -1671,6 +1673,7 @@ function renderExSet(){
     '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn bo" data-action="ex-hadd">+ हॉल जोडा</button><button class="btn bs" data-action="ex-hsave">💾 हॉल जतन करा</button></div>'+
     '<div class="ct" style="font-size:1rem;margin-top:18px;">✂️ किमान तुकडा</div><div class="fee-sub">एखाद्या हॉलमध्ये यापेक्षा कमी जागा उरल्या, तर पुढची इयत्ता तिथे सुरू न करता पुढच्या हॉलमध्ये सुरू होते (जागा रिकाम्या सोडते). हॉल पुरत नसतील तेव्हाच हा नियम सोडला जातो.</div>'+
     '<div style="display:flex;gap:8px;align-items:center;"><input type="number" min="0" max="25" id="ex-min" value="'+exSet.min+'" style="width:90px;"> विद्यार्थी <button class="btn bs bsm" data-action="ex-minsave">जतन करा</button></div>'+
+    '<div class="ct" style="font-size:1rem;margin-top:18px;">↔️ बेंचवर शेजारी दूरच्या इयत्ता</div><label style="display:flex;gap:8px;align-items:center;font-weight:700;"><input type="checkbox" class="exc" data-kind="far"'+(exSet.far?' checked':'')+'> शक्यतो दूरच्या इयत्ता शेजारी बसवा (उदा. 8 वी सोबत 5 वी, 7 वी सोबत 6 वी ऐवजी 5 वी)</label><div class="fee-sub">एकाच इयत्तेच्या तुकड्या (5 अ / 5 ब) कधीच शेजारी नसतात — हा नियम नेहमी लागू. बदल पुढच्या "बैठक पुन्हा बनवा" पासून.</div>'+
     '<div class="ct" style="font-size:1rem;margin-top:18px;">👨‍🏫 पर्यवेक्षण ड्यूटी</div><div class="fee-sub"><b>ड्यूटी</b> = नेहमी ड्यूटी · <b>ड्यूटी नाही</b> = कधीच नाही (उदा. मुख्याध्यापक) · <b>राखीव 1</b> = शिक्षक कमी पडल्यास आधी · <b>राखीव 2</b> = तरीही कमी पडल्यास. बदल लगेच जतन होतो.</div>'+
     '<div class="tw"><table><thead><tr><th>शिक्षक</th><th>भूमिका</th></tr></thead><tbody>'+(TEACHERS||[]).map(function(t){var r=exRole(t);return '<tr><td>'+emveEsc(t.name)+'</td><td><select class="exc" data-kind="role" data-k="'+emveAttr(exTk(t))+'">'+EX_ROLES.map(function(x){return '<option'+(x===r?' selected':'')+'>'+x+'</option>';}).join('')+'</select></td></tr>';}).join('')+'</tbody></table></div>';
 }
@@ -1981,6 +1984,7 @@ function exOnChange(t){
   else if(k==='hb'){var h=exHalls[parseInt(t.getAttribute('data-i'),10)];if(!h)return;h.b=Math.max(0,parseInt(t.value,10)||0);var tot=0;exHalls.forEach(function(x){tot+=x.b;});var e=document.getElementById('ex-htot');if(e)e.textContent=tot;}
   else if(k==='hl'){var h2=exHalls[parseInt(t.getAttribute('data-i'),10)];if(h2)h2.label=String(t.value||'').trim()||h2.label;}
   else if(k==='role'){exStaff[t.getAttribute('data-k')]=t.value;exSaveStaff('✓ जतन झाले');}
+  else if(k==='far'){exSet.far=t.checked?1:0;exSaveSet('✓ जतन झाले');}
   else if(k==='mv')exMove(parseInt(t.getAttribute('data-ri'),10),parseInt(t.value,10));
   else if(k==='asg')exSetAsg(t.getAttribute('data-b'),t.value);
   else if(k==='leave')exSetLeave(t.getAttribute('data-k'),t.checked);
