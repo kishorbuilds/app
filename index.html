@@ -4236,7 +4236,7 @@ function editTc(id){
   box.scrollIntoView({behavior:'smooth',block:'start'});
 }
 /* names Kishor gave (2026-12-01), offered once to fill empty 'पूर्ण नाव'; after saving, the teacher list is the only source */
-var EMVE_FULL_SUG={dahiphale:'श्री. दहिफळे पी. एम.',najan:'श्री. नजन के. व्ही.',ghuge:'श्री. घुगे ए. डी.',kate:'श्री. काटे एम. बी.',gorde:'श्री. गोरडे के. जी.',are:'श्री. आरे एम. पी.',kadam:'श्री. कदम एन. आर.',bodkhe:'श्री. बोडखे डी. आर.',bhagwat:'श्रीम. भागवत व्ही. के.'};
+var EMVE_FULL_SUG={dahiphale:'श्री. दहिफळे पी. एम.',najan:'श्री. नजन के. व्ही.',ghuge:'श्री. घुगे ए. डी.',kate:'श्री. काटे एम. बी.',gorde:'श्री. गोरडे के. जी.',are:'श्री. आरे एम. पी.',kadam:'श्री. कदम एन. आर.',bodkhe:'श्री. बोडखे डी. आर.',bhagwat:'श्रीम. भागवत व्ही. के.',ransing:'श्री. रणसिंग डी. पी.',shaikh:'श्री. शेख ए. आर.'};
 function emveFullSug(tc){var k=String(tc.ttName||tc.name||'').toLowerCase().replace(/^(mr|mrs|ms)\.?\s+/,'').trim();return EMVE_FULL_SUG[k]||'';}
 function emveFullSugBtn(){var n=(TEACHERS||[]).filter(function(t){return !t.full&&emveFullSug(t);}).length;return n?'<div class="alert ai"><div>✍️</div><div>'+n+' शिक्षकांची पूर्ण नावे (print साठी) तयार आहेत. <button class="btn bs bsm" data-action="tcfullfill">भरा व जतन करा</button></div></div>':'';}
 function emveFullFill(){var n=0;(TEACHERS||[]).forEach(function(t){if(!t.full&&emveFullSug(t)){t.full=emveFullSug(t);n++;}});if(!n)return;toast(n+' पूर्ण नावे भरली ✅');syncAll();showTab('atch');}
