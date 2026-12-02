@@ -1746,22 +1746,46 @@ var exEd=null;
 function exEdCount(r){var st=getStds(r.cls),a=parseInt(r.from,10),z=parseInt(r.to,10);if(isNaN(a)||isNaN(z))return 0;var n=0;st.forEach(function(x,i){var k=exRoll(x,i);if(k>=a&&k<=z)n++;});return n;}
 function exEdStart(){var ex=exFind(exCur);if(!ex)return;exEd={ex:ex.id,blocks:exBlocks(ex.id).map(function(b){return {hall:b.hall,rows:b.rows.map(function(r){return {cls:r.cls,from:r.from,to:r.to,side:r.side};})};})};if(!exEd.blocks.length)exEd.blocks.push({hall:'',rows:[]});renderExBlk();}
 /* who is missing / sitting twice, blocks over capacity */
-function exEdCheck(){
-  var ex=exFind(exEd.ex),out=[],pb=ex.pb||2;
-  ex.cls.forEach(function(c){var st=getStds(c),seen={},miss=[],dup=[];
-    exEd.blocks.forEach(function(b){b.rows.forEach(function(r){if(r.cls!==c)return;var a=parseInt(r.from,10),z=parseInt(r.to,10);if(isNaN(a)||isNaN(z))return;st.forEach(function(x,i){var k=exRoll(x,i);if(k>=a&&k<=z){if(seen[k])dup.push(k);seen[k]=1;}});});});
-    st.forEach(function(x,i){var k=exRoll(x,i);if(!seen[k])miss.push(k);});
-    if(miss.length)out.push('<b>'+emveClsLabel(c)+':</b> '+miss.length+' विद्यार्थी कुठेच नाहीत (हजेरी क्र. '+exEdRange(miss)+')');
-    if(dup.length)out.push('<b>'+emveClsLabel(c)+':</b> हजेरी क्र. '+exEdRange(dup)+' दोन ठिकाणी');});
-  exEd.blocks.forEach(function(b,bi){var h=exHall(b.hall),n=0;b.rows.forEach(function(r){n+=exEdCount(r);});
-    if(!h)out.push('ब्लॉक '+(bi+1)+': हॉल निवडा');else if(n>h.b*pb)out.push('ब्लॉक '+(bi+1)+': '+n+' विद्यार्थी, जागा '+(h.b*pb));
-    var used={};exEd.blocks.forEach(function(o,oi){if(oi<bi&&o.hall&&o.hall===b.hall)used[1]=1;});if(used[1])out.push('ब्लॉक '+(bi+1)+': हा हॉल दुसऱ्या ब्लॉकमध्येही');});
-  return out;
+/* check a seating: err = wrong data (not saved), warn = allowed but worth a look.
+   blocks = [{hall, rows:[{cls,from,to,side}]}]; also marks bad rows (r._bad) */
+function exChk(ex,blocks){
+  var err=[],warn=[],pb=ex.pb||2,seen={};
+  blocks.forEach(function(b,bi){var B='ब्लॉक '+(bi+1),h=exHall(b.hall),n=0,sd={'डावी':0,'उजवी':0};
+    if(!b.hall)err.push(B+': हॉल निवडलेला नाही');else if(!h)err.push(B+': हा हॉल सेटिंगमध्ये नाही');
+    blocks.forEach(function(o,oi){if(oi<bi&&o.hall&&o.hall===b.hall)err.push(B+': '+exHallLabel(b.hall)+' हॉल ब्लॉक '+(oi+1)+' मध्येही आहे');});
+    if(!b.rows.length)err.push(B+': एकही इयत्ता नाही (ब्लॉक काढा)');
+    b.rows.forEach(function(r){r._bad=false;var C=emveClsLabel(r.cls),st=getStds(r.cls),fs=String(r.from==null?'':r.from).trim(),ts=String(r.to==null?'':r.to).trim();
+      function bad(m){err.push(B+' · '+C+': '+m);r._bad=true;}
+      if(ex.cls.indexOf(r.cls)<0){bad('ही इयत्ता या परीक्षेत नाही');return;}
+      if(!/^\d+$/.test(fs)||!/^\d+$/.test(ts)){bad('हजेरी क्र. "पासून" व "ते" दोन्ही आकड्यांत लिहा');return;}
+      var a=+fs,z=+ts;if(a>z){bad('"पासून" ('+a+') "ते" ('+z+') पेक्षा मोठा आहे');return;}
+      if(!st.length){bad('या इयत्तेचे विद्यार्थी यादीत नाहीत');return;}
+      var lo=exRoll(st[0],0),hi=exRoll(st[st.length-1],st.length-1);
+      if(a<lo||z>hi)bad('"'+a+' ते '+z+'" लिहिले, पण यादीत हजेरी क्र. '+lo+' ते '+hi+' आहेत');
+      var c=exEdCount(r);if(!c){if(!r._bad)bad(a+' ते '+z+' मध्ये एकही विद्यार्थी नाही');return;}
+      n+=c;if(pb===2)sd[r.side==='उजवी'?'उजवी':'डावी']+=c;
+      st.forEach(function(x,i){var k=exRoll(x,i);if(k>=a&&k<=z){if(!seen[r.cls])seen[r.cls]={};seen[r.cls][k]=(seen[r.cls][k]||0)+1;}});});
+    if(h){if(n>h.b*pb)err.push(B+': '+n+' विद्यार्थी, पण '+h.b+' बेंचवर जागा '+(h.b*pb)+' (जादा बेंच असल्यास सेटिंगमध्ये बेंच वाढवा)');
+      else if(pb===2)['डावी','उजवी'].forEach(function(x){if(sd[x]>h.b)err.push(B+': '+x+' बाजूला '+sd[x]+' विद्यार्थी, पण बेंच '+h.b+' (एका इयत्तेची ओळ दोन भागांत करून दुसऱ्या बाजूला द्या)');});}
+    if(pb===2){var L={},R={};b.rows.forEach(function(r){var g=parseInt(r.cls,10);if(isNaN(g))return;(r.side==='उजवी'?R:L)[g]=(r.side==='उजवी'?R:L)[g]||[];(r.side==='उजवी'?R:L)[g].push(r.cls);});
+      Object.keys(L).forEach(function(g){if(R[g])warn.push(B+': '+g+' वी चे विद्यार्थी डाव्या व उजव्या दोन्ही बाजूंना — काही बेंचवर '+g+' वी चे दोघे शेजारी येतील');});}
+  });
+  ex.cls.forEach(function(c){var st=getStds(c),m=seen[c]||{},miss=[],dup=[];
+    st.forEach(function(x,i){var k=exRoll(x,i);if(!m[k])miss.push(k);else if(m[k]>1)dup.push(k);});
+    if(miss.length)err.push(emveClsLabel(c)+': '+miss.length+' विद्यार्थी कुठेच बसवलेले नाहीत (हजेरी क्र. '+exEdRange(miss)+')');
+    if(dup.length)err.push(emveClsLabel(c)+': हजेरी क्र. '+exEdRange(dup)+' दोन ठिकाणी बसवले आहेत');});
+  return {err:err,warn:warn};
 }
+function exEdCheck(){return exChk(exFind(exEd.ex),exEd.blocks);}
+function exChkHtml(K){return (K.err.length?'<div class="alert" style="background:#fee2e2;color:#991b1b;"><div>⛔</div><div><b>चुका ('+K.err.length+') — दुरुस्त केल्याशिवाय जतन होणार नाही:</b><br>'+K.err.map(emveEsc).join('<br>')+'</div></div>':'')+
+  (K.warn.length?'<div class="alert aw"><div>⚠️</div><div>'+K.warn.map(emveEsc).join('<br>')+'</div></div>':'');}
 function exEdRange(a){a=a.slice().sort(function(x,y){return x-y;});var o=[],i=0;while(i<a.length){var j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;o.push(j>i?a[i]+'-'+a[j]:String(a[i]));i=j+1;}return o.join(', ');}
-function exEdNote(){var e=document.getElementById('ex-ednote');if(!e||!exEd)return;var L=exEdCheck();
-  e.innerHTML=L.length?'<div class="alert aw"><div>⚠️</div><div>'+L.join('<br>')+'</div></div>':'<div class="alert" style="background:#dcfce7;"><div>✓</div><div>सर्व विद्यार्थी एकदाच बसले आहेत.</div></div>';
-  var ex=exFind(exEd.ex);exEd.blocks.forEach(function(b,bi){var n=0;b.rows.forEach(function(r,ri){var c=exEdCount(r);n+=c;var x=document.getElementById('ex-edn-'+bi+'-'+ri);if(x)x.textContent=c;});var h=exHall(b.hall),y=document.getElementById('ex-edt-'+bi);if(y){var cap=h?h.b*(ex.pb||2):0;y.textContent=n+' / '+cap;y.style.color=n>cap?'#dc2626':'';}});}
+function exEdNote(){var e=document.getElementById('ex-ednote');if(!e||!exEd)return;var K=exEdCheck();
+  e.innerHTML=K.err.length||K.warn.length?exChkHtml(K):'<div class="alert" style="background:#dcfce7;"><div>✓</div><div>सर्व विद्यार्थी एकदाच, जागेत बसले आहेत.</div></div>';
+  var sv=document.querySelector('[data-action="ex-edsave"]');if(sv)sv.style.opacity=K.err.length?'.5':'';
+  var ex=exFind(exEd.ex);exEd.blocks.forEach(function(b,bi){var n=0;b.rows.forEach(function(r,ri){var c=r._bad?0:exEdCount(r);n+=c;var x=document.getElementById('ex-edn-'+bi+'-'+ri);if(x){x.textContent=r._bad?'✗':c;x.style.color=r._bad?'#dc2626':'';}
+      var ins=document.querySelectorAll('#ex-blk input[data-bi="'+bi+'"][data-ri="'+ri+'"]');for(var q=0;q<ins.length;q++)ins[q].style.borderColor=r._bad?'#dc2626':'';});
+    var h=exHall(b.hall),y=document.getElementById('ex-edt-'+bi);if(y){var cap=h?h.b*(ex.pb||2):0;y.textContent=n+' / '+cap;y.style.color=n>cap?'#dc2626':'';}});}
 function renderExEd(w,ex){
   var pb=ex.pb||2,hs=exHalls.filter(function(h){return h.b>0;});
   var html=exEd.blocks.map(function(b,bi){
@@ -1783,9 +1807,8 @@ function renderExEd(w,ex){
   exEdNote();
 }
 function exEdSave(){
-  var ex=exFind(exEd.ex);if(!ex)return;var L=exEdCheck();
-  if(exEd.blocks.some(function(b){return !exHall(b.hall);})){toast('प्रत्येक ब्लॉकला हॉल निवडा.','err');return;}
-  if(L.length&&!confirm('तपासणीत अडचणी आहेत:\n'+L.join('\n').replace(/<[^>]+>/g,'')+'\n\nतरीही जतन करायचे?'))return;
+  var ex=exFind(exEd.ex);if(!ex)return;var K=exEdCheck();
+  if(K.err.length){exEdNote();toast('⛔ '+K.err.length+' चुका आहेत, जतन केले नाही. खालची लाल यादी पाहा.','err');var e=document.getElementById('ex-ednote');if(e)e.scrollIntoView({block:'center'});return;}
   var pb=ex.pb||2,rows=[];
   exEd.blocks.forEach(function(b,bi){var h=exHall(b.hall);b.rows.forEach(function(r){if(!r.cls)return;rows.push({ex:ex.id,blk:bi+1,hall:b.hall,cap:h.b*pb,cls:r.cls,from:String(r.from),to:String(r.to),n:exEdCount(r),side:pb===1?'':(r.side||'डावी')});});
     if(ex.halls.indexOf(b.hall)<0)ex.halls.push(b.hall);});
@@ -1807,6 +1830,8 @@ function renderExBlk(){
   var where=ex.cls.map(function(c){var p=exRows(ex.id).filter(function(r){return r.cls===c;});if(!p.length)return '';return '<div><b>'+emveClsLabel(c)+':</b> '+p.map(function(r){return 'हजेरी क्र. '+emveEsc(r.from)+'-'+emveEsc(r.to)+' → ब्लॉक '+r.blk+' ('+emveEsc(exHallLabel(r.hall))+')';}).join(' · ')+'</div>';}).join('');
   w.innerHTML='<div class="ct" style="margin-top:14px;">🪑 ब्लॉक ('+nb+')</div>'+
     '<div class="fee-hlist">'+where+'</div>'+
+    (function(){if(!bl.length)return '';var K=exChk(ex,bl.map(function(b){return {hall:b.hall,rows:b.rows.map(function(r){return {cls:r.cls,from:r.from,to:r.to,side:r.side};})};}));
+      return K.err.length||K.warn.length?exChkHtml(K).replace(' — दुरुस्त केल्याशिवाय जतन होणार नाही',' — "✏️ ब्लॉक हाताने बदला" मध्ये दुरुस्त करा'):'';})()+
     (tiny?'<div class="alert aw"><div>⚠️</div><div>'+tiny+' छोटे तुकडे (पिवळ्या ओळी): त्या इयत्तेचे थोडेच विद्यार्थी वेगळ्या हॉलमध्ये. "हलवा" वापरा किंवा आणखी हॉल निवडून पुन्हा बनवा.</div></div>':'')+
     '<div class="tw"><table><thead><tr><th>ब्लॉक</th><th>इयत्ता</th><th>नंबर</th><th>एकूण</th><th>हलवा</th><th>विद्यार्थी / क्षमता</th></tr></thead><tbody>'+rows+
     '<tr><td colspan="5" style="text-align:right;"><b>एकूण</b></td><td style="text-align:center;"><b>'+tot+'</b></td></tr></tbody></table></div>'+
@@ -1820,7 +1845,7 @@ function exMove(ri,to){
     var hid='';ex.halls.concat(exHalls.map(function(h){return h.id;})).forEach(function(id){if(!hid&&exHall(id)&&exHall(id).b&&!bl.some(function(b){return b.hall===id;}))hid=id;});
     if(!hid){toast('नवीन ब्लॉकसाठी रिकामा हॉल नाही.','err');renderExBlk();return;}
     r.blk=to;r.hall=hid;r.cap=exHall(hid).b*ex.pb;if(ex.halls.indexOf(hid)<0){ex.halls.push(hid);exSaveList();}
-  }else{r.blk=to;r.hall=tgt.hall;r.cap=tgt.cap;if(tgt.n+r.n>tgt.cap)toast('ब्लॉक '+to+' मध्ये क्षमतेपेक्षा जास्त विद्यार्थी झाले.','err');}
+  }else{if(tgt.blk!==r.blk&&tgt.n+r.n>tgt.cap){toast('⛔ ब्लॉक '+to+' मध्ये जागा नाही ('+tgt.n+' + '+r.n+' > '+tgt.cap+'). हलवले नाही.','err');renderExBlk();return;}r.blk=to;r.hall=tgt.hall;r.cap=tgt.cap;}
   var order=[];exRows(ex.id).forEach(function(x){if(order.indexOf(x.blk)<0)order.push(x.blk);});order.sort(function(a,b){return a-b;});
   exRows(ex.id).forEach(function(x){x.blk=order.indexOf(x.blk)+1;});
   exSaveBlk('✓ जतन झाले');renderExBlk();renderExPr();
