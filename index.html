@@ -2804,20 +2804,22 @@ function renderAttList(){
   var wd=emveWD[m],ml=(EMVE_ATT_M.filter(function(x){return x[0]===m;})[0]||[])[1];
   var can=emveAttCanCls(cls),filled=0;
   emveAttCtx={cls:cls,m:m};
-  var rows=st.map(function(s){var v=emveAttGet(cls,s.id,m);if(v!=='')filled++;
+  /* the teacher types ABSENT days; empty = 0 absent; present (stored) = कामाचे दिवस − गैरहजर */
+  var hasWd=!(wd===''||wd==null),nwd=emveNum(wd);
+  var rows=st.map(function(s){var v=emveAttGet(cls,s.id,m);if(v!=='')filled++;var ab=v===''||!hasWd?'':nwd-v;
     return '<div class="att-r"><span class="fee-roll">'+emveEsc(String(s.roll||''))+'</span><span class="fee-nm">'+emveEsc(s.name)+'</span>'+
-      '<span class="att-in"><input type="number" inputmode="numeric" min="0" max="31" class="atti" data-action="attin" data-sid="'+s.id+'" value="'+(v===''?'':v)+'"'+(can?'':' disabled')+'><small>/ '+(wd===''||wd==null?'?':wd)+'</small></span></div>';}).join('');
+      '<span class="att-in"><small>गैरहजर</small><input type="number" inputmode="numeric" min="0" max="31" step="1" class="atti" data-action="attin" data-sid="'+s.id+'" value="'+(ab===0?'':ab)+'" placeholder="0"'+(can&&hasWd?'':' disabled')+'><small class="att-p" data-sid="'+s.id+'">हजर <b>'+(hasWd?(v===''?nwd:v):'?')+'</b></small></span></div>';}).join('');
   w.innerHTML=(wd===''||wd==null?'<div class="alert aw"><div>⚠️ '+ml+' महिन्याचे कामाचे दिवस अजून भरलेले नाहीत (वर भरा).</div></div>':'')+
-    '<div class="att-top"><span><b>'+ml+'</b> · कामाचे दिवस <b>'+(wd===''||wd==null?'—':wd)+'</b> · भरलेले '+filled+' / '+st.length+'</span>'+
-    (can&&wd?'<button class="btn bo bsm" data-action="attfull">सर्वांना '+wd+' भरा</button>':'')+'</div>'+
-    '<div style="font-size:.78rem;color:var(--mt);margin:4px 0 8px;">सोपी पद्धत: "सर्वांना '+(wd||'…')+' भरा" दाबा, मग फक्त गैरहजर राहिलेल्यांचे दिवस बदला. Enter = पुढचा विद्यार्थी.</div>'+
+    '<div class="att-top"><span><b>'+ml+'</b> · कामाचे दिवस <b>'+(hasWd?wd:'—')+'</b> · जतन '+filled+' / '+st.length+'</span></div>'+
+    '<div style="font-size:.82rem;color:var(--mt);margin:4px 0 8px;">फक्त <b>गैरहजर दिवस</b> लिहा. रिकामी चौकट = 0 गैरहजर = पूर्ण हजर ('+(hasWd?wd:'…')+'). हजर दिवस app मोजते. Enter = पुढचा विद्यार्थी.</div>'+
     '<div class="fee-rows">'+rows+'</div>'+
-    (can?'<button class="btn bp" data-action="attsave" style="margin-top:12px;width:100%;">हजेरी जतन करा</button>':'');
+    (can&&hasWd?'<button class="btn bp" data-action="attsave" style="margin-top:12px;width:100%;">हजेरी जतन करा</button>':'');
   emveAttCheck();
 }
 function emveAttCheck(){
   var m=(emveAttCtx&&emveAttCtx.m)||(document.getElementById('att-m')||{}).value,wd=emveNum(emveWD[m]),bad=0;
-  [].slice.call(document.querySelectorAll('input.atti')).forEach(function(x){var v=String(x.value).trim();var over=v!==''&&((wd&&emveNum(v)>wd)||emveNum(v)>31);x.classList.toggle('bad',over);if(over)bad++;});
+  [].slice.call(document.querySelectorAll('input.atti')).forEach(function(x){var v=String(x.value).trim();var over=v!==''&&(!/^\d+$/.test(v)||+v>wd);x.classList.toggle('bad',over);if(over)bad++;
+    var p=document.querySelector('.att-p[data-sid="'+x.getAttribute('data-sid')+'"] b');if(p)p.textContent=over?'✗':(wd-(v===''?0:+v));});
   return bad;
 }
 function emveAttFull(){
@@ -2832,8 +2834,9 @@ function emveAttSave(silent){
   if(!cls||!m||m==='all'||!emveAttLoaded[cls]||!emveAttCanCls(cls))return;
   if(!document.querySelector('#att-wrap input.atti'))return;
   if(!silent){clearTimeout(emveAS.timer);emveAS.dirty=false;}
-  if(emveAttCheck()){if(silent)emveAS.dirty=true;else toast('लाल चौकटीतील हजर दिवस कामाच्या दिवसांपेक्षा जास्त आहेत. दुरुस्त करा.','err');return;}
-  [].slice.call(document.querySelectorAll('input.atti')).forEach(function(x){var id=parseInt(x.getAttribute('data-sid'),10);var k=cls+'|'+id;if(!emveAtt[k])emveAtt[k]={};var v=String(x.value).trim();emveAtt[k][m]=v===''?'':emveNum(v);});
+  var wd=emveWD[m];if(wd===''||wd==null){if(!silent)toast('आधी या महिन्याचे कामाचे दिवस भरा.','err');return;}wd=emveNum(wd);
+  if(emveAttCheck()){if(silent)emveAS.dirty=true;else toast('लाल चौकटीत चूक: गैरहजर दिवस 0 ते '+wd+' पूर्ण आकड्यांत लिहा.','err');return;}
+  [].slice.call(document.querySelectorAll('input.atti')).forEach(function(x){var id=parseInt(x.getAttribute('data-sid'),10);var k=cls+'|'+id;if(!emveAtt[k])emveAtt[k]={};var v=String(x.value).trim();emveAtt[k][m]=wd-(v===''?0:+v);});
   var rows=[['sId','नाव'].concat(EMVE_ATT_M.map(function(x){return x[0];}))];
   getStds(cls).forEach(function(s){rows.push([s.id,s.name].concat(EMVE_ATT_M.map(function(x){return emveAttGet(cls,s.id,x[0]);})));});
   emveAsPost('att_'+cls,rows,'#att-wrap',!silent,function(){if(!silent){toast('हजेरी जतन झाली ✅');if(emveAttCtx&&emveAttCtx.cls===cls&&emveAttCtx.m===m)renderAttList();}});
