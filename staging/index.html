@@ -851,6 +851,7 @@ main:has(#mod-secs [data-action="emve-print"]) .ep-top-print,main:has(#mod-secs 
 @media(max-width:650px){.tt-rule-grid{grid-template-columns:1fr;}.tt-school-table{min-width:1750px;}}
 </style>
 <script>var emveStgLS={getItem:function(k){return window.localStorage.getItem('stg_'+k);},setItem:function(k,v){return window.localStorage.setItem('stg_'+k,v);},removeItem:function(k){return window.localStorage.removeItem('stg_'+k);}};</script>
+<style>.tt-school-table .tt-card{margin:3px;padding:6px 4px 5px;}.tt-school-table .tt-card-subj{font-size:.68rem;white-space:nowrap;word-break:normal;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;}</style>
 </head>
 <body>
 <div style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#ea580c;color:#fff;font:700 12px/1.6 sans-serif;text-align:center;pointer-events:none;">TEST (staging) — इथले बदल खऱ्या ॲपमध्ये जात नाहीत</div>
@@ -6591,7 +6592,7 @@ function ttRenderSchoolGrid(edit){
     html+='<div style="margin:10px 0 8px;font-weight:900;color:var(--d);">WORKLOAD BANK — उरलेले lessons खालील card वरून drag करा</div><div id="tt-bank" class="tt-workload-bank">'+ttRenderBank()+'</div>';
   }
   html+='<div style="display:flex;gap:8px;margin:8px 0;"><button class="btn bsm '+(ttViewBy==='class'?'bp':'bo')+'" data-action="tt-viewby" data-by="class">वर्गवार</button><button class="btn bsm '+(ttViewBy==='teacher'?'bp':'bo')+'" data-action="tt-viewby" data-by="teacher">शिक्षकवार</button></div>'+(ttViewBy==='teacher'?'<div class="tt-info" style="margin-bottom:8px;">शिक्षकवार view फक्त पाहण्यासाठी आहे. बदल करण्यासाठी वर्गवार निवडा.</div>':'');
-  html+='<div style="font-size:.75rem;font-weight:700;margin:6px 0;display:flex;gap:14px;flex-wrap:wrap;">'+ttSubjLegend()+'</div><div class="tt-school-wrap"><table class="tt-school-table"><thead>';
+  html+='<div class="tt-school-wrap"><table class="tt-school-table"><thead>';
   html+='<tr><th rowspan="2" class="tt-class-head">'+(ttViewBy==='teacher'?'शिक्षक':'CLASS')+'</th>';
   var dayGroups=[['सोमवार',8],['मंगळवार',8],['बुधवार',8],['गुरुवार',8],['शुक्रवार',8],['शनिवार',6]];
   dayGroups.forEach(function(g,i){html+='<th class="tt-day-group" colspan="'+g[1]+'" style="background:'+(i%2===0?'#0f172a':'#1d4ed8')+';'+(i?'border-left:14px solid #ffffff;':'')+'">'+g[0]+'</th>';});
