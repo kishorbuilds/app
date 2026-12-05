@@ -5615,6 +5615,7 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='toggleLock'){settings.marksLocked=!settings.marksLocked;syncSettings();toast(settings.marksLocked?'गुण नोंदणी बंद!':'गुण नोंदणी सुरू!');var btn=document.getElementById('tg-lk2');if(btn){btn.style.background=settings.marksLocked?'#dc2626':'#16a34a';btn.textContent=settings.marksLocked?'🔒 गुण नोंदणी बंद आहे — सुरू करा':'🔓 गुण नोंदणी सुरू आहे — बंद करा';}if(document.getElementById('mk-wrap')) document.getElementById('mk-wrap').innerHTML='';}
         else if(act==='openmod')openMod(el.getAttribute('data-mod')||'');
         else if(act==='showtab')showTab(el.getAttribute('data-tabid')||'');
+        else if(act==='tt-rulecheck'){ttSuggestionHtml=ttRuleCheck();renderTTAdm();setTimeout(function(){var b=document.getElementById('tt-suggestion-box');if(b)b.scrollIntoView({behavior:'smooth',block:'start'});},50);}
         else if(act==='tt-viewby'){ttViewBy=el.getAttribute('data-by')==='teacher'?'teacher':'class';renderTTAdm();}
         else if(act==='tt-enter-edit')ttEnterEditMode();
         else if(act==='tt-cancel-edit')ttCancelEdit();
@@ -6593,7 +6594,7 @@ function ttRenderSchoolGrid(edit){
   if(!edit){html+='<div class="tt-info" style="margin-bottom:10px;"><strong>VIEW MODE:</strong> timetable सुरक्षित आहे. बदल करण्यासाठी “Edit Timetable” दाबा.</div>';}else{
     html+='<div style="margin:10px 0 8px;font-weight:900;color:var(--d);">WORKLOAD BANK — उरलेले lessons खालील card वरून drag करा</div><div id="tt-bank" class="tt-workload-bank">'+ttRenderBank()+'</div>';
   }
-  html+='<div style="display:flex;gap:8px;margin:8px 0;"><button class="btn bsm '+(ttViewBy==='class'?'bp':'bo')+'" data-action="tt-viewby" data-by="class">वर्गवार</button><button class="btn bsm '+(ttViewBy==='teacher'?'bp':'bo')+'" data-action="tt-viewby" data-by="teacher">शिक्षकवार</button></div>'+(ttViewBy==='teacher'?'<div class="tt-info" style="margin-bottom:8px;">शिक्षकवार view फक्त पाहण्यासाठी आहे. बदल करण्यासाठी वर्गवार निवडा.</div>':'');
+  html+='<div style="display:flex;gap:8px;margin:8px 0;"><button class="btn bsm '+(ttViewBy==='class'?'bp':'bo')+'" data-action="tt-viewby" data-by="class">वर्गवार</button><button class="btn bsm '+(ttViewBy==='teacher'?'bp':'bo')+'" data-action="tt-viewby" data-by="teacher">शिक्षकवार</button><button class="btn bsm bo" data-action="tt-rulecheck">🔍 नियम तपासणी</button></div>'+(ttViewBy==='teacher'?'<div class="tt-info" style="margin-bottom:8px;">शिक्षकवार view फक्त पाहण्यासाठी आहे. बदल करण्यासाठी वर्गवार निवडा.</div>':'');
   html+='<div class="tt-school-wrap"><table class="tt-school-table"><thead>';
   html+='<tr><th rowspan="2" class="tt-class-head">'+(ttViewBy==='teacher'?'शिक्षक':'CLASS')+'</th>';
   var dayGroups=[['सोमवार',8],['मंगळवार',8],['बुधवार',8],['गुरुवार',8],['शुक्रवार',8],['शनिवार',6]];
@@ -6652,6 +6653,40 @@ function ttDropPark(ev){
   ttRecordChange();
   ttSuggestionHtml='<div class="tt-info"><strong>🅿️ '+ttEsc(src.subject)+' पार्किंगमध्ये.</strong><br>'+ttEsc(emveClsLabel(src.cls))+' '+src.day+' '+src.period+' आता रिकामी आहे. दुसरा तास इथे आणा, मग पार्किंगचे कार्ड रिकाम्या जागी ठेवा.</div>';
   renderTTAdm();
+}
+function ttRuleCheck(){
+  var slots=ttSchoolSlots(),hard=[],soft=[],tday={};
+  function isNT(x){x=String(x||'').toLowerCase();return /sports|mcc|jalsu|^pt$/.test(x);}
+  function noMorning(x){x=String(x||'').toLowerCase();return /sports|mcc|jalsu|\bart\b/.test(x);}
+  var pn=function(p){return parseInt(String(p).replace('P',''),10);};
+  var at={};
+  CLASSES.forEach(function(c){
+    DAYS.forEach(function(day){
+      var seq=0,after=0,afterAny=0;
+      slots.forEach(function(s){
+        if(s.day!==day)return;
+        if(s.reserved){seq=0;return;}
+        var sl=getTTSlot(c.id,day,s.period)||getTTSlot(c.id,day,String(s.period).replace('P',''));
+        var subj=sl?(sl.subj||sl.subject||''):'',n=pn(s.period);
+        if(sl){
+          var t=ttTeacherDisplayName(ttSlotTeacher(sl));
+          var k=t+'|'+day+'|'+s.period;(at[k]=at[k]||[]).push(c.label);
+          tday[t]=tday[t]||{};tday[t][day]=(tday[t][day]||0)+1;
+          if(n<=3&&noMorning(subj))hard.push(c.label+' · '+day+' P'+n+': '+subj+' सकाळी (P1–P3) चालत नाही');
+        }
+        if(sl&&isNT(subj)){seq++;if(seq===3)soft.push(c.label+' · '+day+': सलग 3 बिना-अध्यापन तास (P'+(n-2)+'–P'+n+')');}else seq=0;
+        if(n>=6&&sl){afterAny++;if(!isNT(subj))after++;}
+      });
+      if(afterAny&&!after)soft.push(c.label+' · '+day+': मोठ्या सुट्टीनंतर एकही अध्यापनाचा तास नाही');
+    });
+  });
+  Object.keys(at).forEach(function(k){if(at[k].length>1){var a=k.split('|');hard.push(a[0]+' · '+a[1]+' '+a[2]+': एकाच वेळी '+at[k].join(', ')+' (CLASH)');}});
+  Object.keys(tday).forEach(function(t){DAYS.forEach(function(day){var max=day==='शनिवार'?5:8;if((tday[t][day]||0)>=max)soft.push(t+' · '+day+': एकही ऑफ तास नाही');});});
+  var h='<div class="'+(hard.length?'tt-warn':'tt-ok')+'"><strong>🔍 नियम तपासणी</strong> — पक्के नियम मोडले: '+hard.length+' · इशारे: '+soft.length+'</div>';
+  if(hard.length)h+='<div style="color:#dc2626;font-weight:700;font-size:.8rem;margin:6px 0;">'+hard.map(ttEsc).join('<br>')+'</div>';
+  if(soft.length)h+='<div style="color:#c2410c;font-weight:700;font-size:.8rem;margin:6px 0;">'+soft.map(ttEsc).join('<br>')+'</div>';
+  if(!hard.length&&!soft.length)h+='<div class="tt-ok">✓ सर्व नियम पाळले आहेत.</div>';
+  return h;
 }
 function ttRenderBank(){
   if(!ttWorkloadRows||!ttWorkloadRows.length)return '<div class="tt-empty-note">Workload_2026_27 सापडला नाही.</div>';
