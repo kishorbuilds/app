@@ -5613,6 +5613,7 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='toggleLock'){settings.marksLocked=!settings.marksLocked;syncSettings();toast(settings.marksLocked?'गुण नोंदणी बंद!':'गुण नोंदणी सुरू!');var btn=document.getElementById('tg-lk2');if(btn){btn.style.background=settings.marksLocked?'#dc2626':'#16a34a';btn.textContent=settings.marksLocked?'🔒 गुण नोंदणी बंद आहे — सुरू करा':'🔓 गुण नोंदणी सुरू आहे — बंद करा';}if(document.getElementById('mk-wrap')) document.getElementById('mk-wrap').innerHTML='';}
         else if(act==='openmod')openMod(el.getAttribute('data-mod')||'');
         else if(act==='showtab')showTab(el.getAttribute('data-tabid')||'');
+        else if(act==='tt-viewby'){ttViewBy=el.getAttribute('data-by')==='teacher'?'teacher':'class';renderTTAdm();}
         else if(act==='tt-enter-edit')ttEnterEditMode();
         else if(act==='tt-cancel-edit')ttCancelEdit();
         else if(act==='tt-undo')ttUndo();
@@ -6553,20 +6554,45 @@ function ttSchoolSummaryHtml(){
 }
 function ttSepStyle(s){var p=s.period;if(p==='P1'&&s.day!==DAYS[0])return 'border-left:14px solid #ffffff;';if(p==='P4')return 'border-left:2px dashed #f59e0b;';if(p==='P6')return 'border-left:6px solid #f59e0b;';return '';}
 function ttDayBg(s){return DAYS.indexOf(s.day)%2===0?'background:#dbeafe;':'background:#dcfce7;';}
+var ttViewBy='class';
+function ttTeacherRowsHtml(slots){
+  var map={},order=[];
+  CLASSES.forEach(function(c){slots.forEach(function(s){if(s.reserved)return;var sl=getTTSlot(c.id,s.day,s.period)||getTTSlot(c.id,s.day,String(s.period).replace('P',''));if(!sl)return;var t=ttSlotTeacher(sl);if(!t)return;var k=ttTeacherDisplayName(t)||t;if(!map[k]){map[k]={};order.push(k);}var key=s.day+'|'+s.period;(map[k][key]=map[k][key]||[]).push({cls:c.label,subj:sl.subj||sl.subject||''});});});
+  order.sort();
+  var h='';
+  order.forEach(function(k){
+    h+='<tr><th class="tt-class-name">'+ttEsc(k)+'</th>';
+    slots.forEach(function(s){
+      var st=ttSepStyle(s)+ttDayBg(s);
+      if(s.reserved){h+='<td style="'+st+'" class="tt-school-cell"><div class="tt-card" style="background:#e0f2fe;border-color:#7dd3fc;text-align:center;"><div class="tt-card-subj" style="color:#0369a1;">COMMON PT</div></div></td>';return;}
+      var a=map[k][s.day+'|'+s.period]||[];
+      if(!a.length){h+='<td style="'+st+'" class="tt-school-cell"><div style="text-align:center;padding-top:25px;color:#94a3b8;font-size:.66rem;font-weight:900;">मोकळा</div></td>';return;}
+      var clash=a.length>1;
+      h+='<td style="'+st+'" class="tt-school-cell"><div class="tt-card"'+(clash?' style="background:#fee2e2;border-color:#dc2626;"':'')+'>';
+      a.forEach(function(x){h+='<div class="tt-card-subj">'+ttEsc(x.cls)+'</div><div class="tt-card-teacher">'+ttEsc(x.subj)+'</div>';});
+      if(clash)h+='<div style="color:#dc2626;font-size:.62rem;font-weight:900;">✕ CLASH</div>';
+      h+='</div></td>';
+    });
+    h+='</tr>';
+  });
+  return h;
+}
 function ttRenderSchoolGrid(edit){
   var wrap=document.getElementById('ttadm-wrap');if(!wrap)return;
   var slots=ttSchoolSlots(), html='<div>'+ttSchoolSummaryHtml();
   if(!edit){html+='<div class="tt-info" style="margin-bottom:10px;"><strong>VIEW MODE:</strong> timetable सुरक्षित आहे. बदल करण्यासाठी “Edit Timetable” दाबा.</div>';}else{
     html+='<div style="margin:10px 0 8px;font-weight:900;color:var(--d);">WORKLOAD BANK — उरलेले lessons खालील card वरून drag करा</div><div id="tt-bank" class="tt-workload-bank">'+ttRenderBank()+'</div>';
   }
+  html+='<div style="display:flex;gap:8px;margin:8px 0;"><button class="btn bsm '+(ttViewBy==='class'?'bp':'bo')+'" data-action="tt-viewby" data-by="class">वर्गवार</button><button class="btn bsm '+(ttViewBy==='teacher'?'bp':'bo')+'" data-action="tt-viewby" data-by="teacher">शिक्षकवार</button></div>'+(ttViewBy==='teacher'?'<div class="tt-info" style="margin-bottom:8px;">शिक्षकवार view फक्त पाहण्यासाठी आहे. बदल करण्यासाठी वर्गवार निवडा.</div>':'');
   html+='<div style="font-size:.75rem;font-weight:700;margin:6px 0;display:flex;gap:14px;flex-wrap:wrap;"><span><span style="display:inline-block;width:14px;border-top:2px dashed #f59e0b;vertical-align:middle;"></span> P3 नंतर छोटी सुट्टी</span><span><span style="display:inline-block;width:14px;border-top:6px solid #f59e0b;vertical-align:middle;"></span> P5 नंतर मोठी सुट्टी</span><span><span style="display:inline-block;width:14px;height:10px;background:#dbeafe;vertical-align:middle;"></span><span style="display:inline-block;width:14px;height:10px;background:#dcfce7;vertical-align:middle;"></span> प्रत्येक दिवस वेगळ्या रंगाच्या चौकटीत</span></div><div class="tt-school-wrap"><table class="tt-school-table"><thead>';
-  html+='<tr><th rowspan="2" class="tt-class-head">CLASS</th>';
+  html+='<tr><th rowspan="2" class="tt-class-head">'+(ttViewBy==='teacher'?'शिक्षक':'CLASS')+'</th>';
   var dayGroups=[['सोमवार',8],['मंगळवार',8],['बुधवार',8],['गुरुवार',8],['शुक्रवार',8],['शनिवार',6]];
   dayGroups.forEach(function(g,i){html+='<th class="tt-day-group" colspan="'+g[1]+'" style="background:'+(i%2===0?'#0f172a':'#1d4ed8')+';'+(i?'border-left:14px solid #ffffff;':'')+'">'+g[0]+'</th>';});
   html+='</tr><tr>';
   slots.forEach(function(s){html+='<th class="tt-period-head" style="background:'+(s.reserved?'#0ea5e9':'#334155')+';'+ttSepStyle(s)+'">'+s.period+(s.reserved?' · PT':'')+'</th>';});
   html+='</tr></thead><tbody>';
-  CLASSES.forEach(function(c){
+  if(ttViewBy==='teacher')html+=ttTeacherRowsHtml(slots);
+  else CLASSES.forEach(function(c){
     html+='<tr><th class="tt-class-name">'+ttEsc(c.label)+'</th>';
     slots.forEach(function(s){
       if(s.reserved){html+='<td style="'+ttSepStyle(s)+ttDayBg(s)+'" class="tt-school-cell"><div class="tt-card" style="background:#e0f2fe;border-color:#7dd3fc;text-align:center;"><div class="tt-card-subj" style="color:#0369a1;">COMMON PT</div><div class="tt-card-teacher" style="color:#0369a1;">FIXED</div></div></td>';return;}
