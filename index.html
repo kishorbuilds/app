@@ -1044,7 +1044,9 @@ function emveMkOld(cls,subj,term,list,olds){
 function emveFA(cls,subj,term){
   var g=emveSubjGrp(subj),b56=emve56(cls),M=b56?15:10,L;
   function f(k,l,m){return {key:k,label:l,max:m};}
-  if(g==='art')L=[f('fa_tond','तोंडी',20),f('fa_prat','प्रात्यक्षिक',60),f('fa_upkr','उपक्रम/कृती',20)];
+  /* 6 वी कार्यानुभव (शासन बदल 2026): तोंडी 10 + उपक्रम 30 + प्रात्यक्षिक 60 = 100 */
+  if(g==='art'&&/^6/.test(String(cls||''))&&(EMVE_CAT[subj]||subj)==='कार्यानुभव')L=[f('fa_tond','तोंडी',10),f('fa_upkr','उपक्रम',30),f('fa_prat','प्रात्यक्षिक',60)];
+  else if(g==='art')L=[f('fa_tond','तोंडी',20),f('fa_prat','प्रात्यक्षिक',60),f('fa_upkr','उपक्रम/कृती',20)];
   else{
     /* one 'उपक्रम' column (no 'प्रकल्प'); practical only for गणित (with तोंडी) and विज्ञान.
        The saved column is kept where marks were already entered: भाषा सत्र 2 and 5-6 वी used fa_prak. */
