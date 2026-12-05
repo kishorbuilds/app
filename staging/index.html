@@ -3161,7 +3161,7 @@ function renderSecRM(){
 function secRM(){
   sheetGet('settings', function(sr){
     if(sr && sr.length>1) sr.slice(1).forEach(function(r){
-      if(r[0]==='marksLocked') settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);
+      if(r[0]==='marksLocked') settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(String(r[0]).indexOf('tt_')===0)settings[r[0]]=String(r[1]==null?'':r[1]);
     });
     var mkWrap = document.getElementById('mod-secs');
     if(mkWrap) mkWrap.innerHTML = renderSecRM();
@@ -5357,7 +5357,7 @@ function syncMks(cls,subj,auto){
   emveAsPost(shName,rows,'#mk-wrap',!auto,null);
 }
 
-function syncSettings(){sheetPost('settings',[['key','value'],['marksLocked',settings.marksLocked?'1':'0']],null);}
+function syncSettings(){var rows=[['key','value'],['marksLocked',settings.marksLocked?'1':'0']];Object.keys(settings).forEach(function(k){if(k.indexOf('tt_')===0)rows.push([k,String(settings[k])]);});sheetPost('settings',rows,null);}
 
 var emveStdHeader=null;
 function parseAndLoadStudents(sR){
@@ -5407,7 +5407,7 @@ function loadTransactionsAndSettings(){
     sheetGet('passwords',function(pwR){
       if(pwR.length>1)pwR.slice(1).forEach(function(r){if(r[0]&&r[1])PW[String(r[0])]=String(r[1]);});
       sheetGet('settings',function(sr){
-        if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);});
+        if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(String(r[0]).indexOf('tt_')===0)settings[r[0]]=String(r[1]==null?'':r[1]);});
         sheetGet(TT_SHEET,function(ttR){
           parseTimetableRows(ttR);
           loadTTMasterData(function(){
@@ -5479,7 +5479,7 @@ function loadAll(){
     }
   }));
   sheetGet('settings',step(function(sr){
-    if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);});
+    if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(String(r[0]).indexOf('tt_')===0)settings[r[0]]=String(r[1]==null?'':r[1]);});
   }));
   sheetGet(TT_SHEET,step(parseTimetableRows));
   sheetGet(TT_WORKLOAD_SHEET,step(emveParseWorkload));
@@ -5616,6 +5616,9 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='openmod')openMod(el.getAttribute('data-mod')||'');
         else if(act==='showtab')showTab(el.getAttribute('data-tabid')||'');
         else if(act==='tt-autofix')ttAutoImprove();
+        else if(act==='tt-rules-open'){ttSuggestionHtml=ttRuleSettingsHtml();renderTTAdm();}
+        else if(act==='tt-rules-save')ttRuleSettingsSave(false);
+        else if(act==='tt-rules-reset')ttRuleSettingsSave(true);
         else if(act==='tt-fixfind')ttFixFind(parseInt(el.getAttribute('data-i'),10));
         else if(act==='tt-fixapply')ttFixApply(parseInt(el.getAttribute('data-j'),10));
         else if(act==='tt-rulecheck'){ttFixFor=-1;ttFixCache=[];ttSuggestionHtml=ttRuleCheck();renderTTAdm();setTimeout(function(){var b=document.getElementById('tt-suggestion-box');if(b)b.scrollIntoView({behavior:'smooth',block:'start'});},50);}
@@ -6598,7 +6601,7 @@ function ttRenderSchoolGrid(edit){
   if(!edit){html+='<div class="tt-info" style="margin-bottom:10px;"><strong>VIEW MODE:</strong> timetable सुरक्षित आहे. बदल करण्यासाठी “Edit Timetable” दाबा.</div>';}else{
     html+='<div style="margin:10px 0 8px;font-weight:900;color:var(--d);">WORKLOAD BANK — उरलेले lessons खालील card वरून drag करा</div><div id="tt-bank" class="tt-workload-bank">'+ttRenderBank()+'</div>';
   }
-  html+='<div style="display:flex;gap:8px;margin:8px 0;"><button class="btn bsm '+(ttViewBy==='class'?'bp':'bo')+'" data-action="tt-viewby" data-by="class">वर्गवार</button><button class="btn bsm '+(ttViewBy==='teacher'?'bp':'bo')+'" data-action="tt-viewby" data-by="teacher">शिक्षकवार</button><button class="btn bsm bo" data-action="tt-rulecheck">🔍 नियम तपासणी</button><button class="btn bsm bo" data-action="tt-autofix">⚡ आपोआप सुधार</button></div>'+(ttViewBy==='teacher'&&edit?'<div class="tt-info" style="margin-bottom:8px;">शिक्षकवार बदल: कार्ड त्याच शिक्षकाच्या ओळीत दुसऱ्या वेळेवर ओढा. वर्ग तोच राहतो, फक्त वेळ बदलते.</div>':'');
+  html+='<div style="display:flex;gap:8px;margin:8px 0;"><button class="btn bsm '+(ttViewBy==='class'?'bp':'bo')+'" data-action="tt-viewby" data-by="class">वर्गवार</button><button class="btn bsm '+(ttViewBy==='teacher'?'bp':'bo')+'" data-action="tt-viewby" data-by="teacher">शिक्षकवार</button><button class="btn bsm bo" data-action="tt-rulecheck">🔍 नियम तपासणी</button><button class="btn bsm bo" data-action="tt-autofix">⚡ आपोआप सुधार</button>'+((curRole==='super'||curRole==='mukh')?'<button class="btn bsm bo" data-action="tt-rules-open">⚙️ नियम सेटिंग</button>':'')+'</div>'+(ttViewBy==='teacher'&&edit?'<div class="tt-info" style="margin-bottom:8px;">शिक्षकवार बदल: कार्ड त्याच शिक्षकाच्या ओळीत दुसऱ्या वेळेवर ओढा. वर्ग तोच राहतो, फक्त वेळ बदलते.</div>':'');
   html+='<div class="tt-school-wrap"><table class="tt-school-table"><thead>';
   html+='<tr><th rowspan="2" class="tt-class-head">'+(ttViewBy==='teacher'?'शिक्षक':'CLASS')+'</th>';
   var dayGroups=[['सोमवार',8],['मंगळवार',8],['बुधवार',8],['गुरुवार',8],['शुक्रवार',8],['शनिवार',6]];
@@ -6728,10 +6731,32 @@ function ttDropPark(ev){
   ttSuggestionHtml='<div class="tt-info"><strong>🅿️ '+ttEsc(src.subject)+' पार्किंगमध्ये.</strong><br>'+ttEsc(emveClsLabel(src.cls))+' '+src.day+' '+src.period+' आता रिकामी आहे. दुसरा तास इथे आणा, मग पार्किंगचे कार्ड रिकाम्या जागी ठेवा.</div>';
   renderTTAdm();
 }
+var TT_RULE_DEF={tt_nt:'Sports, MCC, Jalsu, PT',tt_nomorning:'Sports, MCC, Jalsu, Art',tt_morning_upto:'3',tt_after:'Sports, MCC, Jalsu, Art, Karya',tt_tough:'Maths, Math, Science, English, Marathi, Hindi',tt_lunch_after:'5'};
+function ttCfg(k){var v=settings[k];return (v==null||v==='')?TT_RULE_DEF[k]:v;}
+function ttInList(x,k){x=String(x||'').toLowerCase().trim();return String(ttCfg(k)).split(',').some(function(w){w=w.toLowerCase().trim();if(!w)return false;return w.length<=2?x===w:x.indexOf(w)>=0;});}
+function ttCfgNum(k){var n=parseInt(ttCfg(k),10);return isNaN(n)?parseInt(TT_RULE_DEF[k],10):n;}
+function ttRuleSettingsHtml(){
+  var f=[['tt_nt','बिना-अध्यापन विषय (सलग तास, सुट्टीनंतरचा नियम)'],['tt_nomorning','सकाळी चालणार नाहीत असे विषय'],['tt_morning_upto','वरील विषय या तासापर्यंत नाहीत (उदा. 3 = P1–P3)'],['tt_after','शक्यतो सुट्टीनंतर ठेवायचे विषय'],['tt_tough','अवघड विषय (शक्यतो सकाळी)'],['tt_lunch_after','मोठी सुट्टी या तासानंतर (उदा. 5)']];
+  var h='<div class="tt-info"><strong>⚙️ वेळापत्रक नियम सेटिंग</strong><br>विषयांची नावे स्वल्पविरामाने (,) लिहा — वेळापत्रकातल्या नावासारखी.</div>';
+  f.forEach(function(x){h+='<div class="fg" style="margin:6px 0;"><label style="font-size:.78rem;font-weight:700;">'+x[1]+'</label><input id="ttcfg-'+x[0]+'" class="fi" style="width:100%;" value="'+ttEsc(ttCfg(x[0]))+'"></div>';});
+  return h+'<button class="btn bsm bp" data-action="tt-rules-save">💾 नियम जतन करा</button> <button class="btn bsm bo" data-action="tt-rules-reset">↺ मूळ नियम</button>';
+}
+function ttRuleSettingsSave(reset){
+  var bad=[],nv={};
+  Object.keys(TT_RULE_DEF).forEach(function(k){var el=document.getElementById('ttcfg-'+k);var v=reset?TT_RULE_DEF[k]:String(el?el.value:'').trim();
+    if(k==='tt_morning_upto'||k==='tt_lunch_after'){var n=parseInt(v,10);if(isNaN(n)||n<1||n>8||String(n)!==v)bad.push(k);}
+    else if(!v)bad.push(k);
+    nv[k]=v;});
+  if(!bad.length&&parseInt(nv.tt_morning_upto,10)>=parseInt(nv.tt_lunch_after,10))bad.push('order');
+  if(!bad.length)Object.keys(nv).forEach(function(k){settings[k]=nv[k];});
+  if(bad.length){ttSuggestionHtml='<div class="tt-warn"><strong>✕ नियम जतन झाले नाहीत.</strong><br>तासाचा क्रमांक 1 ते 8 असावा, सकाळचा तास मोठ्या सुट्टीच्या आधी असावा, आणि यादी रिकामी नसावी.</div>'+ttRuleSettingsHtml();renderTTAdm();return;}
+  syncSettings();toast('नियम जतन झाले ✅');ttSuggestionHtml=ttRuleCheck();renderTTAdm();
+}
 function ttRuleList(){
   var slots=ttSchoolSlots(),items=[],tday={},at={};
-  function isNT(x){x=String(x||'').toLowerCase();return /sports|mcc|jalsu|^pt$/.test(x);}
-  function noMorning(x){x=String(x||'').toLowerCase();return /sports|mcc|jalsu|\bart\b/.test(x);}
+  function isNT(x){return ttInList(x,'tt_nt');}
+  function noMorning(x){return ttInList(x,'tt_nomorning');}
+  var MU=ttCfgNum('tt_morning_upto'),LA=ttCfgNum('tt_lunch_after');
   function pn(p){return parseInt(String(p).replace('P',''),10);}
   CLASSES.forEach(function(c){
     DAYS.forEach(function(day){
@@ -6745,12 +6770,12 @@ function ttRuleList(){
           var t=ttTeacherDisplayName(ttSlotTeacher(sl));
           var k=t+'|'+day+'|'+s.period;(at[k]=at[k]||[]).push({id:c.id,label:c.label});
           tday[t]=tday[t]||{};(tday[t][day]=tday[t][day]||[]).push(here);
-          if(n<=3&&noMorning(subj))items.push({h:1,t:c.label+' · '+day+' P'+n+': '+subj+' सकाळी (P1–P3) चालत नाही',at:[here]});
+          if(n<=MU&&noMorning(subj))items.push({h:1,t:c.label+' · '+day+' P'+n+': '+subj+' सकाळी (P1–P'+MU+') चालत नाही',at:[here]});
         }
-        if(sl&&subj&&subj===prevS&&n===prevN+1&&n!==6&&!isNT(subj))items.push({h:0,t:c.label+' · '+day+': '+subj+' सलग दोन तास (P'+(n-1)+'–P'+n+')',at:[here]});
+        if(sl&&subj&&subj===prevS&&n===prevN+1&&n!==LA+1&&!isNT(subj))items.push({h:0,t:c.label+' · '+day+': '+subj+' सलग दोन तास (P'+(n-1)+'–P'+n+')',at:[here]});
         prevS=sl?subj:'';prevN=n;
         if(sl&&isNT(subj)){seq.push(here);if(seq.length===3)items.push({h:0,t:c.label+' · '+day+': सलग 3 बिना-अध्यापन तास (P'+(n-2)+'–P'+n+')',at:seq.slice()});}else seq=[];
-        if(n>=6&&sl){aft.push(here);if(!isNT(subj))after++;}
+        if(n>LA&&sl){aft.push(here);if(!isNT(subj))after++;}
       });
       if(day!=='शनिवार'&&aft.length&&!after)items.push({h:0,t:c.label+' · '+day+': मोठ्या सुट्टीनंतर एकही अध्यापनाचा तास नाही',at:aft});
     });
@@ -6762,11 +6787,11 @@ function ttRuleList(){
 }
 function ttRuleScore(){var l=ttRuleList(),n=0;l.forEach(function(x){n+=x.h?10:1;});
   var slots=ttSchoolSlots();
-  var seenDay={};
+  var seenDay={},MU0=ttCfgNum('tt_morning_upto'),LA0=ttCfgNum('tt_lunch_after');
   CLASSES.forEach(function(c){slots.forEach(function(s){if(s.reserved)return;var sl=getTTSlot(c.id,s.day,s.period);if(!sl)return;var x=String(sl.subj||sl.subject||'').toLowerCase(),k=parseInt(String(s.period).replace('P',''),10);
-    var dk=c.id+'|'+s.day+'|'+x;if(seenDay[dk]&&!/sports|mcc|jalsu|karya|art/.test(x))n+=0.5;seenDay[dk]=1;
-    if(/sports|mcc|jalsu|\bart\b|karya/.test(x)&&(k===4||k===5))n+=0.3;
-    if(/math|science|english|marathi|hindi/.test(x)&&k>=6&&s.day!=='शनिवार')n+=0.1;});});
+    var dk=c.id+'|'+s.day+'|'+x;if(seenDay[dk]&&!ttInList(x,'tt_after'))n+=0.5;seenDay[dk]=1;
+    if(ttInList(x,'tt_after')&&k>MU0&&k<=LA0)n+=0.3;
+    if(ttInList(x,'tt_tough')&&k>LA0&&s.day!=='शनिवार')n+=0.1;});});
   return Math.round(n*10)/10;}
 function ttTrySwap(A,B){
   var la=ttGetLesson(A.cls,A.day,A.p),lb=ttGetLesson(B.cls,B.day,B.p);
