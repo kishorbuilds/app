@@ -6551,34 +6551,35 @@ function ttSchoolSummaryHtml(){
   '</div>';
   return bits;
 }
+function ttSepStyle(s){var p=s.period;if(p==='P1'&&s.day!==DAYS[0])return 'border-left:7px solid #0f172a;';if(p==='P4')return 'border-left:4px dashed #f59e0b;';if(p==='P6')return 'border-left:7px solid #dc2626;';return '';}
 function ttRenderSchoolGrid(edit){
   var wrap=document.getElementById('ttadm-wrap');if(!wrap)return;
   var slots=ttSchoolSlots(), html='<div>'+ttSchoolSummaryHtml();
   if(!edit){html+='<div class="tt-info" style="margin-bottom:10px;"><strong>VIEW MODE:</strong> timetable सुरक्षित आहे. बदल करण्यासाठी “Edit Timetable” दाबा.</div>';}else{
     html+='<div style="margin:10px 0 8px;font-weight:900;color:var(--d);">WORKLOAD BANK — उरलेले lessons खालील card वरून drag करा</div><div id="tt-bank" class="tt-workload-bank">'+ttRenderBank()+'</div>';
   }
-  html+='<div class="tt-school-wrap"><table class="tt-school-table"><thead>';
+  html+='<div style="font-size:.75rem;font-weight:700;margin:6px 0;display:flex;gap:14px;flex-wrap:wrap;"><span><span style="display:inline-block;width:14px;border-top:4px dashed #f59e0b;vertical-align:middle;"></span> P3 नंतर छोटी सुट्टी</span><span><span style="display:inline-block;width:14px;border-top:7px solid #dc2626;vertical-align:middle;"></span> P5 नंतर मोठी सुट्टी</span><span><span style="display:inline-block;width:14px;border-top:7px solid #0f172a;vertical-align:middle;"></span> नवा दिवस</span></div><div class="tt-school-wrap"><table class="tt-school-table"><thead>';
   html+='<tr><th rowspan="2" class="tt-class-head">CLASS</th>';
   var dayGroups=[['सोमवार',8],['मंगळवार',8],['बुधवार',8],['गुरुवार',8],['शुक्रवार',8],['शनिवार',6]];
-  dayGroups.forEach(function(g,i){html+='<th class="tt-day-group" colspan="'+g[1]+'" style="background:'+(i%2===0?'#0f172a':'#1d4ed8')+';">'+g[0]+'</th>';});
+  dayGroups.forEach(function(g,i){html+='<th class="tt-day-group" colspan="'+g[1]+'" style="background:'+(i%2===0?'#0f172a':'#1d4ed8')+';'+(i?'border-left:7px solid #f8fafc;':'')+'">'+g[0]+'</th>';});
   html+='</tr><tr>';
-  slots.forEach(function(s){html+='<th class="tt-period-head" style="background:'+(s.reserved?'#0ea5e9':'#334155')+';">'+s.period+(s.reserved?' · PT':'')+'</th>';});
+  slots.forEach(function(s){html+='<th class="tt-period-head" style="background:'+(s.reserved?'#0ea5e9':'#334155')+';'+ttSepStyle(s)+'">'+s.period+(s.reserved?' · PT':'')+'</th>';});
   html+='</tr></thead><tbody>';
   CLASSES.forEach(function(c){
     html+='<tr><th class="tt-class-name">'+ttEsc(c.label)+'</th>';
     slots.forEach(function(s){
-      if(s.reserved){html+='<td class="tt-school-cell"><div class="tt-card" style="background:#e0f2fe;border-color:#7dd3fc;text-align:center;"><div class="tt-card-subj" style="color:#0369a1;">COMMON PT</div><div class="tt-card-teacher" style="color:#0369a1;">FIXED</div></div></td>';return;}
+      if(s.reserved){html+='<td style="'+ttSepStyle(s)+'" class="tt-school-cell"><div class="tt-card" style="background:#e0f2fe;border-color:#7dd3fc;text-align:center;"><div class="tt-card-subj" style="color:#0369a1;">COMMON PT</div><div class="tt-card-teacher" style="color:#0369a1;">FIXED</div></div></td>';return;}
       var sl=getTTSlot(c.id,s.day,s.period)||getTTSlot(c.id,s.day,String(s.period).replace('P',''));
       if(!edit){
-        html+='<td class="tt-school-cell">'+(sl?'<div class="tt-card '+(sl.locked?'locked':'')+'"><div class="tt-card-subj">'+ttEsc(sl.subj||sl.subject||'')+'</div><div class="tt-card-teacher">'+ttEsc(ttTeacherDisplayName(ttSlotTeacher(sl)))+'</div>'+(sl.locked?'<span style="position:absolute;right:5px;top:4px;font-size:.65rem;">🔒</span>':'')+'</div>':'<div style="text-align:center;padding-top:26px;color:#cbd5e1;font-weight:900;">—</div>')+'</td>';
+        html+='<td style="'+ttSepStyle(s)+'" class="tt-school-cell">'+(sl?'<div class="tt-card '+(sl.locked?'locked':'')+'"><div class="tt-card-subj">'+ttEsc(sl.subj||sl.subject||'')+'</div><div class="tt-card-teacher">'+ttEsc(ttTeacherDisplayName(ttSlotTeacher(sl)))+'</div>'+(sl.locked?'<span style="position:absolute;right:5px;top:4px;font-size:.65rem;">🔒</span>':'')+'</div>':'<div style="text-align:center;padding-top:26px;color:#cbd5e1;font-weight:900;">—</div>')+'</td>';
       }else{
         if(sl){
-          html+='<td class="tt-school-cell tt-school-drop" ondragover="ttAllowDrop(event)" ondrop="ttDrop(event,'+JSON.stringify(c.id)+','+JSON.stringify(s.day)+','+JSON.stringify(s.period)+')">'+
+          html+='<td style="'+ttSepStyle(s)+'" class="tt-school-cell tt-school-drop" ondragover="ttAllowDrop(event)" ondrop="ttDrop(event,'+JSON.stringify(c.id)+','+JSON.stringify(s.day)+','+JSON.stringify(s.period)+')">'+
             '<div class="tt-card '+(sl.locked?'locked':'dragable')+'" '+(sl.locked?'':'draggable="true" ondragstart="ttDragStartExisting(event,'+JSON.stringify(c.id)+','+JSON.stringify(s.day)+','+JSON.stringify(s.period)+')"')+'>'+ 
             '<button class="tt-lock-mini" title="'+(sl.locked?'Unlock':'Lock')+'" onclick="event.stopPropagation();ttToggleLock('+JSON.stringify(c.id)+','+JSON.stringify(s.day)+','+JSON.stringify(s.period)+');return false;">'+(sl.locked?'🔒':'🔓')+'</button>'+ 
             '<div class="tt-card-subj">'+ttEsc(sl.subj||sl.subject||'')+'</div><div class="tt-card-teacher">'+ttEsc(ttTeacherDisplayName(ttSlotTeacher(sl)))+'</div></div></td>';
         }else{
-          html+='<td class="tt-school-cell tt-school-empty tt-school-drop" ondragover="ttAllowDrop(event)" ondrop="ttDrop(event,'+JSON.stringify(c.id)+','+JSON.stringify(s.day)+','+JSON.stringify(s.period)+')"><div style="text-align:center;padding-top:25px;color:#cbd5e1;font-size:.66rem;font-weight:900;">DROP</div></td>';
+          html+='<td style="'+ttSepStyle(s)+'" class="tt-school-cell tt-school-empty tt-school-drop" ondragover="ttAllowDrop(event)" ondrop="ttDrop(event,'+JSON.stringify(c.id)+','+JSON.stringify(s.day)+','+JSON.stringify(s.period)+')"><div style="text-align:center;padding-top:25px;color:#cbd5e1;font-size:.66rem;font-weight:900;">DROP</div></td>';
         }
       }
     });
