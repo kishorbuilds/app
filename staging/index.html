@@ -6679,6 +6679,7 @@ function ttDropTeacher(ev,tkey,day,p){
   ttSuggestionHtml=msg;renderTTAdm();
 }
 var ttAutoRun=false;
+function ttSmallDev(){return (window.innerWidth||1000)<700;}
 /* ---- GENERATOR part 1: build a fresh draft from Workload (screen only, nothing saved) ---- */
 function ttGenDraft(){
   if(curRole!=='super'&&curRole!=='mukh'){toast('हा बदल फक्त प्रशासन करू शकते.','err');return;}
@@ -6703,7 +6704,7 @@ function ttGenBest(tries,done){
     setTimeout(function(){
       show('न बसलेले '+r.unplaced.length+' दुरुस्त करत आहे');
       setTimeout(function(){
-        r.unplaced=ttGenRepair(r.unplaced,Math.min(t0+90000,Date.now()+25000));
+        r.unplaced=ttGenRepair(r.unplaced,Math.min(t0+90000,Date.now()+(ttSmallDev()?8000:25000)));
         var sc=r.unplaced.length*100+ttRuleScore();
         if(sc<bestSc){bestSc=sc;best=r;bestSnap=ttSnapshot();}
         i++;
@@ -6961,7 +6962,7 @@ function ttFixOptions(item){
   slots.forEach(function(s){if(!s.reserved)own.push(s);});
   item.at.forEach(function(A){
     own.forEach(function(sb){
-      if(Date.now()-t0>4000)return;
+      if(Date.now()-t0>(ttSmallDev()?1500:4000))return;
       var B={cls:A.cls,day:sb.day,p:sb.period};if(B.day===A.day&&B.p===A.p)return;
       if(!ttGetLesson(B.cls,B.day,B.p))return;
       own.forEach(function(sc2){
