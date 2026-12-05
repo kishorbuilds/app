@@ -6626,7 +6626,9 @@ function ttRenderSchoolGrid(edit){
   if(edit&&ttViewBy==='class')html+=ttParkHtml();
   html+=ttRenderSuggestionBox();
   html+='</div>';
+  var oldSc=wrap.querySelector('.tt-school-wrap'),scL=oldSc?oldSc.scrollLeft:0,scT=oldSc?oldSc.scrollTop:0,winY=window.pageYOffset;
   wrap.innerHTML=html;
+  var newSc=wrap.querySelector('.tt-school-wrap');if(newSc){newSc.scrollLeft=scL;newSc.scrollTop=scT;}window.scrollTo(window.pageXOffset,winY);
   var badge=document.getElementById('tt-mode-badge');
   if(badge){badge.className=edit?'tt-edit-badge':'tt-view-badge';badge.textContent=edit?'EDIT MODE — बदल Save करेपर्यंत temporary':'VIEW MODE — सुरक्षित';}
 }
