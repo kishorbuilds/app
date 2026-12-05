@@ -6682,11 +6682,56 @@ function ttGenDraft(){
   ttLoadWorkload(function(){
     if(!ttWorkloadRows||!ttWorkloadRows.length){toast('Workload सापडला नाही.','err');return;}
     if(!ttEditMode){ttParked=[];ttEditMode=true;ttPreEditState=ttSnapshot();ttStartHistory();var ac=document.getElementById('tt-editor-actions');if(ac)ac.style.display='block';}
-    var res=ttGenBuild();
+    var res=ttGenBest(8);
     ttRecordChange();
     ttSuggestionHtml='<div class="'+(res.unplaced.length?'tt-warn':'tt-ok')+'"><strong>🧩 नवीन ड्राफ्ट तयार.</strong> ठेवले: '+res.placed+' · बसले नाहीत: '+res.unplaced.length+' · गडबड गुण: '+ttRuleScore()+(res.unplaced.length?'<br>बसले नाहीत: '+res.unplaced.slice(0,20).map(function(u){return ttEsc(emveClsLabel(u.cls)+' '+u.subject+' ('+ttTeacherDisplayName(u.teacher)+')');}).join(', ')+(res.unplaced.length>20?' …':''):'')+'<br>आवडले नाही तर Undo/Cancel. पुढे ⚡ आपोआप सुधार वापरा.</div>';
     renderTTAdm();
   });
+}
+function ttGenBest(tries){
+  var bestSnap=null,best=null,bestSc=1e9,start=ttSnapshot();
+  for(var i=0;i<tries;i++){
+    ttRestore(start);
+    var r=ttGenBuild();
+    r.unplaced=ttGenRepair(r.unplaced);r.placed=0;
+    var sc=r.unplaced.length*100+ttRuleScore();
+    if(sc<bestSc){bestSc=sc;best=r;bestSnap=ttSnapshot();}
+    if(!r.unplaced.length&&i>=2)break;
+  }
+  ttRestore(bestSnap);
+  var n=0;CLASSES.forEach(function(c){ttSchoolSlots().forEach(function(s){if(!s.reserved&&ttGetLesson(c.id,s.day,s.period))n++;});});
+  best.placed=n;return best;
+}
+/* part 2: put each unplaced lesson in by moving one lesson out of the way */
+function ttGenRepair(unplaced){
+  var slots=ttSchoolSlots().filter(function(s){return !s.reserved;}),left=[];
+  function fits(u,d,p){return !ttGetLesson(u.cls,d,p)&&ttValidatePlacement({cls:u.cls,teacher:u.teacher,subject:u.subject,day:'',period:'',locked:false},d,p,{ignore:null}).ok&&!(ttInList(u.subject,'tt_nomorning')&&parseInt(String(p).replace('P',''),10)<=ttCfgNum('tt_morning_upto'));}
+  function put(u,d,p){ttWriteSlot(u.cls,d,p,u.teacher,u.subject,false);}
+  unplaced.forEach(function(u){
+    var done=false;
+    var empties=slots.filter(function(s){return !ttGetLesson(u.cls,s.day,s.period);});
+    /* a) direct */
+    empties.some(function(E){if(fits(u,E.day,E.period)){put(u,E.day,E.period);done=true;}return done;});
+    /* b) move a lesson of the same class into the empty slot, then use its old slot */
+    if(!done)empties.some(function(E){return slots.some(function(Y){
+      var A={cls:u.cls,day:Y.day,p:Y.period},B={cls:u.cls,day:E.day,p:E.period};
+      if(!ttGetLesson(A.cls,A.day,A.p))return false;
+      var r=ttTrySwap(A,B);if(!r)return false;
+      if(fits(u,Y.day,Y.period)){put(u,Y.day,Y.period);done=true;return true;}
+      ttUndoSwap(A,B,r);return false;});});
+    /* c) the teacher is busy in another class at an empty slot: move that lesson inside its own class */
+    if(!done)empties.some(function(E){
+      var busyCls=null;CLASSES.some(function(c){var l=ttGetLesson(c.id,E.day,E.period);if(l&&ttSameTeacher(l.teacher,u.teacher)){busyCls=c.id;return true;}return false;});
+      if(!busyCls)return false;
+      return slots.some(function(Y){
+        var A={cls:busyCls,day:E.day,p:E.period},B={cls:busyCls,day:Y.day,p:Y.period};
+        if(A.day===B.day&&A.p===B.p)return false;
+        var r=ttTrySwap(A,B);if(!r)return false;
+        if(fits(u,E.day,E.period)){put(u,E.day,E.period);done=true;return true;}
+        ttUndoSwap(A,B,r);return false;});});
+    if(!done)left.push(u);
+  });
+  return left;
 }
 function ttGenBuild(){
   var slots=ttSchoolSlots().filter(function(s){return !s.reserved;});
