@@ -6678,7 +6678,7 @@ function ttRuleList(){
         if(sl&&isNT(subj)){seq.push(here);if(seq.length===3)items.push({h:0,t:c.label+' · '+day+': सलग 3 बिना-अध्यापन तास (P'+(n-2)+'–P'+n+')',at:seq.slice()});}else seq=[];
         if(n>=6&&sl){aft.push(here);if(!isNT(subj))after++;}
       });
-      if(aft.length&&!after)items.push({h:0,t:c.label+' · '+day+': मोठ्या सुट्टीनंतर एकही अध्यापनाचा तास नाही',at:aft});
+      if(day!=='शनिवार'&&aft.length&&!after)items.push({h:0,t:c.label+' · '+day+': मोठ्या सुट्टीनंतर एकही अध्यापनाचा तास नाही',at:aft});
     });
   });
   Object.keys(at).forEach(function(k){if(at[k].length>1){var a=k.split('|');items.push({h:1,t:a[0]+' · '+a[1]+' '+a[2]+': एकाच वेळी '+at[k].map(function(x){return x.label;}).join(', ')+' (CLASH)',at:at[k].map(function(x){return {cls:x.id,day:a[1],p:a[2]};})});}});
@@ -6686,7 +6686,12 @@ function ttRuleList(){
   items.sort(function(x,y){return y.h-x.h;});
   return items;
 }
-function ttRuleScore(){var l=ttRuleList(),n=0;l.forEach(function(x){n+=x.h?10:1;});return n;}
+function ttRuleScore(){var l=ttRuleList(),n=0;l.forEach(function(x){n+=x.h?10:1;});
+  var slots=ttSchoolSlots();
+  CLASSES.forEach(function(c){slots.forEach(function(s){if(s.reserved)return;var sl=getTTSlot(c.id,s.day,s.period);if(!sl)return;var x=String(sl.subj||sl.subject||'').toLowerCase(),k=parseInt(String(s.period).replace('P',''),10);
+    if(/sports|mcc|jalsu|\bart\b|karya/.test(x)&&(k===4||k===5))n+=0.3;
+    if(/math|science|english|marathi|hindi/.test(x)&&k>=6&&s.day!=='शनिवार')n+=0.1;});});
+  return Math.round(n*10)/10;}
 function ttTrySwap(A,B){
   var la=ttGetLesson(A.cls,A.day,A.p),lb=ttGetLesson(B.cls,B.day,B.p);
   if(!la||la.locked||(lb&&lb.locked))return null;
