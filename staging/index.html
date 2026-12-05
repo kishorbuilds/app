@@ -6639,7 +6639,7 @@ function ttParkHtml(){
   });
   return h+'</div>';
 }
-function ttDragStartParked(ev,i){if(!ttEditMode){ev.preventDefault();return;}ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',ttQ({type:'parked',i:i}));}
+function ttDragStartParked(ev,i){if(!ttEditMode){ev.preventDefault();return;}ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',JSON.stringify({type:'parked',i:i}));}
 function ttDropPark(ev){
   ev.preventDefault();ttClearDragOver();if(!ttEditMode)return;
   var d;try{d=JSON.parse(ev.dataTransfer.getData('text/plain')||'');}catch(e){return;}
