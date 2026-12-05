@@ -6586,6 +6586,7 @@ function ttTeacherRowsHtml(slots){
   });
   return h;
 }
+function ttQ(x){return "'"+String(x==null?'':x).replace(/['\\]/g,'')+"'";}
 function ttRenderSchoolGrid(edit){
   var wrap=document.getElementById('ttadm-wrap');if(!wrap)return;
   var slots=ttSchoolSlots(), html='<div>'+ttSchoolSummaryHtml();
@@ -6610,12 +6611,12 @@ function ttRenderSchoolGrid(edit){
         html+='<td style="'+ttSepStyle(s)+ttDayBg(s)+'" class="tt-school-cell">'+(sl?'<div class="tt-card '+(sl.locked?'locked':'')+'" style="'+ttSubjStyle(sl.subj||sl.subject)+'"><div class="tt-card-subj">'+ttEsc(sl.subj||sl.subject||'')+'</div><div class="tt-card-teacher">'+ttEsc(ttTeacherDisplayName(ttSlotTeacher(sl)))+'</div>'+(sl.locked?'<span style="position:absolute;right:5px;top:4px;font-size:.65rem;">🔒</span>':'')+'</div>':'<div style="text-align:center;padding-top:26px;color:#cbd5e1;font-weight:900;">—</div>')+'</td>';
       }else{
         if(sl){
-          html+='<td style="'+ttSepStyle(s)+ttDayBg(s)+'" class="tt-school-cell tt-school-drop" ondragover="ttAllowDrop(event)" ondrop="ttDrop(event,'+JSON.stringify(c.id)+','+JSON.stringify(s.day)+','+JSON.stringify(s.period)+')">'+
-            '<div class="tt-card '+(sl.locked?'locked':'dragable')+'" style="'+ttSubjStyle(sl.subj||sl.subject)+'" '+(sl.locked?'':'draggable="true" ondragstart="ttDragStartExisting(event,'+JSON.stringify(c.id)+','+JSON.stringify(s.day)+','+JSON.stringify(s.period)+')"')+'>'+ 
-            '<button class="tt-lock-mini" title="'+(sl.locked?'Unlock':'Lock')+'" onclick="event.stopPropagation();ttToggleLock('+JSON.stringify(c.id)+','+JSON.stringify(s.day)+','+JSON.stringify(s.period)+');return false;">'+(sl.locked?'🔒':'🔓')+'</button>'+ 
+          html+='<td style="'+ttSepStyle(s)+ttDayBg(s)+'" class="tt-school-cell tt-school-drop" ondragover="ttAllowDrop(event)" ondrop="ttDrop(event,'+ttQ(c.id)+','+ttQ(s.day)+','+ttQ(s.period)+')">'+
+            '<div class="tt-card '+(sl.locked?'locked':'dragable')+'" style="'+ttSubjStyle(sl.subj||sl.subject)+'" '+(sl.locked?'':'draggable="true" ondragstart="ttDragStartExisting(event,'+ttQ(c.id)+','+ttQ(s.day)+','+ttQ(s.period)+')"')+'>'+ 
+            '<button class="tt-lock-mini" title="'+(sl.locked?'Unlock':'Lock')+'" onclick="event.stopPropagation();ttToggleLock('+ttQ(c.id)+','+ttQ(s.day)+','+ttQ(s.period)+');return false;">'+(sl.locked?'🔒':'🔓')+'</button>'+ 
             '<div class="tt-card-subj">'+ttEsc(sl.subj||sl.subject||'')+'</div><div class="tt-card-teacher">'+ttEsc(ttTeacherDisplayName(ttSlotTeacher(sl)))+'</div></div></td>';
         }else{
-          html+='<td style="'+ttSepStyle(s)+ttDayBg(s)+'" class="tt-school-cell tt-school-empty tt-school-drop" ondragover="ttAllowDrop(event)" ondrop="ttDrop(event,'+JSON.stringify(c.id)+','+JSON.stringify(s.day)+','+JSON.stringify(s.period)+')"><div style="text-align:center;padding-top:25px;color:#cbd5e1;font-size:.66rem;font-weight:900;">DROP</div></td>';
+          html+='<td style="'+ttSepStyle(s)+ttDayBg(s)+'" class="tt-school-cell tt-school-empty tt-school-drop" ondragover="ttAllowDrop(event)" ondrop="ttDrop(event,'+ttQ(c.id)+','+ttQ(s.day)+','+ttQ(s.period)+')"><div style="text-align:center;padding-top:25px;color:#cbd5e1;font-size:.66rem;font-weight:900;">DROP</div></td>';
         }
       }
     });
@@ -6638,7 +6639,7 @@ function ttParkHtml(){
   });
   return h+'</div>';
 }
-function ttDragStartParked(ev,i){if(!ttEditMode){ev.preventDefault();return;}ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',JSON.stringify({type:'parked',i:i}));}
+function ttDragStartParked(ev,i){if(!ttEditMode){ev.preventDefault();return;}ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',ttQ({type:'parked',i:i}));}
 function ttDropPark(ev){
   ev.preventDefault();ttClearDragOver();if(!ttEditMode)return;
   var d;try{d=JSON.parse(ev.dataTransfer.getData('text/plain')||'');}catch(e){return;}
@@ -6656,7 +6657,7 @@ function ttRenderBank(){
   ttWorkloadRows.forEach(function(w){
     var rem=ttRemaining(w.teacher,w.subject,w.cls);
     if(rem<=0)return;
-    html+='<div class="tt-workload-card" draggable="true" ondragstart="ttDragStartWorkload(event,'+JSON.stringify(w.teacher)+','+JSON.stringify(w.subject)+','+JSON.stringify(w.cls)+')">'+
+    html+='<div class="tt-workload-card" draggable="true" ondragstart="ttDragStartWorkload(event,'+ttQ(w.teacher)+','+ttQ(w.subject)+','+ttQ(w.cls)+')">'+
       '<b>'+ttEsc(w.subject)+'</b><span>'+ttEsc(w.teacher)+' · Class '+ttEsc(String(w.cls).toUpperCase())+'</span><span class="remain">Remaining: '+rem+'</span></div>';
   });
   return html||'<div class="tt-empty-note">✓ सर्व workload timetable मध्ये बसलेला आहे.</div>';
