@@ -6552,7 +6552,7 @@ function ttSchoolSummaryHtml(){
   '</div>';
   return bits;
 }
-function ttSepStyle(s){var p=s.period;if(p==='P1'&&s.day!==DAYS[0])return 'border-left:14px solid #ffffff;';if(p==='P4')return 'border-left:2px dashed #f59e0b;';if(p==='P6')return 'border-left:6px solid #f59e0b;';return '';}
+function ttSepStyle(s){var p=s.period;if(p==='P1'&&s.day!==DAYS[0])return 'border-left:14px solid #ffffff;';if(p==='P4')return 'border-left:2px dashed #f59e0b;';if(p==='P6')return 'border-left:3px dashed #fbbf24;';return '';}
 function ttDayBg(s){return DAYS.indexOf(s.day)%2===0?'background:#dbeafe;':'background:#dcfce7;';}
 var ttViewBy='class';
 function ttTeacherRowsHtml(slots){
@@ -6584,7 +6584,7 @@ function ttRenderSchoolGrid(edit){
     html+='<div style="margin:10px 0 8px;font-weight:900;color:var(--d);">WORKLOAD BANK — उरलेले lessons खालील card वरून drag करा</div><div id="tt-bank" class="tt-workload-bank">'+ttRenderBank()+'</div>';
   }
   html+='<div style="display:flex;gap:8px;margin:8px 0;"><button class="btn bsm '+(ttViewBy==='class'?'bp':'bo')+'" data-action="tt-viewby" data-by="class">वर्गवार</button><button class="btn bsm '+(ttViewBy==='teacher'?'bp':'bo')+'" data-action="tt-viewby" data-by="teacher">शिक्षकवार</button></div>'+(ttViewBy==='teacher'?'<div class="tt-info" style="margin-bottom:8px;">शिक्षकवार view फक्त पाहण्यासाठी आहे. बदल करण्यासाठी वर्गवार निवडा.</div>':'');
-  html+='<div style="font-size:.75rem;font-weight:700;margin:6px 0;display:flex;gap:14px;flex-wrap:wrap;"><span><span style="display:inline-block;width:14px;border-top:2px dashed #f59e0b;vertical-align:middle;"></span> P3 नंतर छोटी सुट्टी</span><span><span style="display:inline-block;width:14px;border-top:6px solid #f59e0b;vertical-align:middle;"></span> P5 नंतर मोठी सुट्टी</span><span><span style="display:inline-block;width:14px;height:10px;background:#dbeafe;vertical-align:middle;"></span><span style="display:inline-block;width:14px;height:10px;background:#dcfce7;vertical-align:middle;"></span> प्रत्येक दिवस वेगळ्या रंगाच्या चौकटीत</span></div><div class="tt-school-wrap"><table class="tt-school-table"><thead>';
+  html+='<div style="font-size:.75rem;font-weight:700;margin:6px 0;display:flex;gap:14px;flex-wrap:wrap;"><span><span style="display:inline-block;width:14px;border-top:2px dashed #f59e0b;vertical-align:middle;"></span> P3 नंतर छोटी सुट्टी</span><span><span style="display:inline-block;width:14px;border-top:3px dashed #fbbf24;vertical-align:middle;"></span> P5 नंतर मोठी सुट्टी</span><span><span style="display:inline-block;width:14px;height:10px;background:#dbeafe;vertical-align:middle;"></span><span style="display:inline-block;width:14px;height:10px;background:#dcfce7;vertical-align:middle;"></span> प्रत्येक दिवस वेगळ्या रंगाच्या चौकटीत</span></div><div class="tt-school-wrap"><table class="tt-school-table"><thead>';
   html+='<tr><th rowspan="2" class="tt-class-head">'+(ttViewBy==='teacher'?'शिक्षक':'CLASS')+'</th>';
   var dayGroups=[['सोमवार',8],['मंगळवार',8],['बुधवार',8],['गुरुवार',8],['शुक्रवार',8],['शनिवार',6]];
   dayGroups.forEach(function(g,i){html+='<th class="tt-day-group" colspan="'+g[1]+'" style="background:'+(i%2===0?'#0f172a':'#1d4ed8')+';'+(i?'border-left:14px solid #ffffff;':'')+'">'+g[0]+'</th>';});
