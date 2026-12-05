@@ -6703,6 +6703,18 @@ function ttTrySwap(A,B){
   return ok?{la:la,lb:lb}:null;
 }
 function ttUndoSwap(A,B,r){ttWriteSlot(r.la.cls,A.day,A.p,r.la.teacher,r.la.subject,false);if(r.lb)ttWriteSlot(r.lb.cls,B.day,B.p,r.lb.teacher,r.lb.subject,false);else ttWriteSlot(B.cls,B.day,B.p,'','');}
+function ttTryCycle(A,B,C){
+  var la=ttGetLesson(A.cls,A.day,A.p),lb=ttGetLesson(B.cls,B.day,B.p),lc=ttGetLesson(C.cls,C.day,C.p);
+  if(!la||!lb||!lc||la.locked||lb.locked||lc.locked)return null;
+  ttWriteSlot(A.cls,A.day,A.p,'','');ttWriteSlot(B.cls,B.day,B.p,'','');ttWriteSlot(C.cls,C.day,C.p,'','');
+  var ok=ttValidatePlacement(la,B.day,B.p,{ignore:null}).ok;
+  if(ok){ttWriteSlot(la.cls,B.day,B.p,la.teacher,la.subject,false);ok=ttValidatePlacement(lb,C.day,C.p,{ignore:null}).ok;
+    if(ok){ttWriteSlot(lb.cls,C.day,C.p,lb.teacher,lb.subject,false);ok=ttValidatePlacement(lc,A.day,A.p,{ignore:null}).ok;
+      if(ok)ttWriteSlot(lc.cls,A.day,A.p,lc.teacher,lc.subject,false);}}
+  if(!ok){ttWriteSlot(A.cls,A.day,A.p,la.teacher,la.subject,false);ttWriteSlot(B.cls,B.day,B.p,lb.teacher,lb.subject,false);ttWriteSlot(C.cls,C.day,C.p,lc.teacher,lc.subject,false);return null;}
+  return {la:la,lb:lb,lc:lc};
+}
+function ttUndoCycle(A,B,C,r){ttWriteSlot(A.cls,A.day,A.p,r.la.teacher,r.la.subject,false);ttWriteSlot(B.cls,B.day,B.p,r.lb.teacher,r.lb.subject,false);ttWriteSlot(C.cls,C.day,C.p,r.lc.teacher,r.lc.subject,false);}
 function ttFixOptions(item){
   var base=ttRuleScore(),opts=[],seen={},slots=ttSchoolSlots();
   item.at.forEach(function(A){
@@ -6715,7 +6727,22 @@ function ttFixOptions(item){
       if(sc<base)opts.push({A:A,B:B,sc:sc,la:r.la,lb:r.lb});
     });
   });
-  opts.sort(function(x,y){return x.sc-y.sc;});
+  var t0=Date.now(),own=[];
+  slots.forEach(function(s){if(!s.reserved)own.push(s);});
+  item.at.forEach(function(A){
+    own.forEach(function(sb){
+      if(Date.now()-t0>4000)return;
+      var B={cls:A.cls,day:sb.day,p:sb.period};if(B.day===A.day&&B.p===A.p)return;
+      if(!ttGetLesson(B.cls,B.day,B.p))return;
+      own.forEach(function(sc2){
+        var C={cls:A.cls,day:sc2.day,p:sc2.period};if((C.day===A.day&&C.p===A.p)||(C.day===B.day&&C.p===B.p))return;
+        var r=ttTryCycle(A,B,C);if(!r)return;
+        var sc=ttRuleScore();ttUndoCycle(A,B,C,r);
+        if(sc<base)opts.push({cyc:1,A:A,B:B,C:C,sc:sc,la:r.la,lb:r.lb,lc:r.lc});
+      });
+    });
+  });
+  opts.sort(function(x,y){return x.sc-y.sc||((x.cyc?1:0)-(y.cyc?1:0));});
   return {base:base,opts:opts.slice(0,3)};
 }
 var ttRuleItems=[],ttFixCache=[],ttFixFor=-1;
@@ -6729,7 +6756,8 @@ function ttRuleCheck(){
     if(i===ttFixFor){
       if(!ttFixCache.length)h+='<div style="font-size:.78rem;margin:0 0 8px 14px;color:#64748b;">दोन तासांच्या सरळ अदलाबदलीने उपाय सापडला नाही. पार्किंग वापरून हाताने करून पाहा.</div>';
       ttFixCache.forEach(function(o,j){
-        h+='<div style="margin:0 0 6px 14px;"><button class="btn bsm bp" data-action="tt-fixapply" data-j="'+j+'">✓ '+ttEsc(emveClsLabel(o.A.cls))+': '+o.A.day+' '+o.A.p+' '+ttEsc(o.la.subject)+' ↔ '+o.B.day+' '+o.B.p+' '+(o.lb?ttEsc(o.lb.subject):'(रिकामी)')+'</button> <span style="font-size:.72rem;color:#64748b;">गडबड गुण '+ttFixBase+' → '+o.sc+'</span></div>';
+        var lbl=o.cyc?ttEsc(emveClsLabel(o.A.cls))+': '+ttEsc(o.la.subject)+' → '+o.B.day+' '+o.B.p+', '+ttEsc(o.lb.subject)+' → '+o.C.day+' '+o.C.p+', '+ttEsc(o.lc.subject)+' → '+o.A.day+' '+o.A.p:ttEsc(emveClsLabel(o.A.cls))+': '+o.A.day+' '+o.A.p+' '+ttEsc(o.la.subject)+' ↔ '+o.B.day+' '+o.B.p+' '+(o.lb?ttEsc(o.lb.subject):'(रिकामी)');
+        h+='<div style="margin:0 0 6px 14px;"><button class="btn bsm bp" style="white-space:normal;text-align:left;" data-action="tt-fixapply" data-j="'+j+'">✓ '+lbl+'</button> <span style="font-size:.72rem;color:#64748b;">गडबड गुण '+ttFixBase+' → '+o.sc+'</span></div>';
       });
     }
   });
@@ -6740,7 +6768,7 @@ function ttFixFind(i){var it=ttRuleItems[i];if(!it)return;var r=ttFixOptions(it)
 function ttFixApply(j){
   var o=ttFixCache[j];if(!o)return;
   if(!ttEditMode){ttParked=[];ttEditMode=true;ttPreEditState=ttSnapshot();ttStartHistory();var ac=document.getElementById('tt-editor-actions');if(ac)ac.style.display='block';}
-  var r=ttTrySwap(o.A,o.B);
+  var r=o.cyc?ttTryCycle(o.A,o.B,o.C):ttTrySwap(o.A,o.B);
   if(!r){toast('हा उपाय आता लागू होत नाही (टाइम टेबल बदलले आहे).','err');ttFixFor=-1;ttFixCache=[];ttSuggestionHtml=ttRuleCheck();renderTTAdm();return;}
   ttRecordChange();ttFixFor=-1;ttFixCache=[];
   ttSuggestionHtml='<div class="tt-ok"><strong>✓ उपाय लागू केला.</strong> पसंत नसेल तर Undo. ठीक असेल तर Save करा.</div>'+ttRuleCheck();renderTTAdm();
