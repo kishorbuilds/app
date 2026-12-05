@@ -6569,7 +6569,7 @@ function ttSubjStyle(subj){var n=String(subj||'').toLowerCase();for(var i=0;i<TT
 function ttSubjLegend(){var g=[['भाषा','#93c5fd'],['गणित-विज्ञान','#86efac'],['सामाजिक','#fdba74'],['कला/कार्यानुभव','#d8b4fe'],['बिना अध्यापन (Sports, जलसुरक्षा, MCC)','#cbd5e1']];var h='';g.forEach(function(x){h+='<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+x[1]+';vertical-align:middle;"></span> '+x[0]+'</span>';});return h;}
 function ttTeacherRowsHtml(slots){
   var map={},order=[];
-  CLASSES.forEach(function(c){slots.forEach(function(s){if(s.reserved)return;var sl=getTTSlot(c.id,s.day,s.period)||getTTSlot(c.id,s.day,String(s.period).replace('P',''));if(!sl)return;var t=ttSlotTeacher(sl);if(!t)return;var k=ttTeacherDisplayName(t)||t;if(!map[k]){map[k]={};order.push(k);}var key=s.day+'|'+s.period;(map[k][key]=map[k][key]||[]).push({cls:c.label,subj:sl.subj||sl.subject||''});});});
+  CLASSES.forEach(function(c){slots.forEach(function(s){if(s.reserved)return;var sl=getTTSlot(c.id,s.day,s.period)||getTTSlot(c.id,s.day,String(s.period).replace('P',''));if(!sl)return;var t=ttSlotTeacher(sl);if(!t)return;var k=ttTeacherDisplayName(t)||t;if(!map[k]){map[k]={};order.push(k);}var key=s.day+'|'+s.period;(map[k][key]=map[k][key]||[]).push({cls:c.label,id:c.id,subj:sl.subj||sl.subject||'',locked:!!sl.locked});});});
   order.sort();
   var h='';
   order.forEach(function(k){
@@ -6578,9 +6578,10 @@ function ttTeacherRowsHtml(slots){
       var st=ttSepStyle(s)+ttDayBg(s);
       if(s.reserved){h+='<td style="'+st+'" class="tt-school-cell"><div class="tt-card" style="background:#e0f2fe;border-color:#7dd3fc;text-align:center;"><div class="tt-card-subj" style="color:#0369a1;">COMMON PT</div></div></td>';return;}
       var a=map[k][s.day+'|'+s.period]||[];
-      if(!a.length){h+='<td style="'+st+'" class="tt-school-cell"><div style="text-align:center;padding-top:25px;color:#94a3b8;font-size:.66rem;font-weight:900;">मोकळा</div></td>';return;}
-      var clash=a.length>1;
-      h+='<td style="'+st+'" class="tt-school-cell"><div class="tt-card"'+(clash?' style="background:#fee2e2;border-color:#dc2626;"':' style="'+ttSubjStyle(a[0].subj)+'"')+'>';
+      var dropA=ttEditMode?' ondragover="ttAllowDrop(event)" ondrop="ttDropTeacher(event,'+ttQ(k)+','+ttQ(s.day)+','+ttQ(s.period)+')"':'';
+      if(!a.length){h+='<td style="'+st+'" class="tt-school-cell"'+dropA+'><div style="text-align:center;padding-top:25px;color:#94a3b8;font-size:.66rem;font-weight:900;">मोकळा</div></td>';return;}
+      var clash=a.length>1,dragA=(ttEditMode&&!clash&&!a[0].locked)?' draggable="true" ondragstart="ttDragStartExisting(event,'+ttQ(a[0].id)+','+ttQ(s.day)+','+ttQ(s.period)+')"':'';
+      h+='<td style="'+st+'" class="tt-school-cell"'+dropA+'><div class="tt-card'+(dragA?' dragable':'')+'"'+dragA+(clash?' style="background:#fee2e2;border-color:#dc2626;"':' style="'+ttSubjStyle(a[0].subj)+'"')+'>';
       a.forEach(function(x){h+='<div class="tt-card-subj">'+ttEsc(x.cls)+'</div><div class="tt-card-teacher">'+ttEsc(x.subj)+'</div>';});
       if(clash)h+='<div style="color:#dc2626;font-size:.62rem;font-weight:900;">✕ CLASH</div>';
       h+='</div></td>';
@@ -6596,7 +6597,7 @@ function ttRenderSchoolGrid(edit){
   if(!edit){html+='<div class="tt-info" style="margin-bottom:10px;"><strong>VIEW MODE:</strong> timetable सुरक्षित आहे. बदल करण्यासाठी “Edit Timetable” दाबा.</div>';}else{
     html+='<div style="margin:10px 0 8px;font-weight:900;color:var(--d);">WORKLOAD BANK — उरलेले lessons खालील card वरून drag करा</div><div id="tt-bank" class="tt-workload-bank">'+ttRenderBank()+'</div>';
   }
-  html+='<div style="display:flex;gap:8px;margin:8px 0;"><button class="btn bsm '+(ttViewBy==='class'?'bp':'bo')+'" data-action="tt-viewby" data-by="class">वर्गवार</button><button class="btn bsm '+(ttViewBy==='teacher'?'bp':'bo')+'" data-action="tt-viewby" data-by="teacher">शिक्षकवार</button><button class="btn bsm bo" data-action="tt-rulecheck">🔍 नियम तपासणी</button></div>'+(ttViewBy==='teacher'?'<div class="tt-info" style="margin-bottom:8px;">शिक्षकवार view फक्त पाहण्यासाठी आहे. बदल करण्यासाठी वर्गवार निवडा.</div>':'');
+  html+='<div style="display:flex;gap:8px;margin:8px 0;"><button class="btn bsm '+(ttViewBy==='class'?'bp':'bo')+'" data-action="tt-viewby" data-by="class">वर्गवार</button><button class="btn bsm '+(ttViewBy==='teacher'?'bp':'bo')+'" data-action="tt-viewby" data-by="teacher">शिक्षकवार</button><button class="btn bsm bo" data-action="tt-rulecheck">🔍 नियम तपासणी</button></div>'+(ttViewBy==='teacher'&&edit?'<div class="tt-info" style="margin-bottom:8px;">शिक्षकवार बदल: कार्ड त्याच शिक्षकाच्या ओळीत दुसऱ्या वेळेवर ओढा. वर्ग तोच राहतो, फक्त वेळ बदलते.</div>':'');
   html+='<div class="tt-school-wrap"><table class="tt-school-table"><thead>';
   html+='<tr><th rowspan="2" class="tt-class-head">'+(ttViewBy==='teacher'?'शिक्षक':'CLASS')+'</th>';
   var dayGroups=[['सोमवार',8],['मंगळवार',8],['बुधवार',8],['गुरुवार',8],['शुक्रवार',8],['शनिवार',6]];
@@ -6626,7 +6627,7 @@ function ttRenderSchoolGrid(edit){
     html+='</tr>';
   });
   html+='</tbody></table></div>';
-  if(edit&&ttViewBy==='class')html+=ttParkHtml();
+  if(edit)html+=ttParkHtml();
   html+=ttRenderSuggestionBox();
   html+='</div>';
   var oldSc=wrap.querySelector('.tt-school-wrap'),scL=oldSc?oldSc.scrollLeft:0,scT=oldSc?oldSc.scrollTop:0,winY=window.pageYOffset;
@@ -6645,6 +6646,29 @@ function ttParkHtml(){
   return h+'</div>';
 }
 function ttDragStartParked(ev,i){if(!ttEditMode){ev.preventDefault();return;}ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',JSON.stringify({type:'parked',i:i}));var pk=ttParked[i];if(pk)setTimeout(function(){ttHint({cls:pk.cls,teacher:pk.teacher,subject:pk.subject,day:'',period:'',locked:false},null);},0);}
+function ttDropTeacher(ev,tkey,day,p){
+  ev.preventDefault();ttClearDragOver();if(!ttEditMode)return;
+  var d;try{d=JSON.parse(ev.dataTransfer.getData('text/plain')||'');}catch(e){return;}
+  if(day==='शनिवार'&&p==='P2'){ttSuggestionHtml='<div class="tt-warn"><strong>✕ Saturday P2 = Common PT.</strong></div>';renderTTAdm();return;}
+  var les=null,src=null;
+  if(d.type==='existing'&&d.lesson){les=d.lesson;src={cls:les.cls,day:les.day,p:les.period};}
+  else if(d.type==='parked'&&ttParked[d.i]){les=ttParked[d.i];}
+  if(!les)return;
+  if((ttTeacherDisplayName(les.teacher)||les.teacher)!==tkey){ttSuggestionHtml='<div class="tt-warn"><strong>✕ हा तास '+ttEsc(ttTeacherDisplayName(les.teacher))+' यांचा आहे.</strong><br>तो त्यांच्याच ओळीत ठेवा.</div>';renderTTAdm();return;}
+  var T={cls:les.cls,day:day,p:p},other=ttGetLesson(T.cls,day,p),msg;
+  if(src){
+    if(src.day===day&&src.p===p)return;
+    var r=ttTrySwap(src,T);
+    if(r){ttRecordChange();msg='<div class="tt-ok"><strong>✓ '+ttEsc(emveClsLabel(les.cls))+': '+ttEsc(les.subject)+' → '+day+' '+p+'</strong>'+(r.lb?'<br>'+ttEsc(r.lb.subject)+' ('+ttEsc(ttTeacherDisplayName(r.lb.teacher))+') → '+src.day+' '+src.p:'')+'<br>आता Save करा.</div>';}
+    else msg='<div class="tt-warn"><strong>✕ इथे हलवता येत नाही.</strong><br>'+(other?ttEsc(emveClsLabel(les.cls))+' ला '+day+' '+p+' ला '+ttEsc(other.subject)+' ('+ttEsc(ttTeacherDisplayName(other.teacher))+') आहे आणि अदलाबदल सुरक्षित नाही.':ttEsc(ttValidatePlacement(les,day,p,{ignore:les}).reason||'नियम मोडतो'))+' पार्किंग वापरा.</div>';
+  }else{
+    if(other)msg='<div class="tt-warn"><strong>✕ '+ttEsc(emveClsLabel(les.cls))+' ला ही वेळ रिकामी नाही.</strong></div>';
+    else{var v=ttValidatePlacement({cls:les.cls,teacher:les.teacher,subject:les.subject,day:'',period:'',locked:false},day,p,{ignore:null});
+      if(v.ok){ttWriteSlot(les.cls,day,p,les.teacher,les.subject,false);ttParked.splice(d.i,1);ttRecordChange();msg='<div class="tt-ok"><strong>✓ '+ttEsc(les.subject)+' → '+day+' '+p+'</strong></div>';}
+      else msg='<div class="tt-warn"><strong>✕ इथे ठेवता येत नाही.</strong><br>'+ttEsc(v.reason)+'</div>';}
+  }
+  ttSuggestionHtml=msg;renderTTAdm();
+}
 function ttHintClear(){[].forEach.call(document.querySelectorAll('td[data-hint]'),function(td){td.style.boxShadow='';td.style.opacity='';td.removeAttribute('data-hint');});}
 function ttHint(lesson,src){
   ttHintClear();
