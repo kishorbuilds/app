@@ -6703,7 +6703,7 @@ function ttGenBest(tries,done){
     setTimeout(function(){
       show('न बसलेले '+r.unplaced.length+' दुरुस्त करत आहे');
       setTimeout(function(){
-        r.unplaced=ttGenRepair(r.unplaced,t0+90000);
+        r.unplaced=ttGenRepair(r.unplaced,Math.min(t0+90000,Date.now()+25000));
         var sc=r.unplaced.length*100+ttRuleScore();
         if(sc<bestSc){bestSc=sc;best=r;bestSnap=ttSnapshot();}
         i++;
@@ -6715,7 +6715,7 @@ function ttGenBest(tries,done){
   one();
 }
 /* part 2: put each unplaced lesson in by moving one lesson out of the way */
-function ttGenRepair(unplaced,deadline){
+function ttGenRepair(unplaced,deadline,noEject){
   var slots=ttSchoolSlots().filter(function(s){return !s.reserved;}),left=[];
   function fits(u,d,p){return !ttGetLesson(u.cls,d,p)&&ttValidatePlacement({cls:u.cls,teacher:u.teacher,subject:u.subject,day:'',period:'',locked:false},d,p,{ignore:null}).ok&&!(ttInList(u.subject,'tt_nomorning')&&parseInt(String(p).replace('P',''),10)<=ttCfgNum('tt_morning_upto'));}
   function put(u,d,p){ttWriteSlot(u.cls,d,p,u.teacher,u.subject,false);}
@@ -6742,9 +6742,24 @@ function ttGenRepair(unplaced,deadline){
         var r=ttTrySwap(A,B);if(!r)return false;
         if(fits(u,E.day,E.period)){put(u,E.day,E.period);done=true;return true;}
         ttUndoSwap(A,B,r);return false;});});
+    /* d) eject: put u in a filled slot, then re-place the lesson that was there */
+    if(!done&&!noEject)done=ttGenEject(u,deadline,slots,fits,put);
     if(!done)left.push(u);
   });
   return left;
+}
+function ttGenEject(u,deadline,slots,fits,put){
+  return slots.some(function(Y){
+    if(deadline&&Date.now()>deadline)return false;
+    var m=ttGetLesson(u.cls,Y.day,Y.period);if(!m||m.locked)return false;
+    if(m.teacher===u.teacher&&m.subject===u.subject)return false;
+    ttWriteSlot(u.cls,Y.day,Y.period,'','');
+    if(!fits(u,Y.day,Y.period)){ttWriteSlot(u.cls,Y.day,Y.period,m.teacher,m.subject,false);return false;}
+    put(u,Y.day,Y.period);
+    var left=ttGenRepair([{cls:m.cls,teacher:m.teacher,subject:m.subject}],deadline,true);
+    if(!left.length)return true;
+    ttWriteSlot(u.cls,Y.day,Y.period,m.teacher,m.subject,false);return false;
+  });
 }
 function ttGenBuild(){
   var slots=ttSchoolSlots().filter(function(s){return !s.reserved;});
