@@ -6555,13 +6555,13 @@ function ttSchoolSummaryHtml(){
 function ttSepStyle(s){var p=s.period;if(p==='P1'&&s.day!==DAYS[0])return 'border-left:14px solid #ffffff;';if(p==='P4')return 'border-left:2px dashed #f59e0b;';if(p==='P6')return 'border-left:3px dashed #fbbf24;';return '';}
 function ttDayBg(s){return DAYS.indexOf(s.day)%2===0?'background:#dbeafe;':'background:#dcfce7;';}
 var ttViewBy='class';
-var TT_SUBJ_COL=[['science 2','#ccfbf1','#0f766e'],['science 1','#ecfccb','#65a30d'],['science','#ecfccb','#65a30d'],['parisar','#f0fdf4','#16a34a'],['math','#dcfce7','#15803d'],
- ['marathi','#dbeafe','#1e40af'],['hindi','#e0f2fe','#0284c7'],['english','#e0e7ff','#4f46e5'],
- ['history','#ffedd5','#ea580c'],['geography','#fef3c7','#b45309'],['samaj','#fff7ed','#c2410c'],['defence','#fff7ed','#c2410c'],
- ['art','#f3e8ff','#9333ea'],['karya','#fae8ff','#c026d3'],
- ['sports','#e5e7eb','#4b5563'],['jalsu','#f1f5f9','#94a3b8'],['mcc','#e2e8f0','#475569'],['pt','#e5e7eb','#4b5563']];
-function ttSubjStyle(subj){var n=String(subj||'').toLowerCase();for(var i=0;i<TT_SUBJ_COL.length;i++){if(n.indexOf(TT_SUBJ_COL[i][0])>=0)return 'background:'+TT_SUBJ_COL[i][1]+';border-left:5px solid '+TT_SUBJ_COL[i][2]+';';}return '';}
-function ttSubjLegend(){var g=[['भाषा','#1e40af'],['गणित-विज्ञान','#15803d'],['सामाजिक','#ea580c'],['कला/कार्यानुभव','#9333ea'],['बिना अध्यापन (Sports, जलसुरक्षा, MCC)','#4b5563']];var h='';g.forEach(function(x){h+='<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+x[1]+';vertical-align:middle;"></span> '+x[0]+'</span>';});return h;}
+var TT_SUBJ_COL=[['science 2','#5eead4'],['science 1','#bef264'],['science','#bef264'],['parisar','#a7f3d0'],['math','#86efac'],
+ ['marathi','#93c5fd'],['hindi','#7dd3fc'],['english','#a5b4fc'],
+ ['history','#fdba74'],['geography','#fcd34d'],['samaj','#fed7aa'],['defence','#fb923c'],
+ ['art','#d8b4fe'],['karya','#f0abfc'],
+ ['sports','#cbd5e1'],['jalsu','#e2e8f0'],['mcc','#94a3b8'],['pt','#cbd5e1']];
+function ttSubjStyle(subj){var n=String(subj||'').toLowerCase();for(var i=0;i<TT_SUBJ_COL.length;i++){if(n.indexOf(TT_SUBJ_COL[i][0])>=0)return 'background:'+TT_SUBJ_COL[i][1]+';border-color:'+TT_SUBJ_COL[i][1]+';';}return '';}
+function ttSubjLegend(){var g=[['भाषा','#93c5fd'],['गणित-विज्ञान','#86efac'],['सामाजिक','#fdba74'],['कला/कार्यानुभव','#d8b4fe'],['बिना अध्यापन (Sports, जलसुरक्षा, MCC)','#cbd5e1']];var h='';g.forEach(function(x){h+='<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+x[1]+';vertical-align:middle;"></span> '+x[0]+'</span>';});return h;}
 function ttTeacherRowsHtml(slots){
   var map={},order=[];
   CLASSES.forEach(function(c){slots.forEach(function(s){if(s.reserved)return;var sl=getTTSlot(c.id,s.day,s.period)||getTTSlot(c.id,s.day,String(s.period).replace('P',''));if(!sl)return;var t=ttSlotTeacher(sl);if(!t)return;var k=ttTeacherDisplayName(t)||t;if(!map[k]){map[k]={};order.push(k);}var key=s.day+'|'+s.period;(map[k][key]=map[k][key]||[]).push({cls:c.label,subj:sl.subj||sl.subject||''});});});
