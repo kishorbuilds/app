@@ -6644,7 +6644,24 @@ function ttParkHtml(){
   });
   return h+'</div>';
 }
-function ttDragStartParked(ev,i){if(!ttEditMode){ev.preventDefault();return;}ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',JSON.stringify({type:'parked',i:i}));}
+function ttDragStartParked(ev,i){if(!ttEditMode){ev.preventDefault();return;}ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',JSON.stringify({type:'parked',i:i}));var pk=ttParked[i];if(pk)setTimeout(function(){ttHint({cls:pk.cls,teacher:pk.teacher,subject:pk.subject,day:'',period:'',locked:false},null);},0);}
+function ttHintClear(){[].forEach.call(document.querySelectorAll('td[data-hint]'),function(td){td.style.boxShadow='';td.style.opacity='';td.removeAttribute('data-hint');});}
+function ttHint(lesson,src){
+  ttHintClear();
+  [].forEach.call(document.querySelectorAll('td[ondrop^="ttDrop("]'),function(td){
+    var m=/ttDrop\(event,'([^']*)','([^']*)','([^']*)'\)/.exec(td.getAttribute('ondrop')||'');if(!m||m[1]!==lesson.cls)return;
+    var T={cls:m[1],day:m[2],p:m[3]};if(src&&T.day===src.day&&T.p===src.p)return;
+    var ok=false;
+    if(T.day==='शनिवार'&&T.p==='P2')ok=false;
+    else if(!ttGetLesson(T.cls,T.day,T.p)){
+      if(src){var r=ttTrySwap(src,T);if(r){ok=true;ttUndoSwap(src,T,r);}}
+      else ok=ttValidatePlacement(lesson,T.day,T.p,{ignore:null}).ok;
+    }else if(src){var r2=ttTrySwap(src,T);if(r2){ok=true;ttUndoSwap(src,T,r2);}}
+    td.setAttribute('data-hint',ok?'1':'0');
+    if(ok)td.style.boxShadow='inset 0 0 0 3px #16a34a';else td.style.opacity='.4';
+  });
+}
+document.addEventListener('dragend',function(){ttHintClear();});
 function ttDropPark(ev){
   ev.preventDefault();ttClearDragOver();if(!ttEditMode)return;
   var d;try{d=JSON.parse(ev.dataTransfer.getData('text/plain')||'');}catch(e){return;}
@@ -6821,6 +6838,7 @@ function ttDragStartExisting(ev,cls,day,p){
   if(!lesson||lesson.locked){ev.preventDefault();return;}
   ev.dataTransfer.effectAllowed='move';
   ev.dataTransfer.setData('text/plain',JSON.stringify({type:'existing',lesson:lesson}));
+  setTimeout(function(){ttHint(lesson,{cls:cls,day:day,p:p});},0);
 }
 function ttDragStartWorkload(ev,teacher,subject,cls){
   if(!ttEditMode){ev.preventDefault();return;}
