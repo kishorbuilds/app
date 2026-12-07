@@ -716,6 +716,43 @@ table.pc2-tbl{width:100%!important;max-width:100%!important;margin:0;border-coll
 .fc-promo{background:#fdf8ea;border:1px solid #e6cf85;border-left:4px solid #0f2a6b;}
 .fc-sign .hm{color:#0f2a6b;}
 @media (max-width:760px){.fc:not(.fc-cap) .fc-spread .fc-hd{margin:-10px -8px 0;}}
+/* ---- fold card v3: maroon + gold theme, fine details ---- */
+.fc-hd{position:relative;overflow:hidden;background:linear-gradient(135deg,#4a0812 0%,#7d1427 50%,#a8283a 100%);border-bottom:3px solid #c9a227;border-radius:0 0 50% 50% / 0 0 30px 30px;padding-bottom:22px;}
+.fc-halo{position:absolute;left:50%;border-radius:50%;border:1px solid rgba(255,255,255,.16);pointer-events:none;}
+.fc-halo.h1{width:150px;height:150px;margin-left:-75px;top:-9px;}
+.fc-halo.h2{width:206px;height:206px;margin-left:-103px;top:-37px;border-color:rgba(232,196,104,.22);}
+.fc-crest{position:relative;z-index:1;border-color:#c9a227;}
+.fc-crest>div{border-color:#6b1020;}
+.fc-hd .fc-motto{position:relative;color:#f6d77f;letter-spacing:2px;}
+.fc-hd .fc-motto:before,.fc-hd .fc-motto:after{content:'';display:inline-block;width:34px;height:1px;background:#e8c468;vertical-align:middle;margin:0 9px;}
+.fc-hd .fc-trust{position:relative;color:#f3dfe2;}
+.fc-hd .fc-school{position:relative;font-size:22px;text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.fc-hd .fc-addr{position:relative;color:#ecc9ce;}
+.fc-frm{border-color:#6b1020;}
+.fc-frm i{border-color:#c9a227;}
+.fc-frm i.fc-cn{left:auto;right:auto;top:auto;bottom:auto;width:18px;height:18px;border:0 solid #c9a227;}
+.fc-frm i.fc-cn.tl{left:-4px;top:-4px;border-top-width:3px;border-left-width:3px;}
+.fc-frm i.fc-cn.tr{right:-4px;top:-4px;border-top-width:3px;border-right-width:3px;}
+.fc-frm i.fc-cn.bl{left:-4px;bottom:-4px;border-bottom-width:3px;border-left-width:3px;}
+.fc-frm i.fc-cn.br{right:-4px;bottom:-4px;border-bottom-width:3px;border-right-width:3px;}
+.fc-frm i.fc-orn{left:50%;right:auto;top:auto;bottom:-6px;width:9px;height:9px;margin-left:-5px;background:#c9a227;border:2px solid #fff;transform:rotate(45deg);}
+.fc-roll{padding:0 0 3px;overflow:hidden;border:1.5px solid #c9a227;border-radius:4px;color:#6b1020;min-width:60px;}
+.fc-roll small{background:#6b1020;color:#fff;padding:2px 6px;margin:0 0 2px;font-size:8.5px;letter-spacing:.5px;}
+.fc-title{background:linear-gradient(180deg,#f9edc4 0%,#fffaf0 50%,#f3e2a6 100%);border:1px solid #c9a227;outline:0;box-shadow:none;color:#6b1020;margin:14px 56px 8px;padding:7px 0 7px;font-size:18px;letter-spacing:3px;}
+.fc-title span{display:inline-block;background:#6b1020;color:#fff;border-radius:999px;padding:1px 14px 2px;margin-top:5px;font-size:10.5px;letter-spacing:1px;}
+.fc-sec{background:linear-gradient(90deg,#f8ecee 0%,#f8ecee 55%,#fff 100%);color:#6b1020;border-left:4px solid #c9a227;}
+.fc-ln b{color:#1f2937;}
+.fc-health b{font-size:14px;}
+.fc-th{background:linear-gradient(135deg,#4a0812 0%,#7d1427 50%,#a8283a 100%);border-bottom:3px solid #c9a227;border-radius:3px 3px 0 0;letter-spacing:1.5px;}
+.fc-tbl th,.fc-att thead th{background:#7a1424;border-color:#7a1424;}
+.fc-att thead th:last-child{background:#fbf3d9;color:#6b1020;}
+.fc-att tbody td:first-child{background:#f8ecee;color:#6b1020;}
+.fc-promo{border:3px double #c9a227;border-left:3px double #c9a227;background:#fdf8ea;}
+.fc-sign .hm{color:#6b1020;}
+.fc-sign div{border-top-color:#9ca3af;}
+/* Devanagari breaks apart with letter-spacing: keep it tight */
+.fc-title,.fc-title span,.fc-hd .fc-motto,.fc-th,.fc-sec,.fc-hd .fc-school{letter-spacing:0;}
+.fc-title{font-size:19px;}
 .fc-note{margin:12px auto 0;max-width:720px;font-size:.78rem;color:var(--mt);text-align:center;}
 @media (max-width:760px){
   .fc:not(.fc-cap) .fc-spread.on{flex-direction:column;}
@@ -4430,7 +4467,7 @@ function emveFoldCard(cls,s){
   /* ---------- cover ---------- */
   var cover='<div class="fc-page fc-cover">'+
     '<div class="fc-roll"><small>हजेरी क्र.</small>'+E(String(s.roll||''))+'</div>'+
-    '<div class="fc-hd">'+head+'<div class="fc-motto">विद्या विनयेन शोभते</div>'+
+    '<div class="fc-hd"><i class="fc-halo h2"></i><i class="fc-halo h1"></i>'+head+'<div class="fc-motto">विद्या विनयेन शोभते</div>'+
     '<div class="fc-trust">समता जोगेश्वरी मंडळाचे</div>'+
     '<div class="fc-school">एकनाथ माध्यमिक विद्यालय, एरंडगाव</div>'+
     '<div class="fc-addr">ता. शेवगाव, जि. अहिल्यानगर</div></div>'+
@@ -4493,7 +4530,7 @@ function emveFoldCard(cls,s){
     '<div class="fc-psign">पालकांची स्वाक्षरी <i></i></div>'+
     '<div class="fc-promo">विद्यार्थी वरच्या वर्गात जाण्यास पात्र. पुढील वर्षी इयत्ता <b>'+nx+'</b> तुकडी <i></i> मध्ये बसेल.<br><i></i> वार, तारीख <i></i> या दिवशी शाळा सुरू होईल.</div>'+
   '</div>';
-  var fr=function(h){return h.replace(/^(<div class="fc-page[^"]*">)/,'$1<i class="fc-frm"><i></i></i>');};
+  var fr=function(h){return h.replace(/^(<div class="fc-page[^"]*">)/,'$1<i class="fc-frm"><i></i><i class="fc-cn tl"></i><i class="fc-cn tr"></i><i class="fc-cn bl"></i><i class="fc-cn br"></i><i class="fc-orn"></i></i>');};
   back=fr(back);cover=fr(cover);var t1=fr(term(1)),t2=fr(term(2));
   return '<div class="fc">'+
     '<div class="fc-tabs no-print"><button type="button" class="on" data-action="fcside" data-side="out">बाहेरील बाजू</button><button type="button" data-action="fcside" data-side="in">आतील बाजू (निकाल)</button></div>'+
