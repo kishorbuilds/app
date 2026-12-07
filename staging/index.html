@@ -753,6 +753,14 @@ table.pc2-tbl{width:100%!important;max-width:100%!important;margin:0;border-coll
 /* Devanagari breaks apart with letter-spacing: keep it tight */
 .fc-title,.fc-title span,.fc-hd .fc-motto,.fc-th,.fc-sec,.fc-hd .fc-school{letter-spacing:0;}
 .fc-title{font-size:19px;}
+/* tables: crisp outer edge (collapsed borders lose their outer line in the PDF), serial numbers in small circles */
+.fc-tbl,.fc-att{border:1px solid #cbd5e1;}
+.fc-tbl tbody tr:last-child td,.fc-att tbody tr:last-child td{border-bottom:1px solid #cbd5e1;}
+.fc-tbl td:first-child,.fc-att td:first-child{border-left:1px solid #cbd5e1;}
+.fc-tbl td:last-child,.fc-att td:last-child{border-right:1px solid #cbd5e1;}
+.fc-tbl th.c{text-align:center;}
+.fc-tbl th:first-child{white-space:nowrap;}
+.fc-sn{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:50%;background:#f8ecee;color:#6b1020;font-weight:800;font-size:10.5px;text-align:center;}
 .fc-note{margin:12px auto 0;max-width:720px;font-size:.78rem;color:var(--mt);text-align:center;}
 @media (max-width:760px){
   .fc:not(.fc-cap) .fc-spread.on{flex-direction:column;}
@@ -4491,13 +4499,13 @@ function emveFoldCard(cls,s){
     var rows=subjs.map(function(sb,i){
       var r=calc5TotRow(s.id,cls,sb,t),g=r.hasData?grade(r.pct100,cls):'';
       var note='';blocks.forEach(function(bk){if(bk[0]===i&&bk[1]>0){var tx=emveNote(cls,EMVE_CT,s.id,'t'+t+'_'+bk[2]);note='<td class="fc-nt fc-nt-'+bk[2]+'" rowspan="'+bk[1]+'"><span>'+bk[3]+' :-</span><p>'+(tx?E(tx):'')+'</p></td>';}});
-      return '<tr><td class="c">'+(i+1)+')</td><td>'+E(subjName(sb))+'</td><td class="c">'+(g?'<b class="fc-g '+gc(g)+'">'+g+'</b>':'')+'</td>'+note+'</tr>';
+      return '<tr><td class="c"><span class="fc-sn">'+(i+1)+'</span></td><td>'+E(subjName(sb))+'</td><td class="c">'+(g?'<b class="fc-g '+gc(g)+'">'+g+'</b>':'')+'</td>'+note+'</tr>';
     }).join('');
     return '<div class="fc-page fc-term">'+
       '<div class="fc-th">'+(t===1?'प्रथम':'द्वितीय')+' सत्र</div>'+
       (t===1?'<div class="fc-lines">'+line('विद्यार्थ्याचे नाव',s.name)+'<div class="fc-two">'+box('इयत्ता',std)+box('तुकडी',div)+'</div></div>'
             :'<div class="fc-lines">'+line('वर्गशिक्षकाचे नाव श्री/श्रीमती',emveFullName(emveClassTeacher(cls)))+'</div>')+
-      '<table class="fc-tbl"><thead><tr><th>अ. नं.</th><th>विषय</th><th>श्रेणी</th><th>वर्णनात्मक नोंदी</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+      '<table class="fc-tbl"><thead><tr><th>अ. नं.</th><th>विषय</th><th class="c">श्रेणी</th><th>वर्णनात्मक नोंदी</th></tr></thead><tbody>'+rows+'</tbody></table>'+
       '<div class="fc-sign"><div>वर्गशिक्षक<br>स्वाक्षरी</div><div class="hm">मुख्याध्यापक<small>एकनाथ माध्यमिक विद्यालय, एरंडगाव</small></div><div>पालकांची<br>स्वाक्षरी</div></div>'+
     '</div>';
   };
