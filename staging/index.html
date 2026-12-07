@@ -1023,7 +1023,7 @@ var SA5=[
 /* 5-8 marks table by class band and subject group (FA = अ, SA = ब)
    इ. 5-6: अ /50 (साधन 15, चाचणी/स्वाध्याय 10) + ब /50 (लेखी 40); इ. 7-8: अ /40 (प्रत्येकी 10) + ब /60 (लेखी 50)
    भाषा: सत्र 1 उपक्रम/कृती, सत्र 2 प्रकल्प, प्रात्य. नाही; गणित: तोंडी/प्रात्यक्षिक एकच रकाना;
-   कला/कार्यानुभव/शा.शिक्षण: तोंडी 20 + प्रात्यक्षिक 60 + उपक्रम/कृती 20 = 100, ब नाही;
+   कला/कार्यानुभव/शा.शिक्षण: तोंडी 10 + उपक्रम/कृती 30 + प्रात्यक्षिक 60 = 100, ब नाही;
    ब: तोंडी + प्रात्यक्षिक मिळून जास्तीत जास्त 10. 'इतर' रकाना काढला.
    Old values in a column no longer used stay visible (marked 'जुने') so nothing is lost. */
 function emve56(cls){return /^[56]/.test(String(cls||''));}
@@ -1047,9 +1047,8 @@ function emveMkOld(cls,subj,term,list,olds){
 function emveFA(cls,subj,term){
   var g=emveSubjGrp(subj),b56=emve56(cls),M=b56?15:10,L;
   function f(k,l,m){return {key:k,label:l,max:m};}
-  /* 6 वी कार्यानुभव (शासन बदल 2026): तोंडी 10 + उपक्रम 30 + प्रात्यक्षिक 60 = 100 */
-  if(g==='art'&&/^6/.test(String(cls||''))&&(EMVE_CAT[subj]||subj)==='कार्यानुभव')L=[f('fa_tond','तोंडी',10),f('fa_upkr','उपक्रम',30),f('fa_prat','प्रात्यक्षिक',60)];
-  else if(g==='art')L=[f('fa_tond','तोंडी',20),f('fa_prat','प्रात्यक्षिक',60),f('fa_upkr','उपक्रम/कृती',20)];
+  /* कला / कार्यानुभव / शा.शि. 5-8 (शासन ढाँचा 2026-27): तोंडी 10 + उपक्रम/कृती 30 + प्रात्यक्षिक 60 = 100 */
+  if(g==='art')L=[f('fa_tond','तोंडी',10),f('fa_upkr','उपक्रम/कृती',30),f('fa_prat','प्रात्यक्षिक',60)];
   else{
     /* one 'उपक्रम' column (no 'प्रकल्प'); practical only for गणित (with तोंडी) and विज्ञान.
        The saved column is kept where marks were already entered: भाषा सत्र 2 and 5-6 वी used fa_prak. */
