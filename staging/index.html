@@ -677,6 +677,45 @@ table.pc2-tbl{width:100%!important;max-width:100%!important;margin:0;border-coll
   .fc:not(.fc-cap) .fc-spread .fc-frm{left:4px;right:4px;top:4px;bottom:4px;}
   .fc:not(.fc-cap) .fc-spread .fc-roll{right:12px;top:12px;}
 }
+/* ---- fold card v2: colour design for offset print ---- */
+.fc-hd{margin:-12px -14px 0;padding:14px 12px 12px;background:#0f2a6b;border-bottom:3px solid #c9a227;color:#fff;}
+.fc-crest{width:104px;height:104px;border-radius:50%;border:2px solid #c9a227;padding:3px;background:#fff;box-shadow:none;box-sizing:border-box;margin:0 auto 4px;}
+.fc-crest>div{width:100%;height:100%;border-radius:50%;border:2px solid #0f2a6b;background:#fff;text-align:center;overflow:hidden;box-sizing:border-box;}
+.fc-crest img{width:auto!important;height:88%!important;margin-top:5%;object-fit:fill!important;}
+.fc-hd .fc-motto{color:#f3d27a;margin-top:4px;}
+.fc-hd .fc-trust{color:#dbe4f5;}
+.fc-hd .fc-school{color:#fff;}
+.fc-hd .fc-addr{color:#c7d3ea;}
+.fc-roll{background:#fff;border:1.5px solid #c9a227;border-radius:4px;z-index:2;}
+.fc-title{background:#fbf3d9;border:1px solid #c9a227;border-radius:3px;margin:14px 46px 8px;padding:6px 0 5px;color:#0f2a6b;}
+.fc-title span{color:#7a5b0f;}
+.fc-sec{display:block;text-align:left;background:#e8eef9;color:#0f2a6b;border-left:4px solid #c9a227;padding:4px 10px;margin:12px 0 7px;font-size:12px;}
+.fc-sec:before,.fc-sec:after{content:none;display:none;}
+.fc-ln em{background:#f4f7fc;border-color:#b6c3dc;}
+.fc-health{border:0;background:none;padding:0;gap:8px;}
+.fc-health div{border:1px solid #b7e0c5;border-radius:4px;background:#ecf8f0;padding:6px 8px;}
+.fc-health div:nth-child(2){border-color:#bcd0f2;background:#edf3fd;}
+.fc-health div:last-child{border:1px solid #f1c4c4;background:#fdf0f0;}
+.fc-health span{color:#334155;}
+.fc-th{display:block;text-align:center;background:#0f2a6b;color:#fff;border-bottom:3px solid #c9a227;padding:6px 10px 5px;margin:0 0 9px;font-size:13.5px;letter-spacing:1px;}
+.fc-th:before,.fc-th:after{content:none;display:none;}
+.fc-tbl th{background:#1e3a8a;border-color:#1e3a8a;}
+.fc-g,.fc-g.g1,.fc-g.g2,.fc-g.g3,.fc-g.g4{display:inline-block;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:800;min-width:34px;text-align:center;background:#eef2f7;color:#334155;}
+.fc-g.g1{background:#dff3e6;color:#166534;}
+.fc-g.g2{background:#e2ebfb;color:#1e40af;}
+.fc-g.g3{background:#fcefd6;color:#92400e;}
+.fc-g.g4{background:#fde4e4;color:#991b1b;}
+.fc-band .fc-g{min-width:0;padding:2px 4px;font-size:10px;}
+.fc-nt-vp{background:#f1f9f4!important;}.fc-nt-vp span{color:#15803d!important;}
+.fc-nt-av{background:#f0f5ff!important;}.fc-nt-av span{color:#1d4ed8!important;}
+.fc-nt-su{background:#fff8ec!important;}.fc-nt-su span{color:#b45309!important;}
+.fc-att thead th{background:#1e3a8a;color:#fff;border-color:#1e3a8a;}
+.fc-att tbody td:first-child{background:#eef2fa;color:#0f2a6b;}
+.fc-att thead th:last-child,.fc-att tbody tr:not(.fc-sg) td:last-child{background:#fbf3d9;}
+.fc-att thead th:last-child{color:#0f2a6b;}
+.fc-promo{background:#fdf8ea;border:1px solid #e6cf85;border-left:4px solid #0f2a6b;}
+.fc-sign .hm{color:#0f2a6b;}
+@media (max-width:760px){.fc:not(.fc-cap) .fc-spread .fc-hd{margin:-10px -8px 0;}}
 .fc-note{margin:12px auto 0;max-width:720px;font-size:.78rem;color:var(--mt);text-align:center;}
 @media (max-width:760px){
   .fc:not(.fc-cap) .fc-spread.on{flex-direction:column;}
@@ -4387,14 +4426,14 @@ function emveFoldCard(cls,s){
   if(y){var p2=function(n){return (n<10?'0':'')+n;};dd=p2(da)+'-'+p2(mo)+'-'+y;var now=new Date();var a=now.getFullYear()-y;if(now.getMonth()+1<mo||(now.getMonth()+1===mo&&now.getDate()<da))a--;if(a>0&&a<30)age=a+' वर्षे';}else dd=dob;
   var subjName=function(sb){var map={'प्रथम भाषा':'प्रथम भाषा मराठी','द्वितीय भाषा':'द्वितीय भाषा हिंदी','तृतीय भाषा':'तृतीय भाषा इंग्रजी','सा.विज्ञान/परिसर अ.1':'सा. विज्ञान / परिसर अभ्यास','सामाजिक शास्त्रे/परिसर अ.2':'सामाजिक शास्त्रे'};if(map[sb])return map[sb];if(sb.indexOf('शा.')===0)return 'शा. शिक्षण व आरोग्य शिक्षण';return sb;};
   var gc=function(g){var k=gradeColor(g);return k==='bgg'?'g1':k==='bgb'?'g2':k==='bgy'?'g3':k==='bgr'?'g4':'';};
-  var head='<div class="fc-crest"><img src="../Saraswati Logo.jpg" alt=""></div>';
+  var head='<div class="fc-crest"><div><img src="../Saraswati Logo.jpg" alt=""></div></div>';
   /* ---------- cover ---------- */
   var cover='<div class="fc-page fc-cover">'+
     '<div class="fc-roll"><small>हजेरी क्र.</small>'+E(String(s.roll||''))+'</div>'+
-    head+'<div class="fc-motto">विद्या विनयेन शोभते</div>'+
+    '<div class="fc-hd">'+head+'<div class="fc-motto">विद्या विनयेन शोभते</div>'+
     '<div class="fc-trust">समता जोगेश्वरी मंडळाचे</div>'+
     '<div class="fc-school">एकनाथ माध्यमिक विद्यालय, एरंडगाव</div>'+
-    '<div class="fc-addr">ता. शेवगाव, जि. अहिल्यानगर</div>'+
+    '<div class="fc-addr">ता. शेवगाव, जि. अहिल्यानगर</div></div>'+
     '<div class="fc-title">प्रगतिपत्रक <span>सन '+emveAcadYear()+'</span></div>'+
     '<div class="fc-sec">वैयक्तिक माहिती</div>'+
     '<div class="fc-lines">'+
@@ -4414,7 +4453,7 @@ function emveFoldCard(cls,s){
     var n=subjs.length,b1=Math.ceil(n/3),b2=Math.ceil((n-b1)/2),blocks=[[0,b1,'vp','विशेष प्रगती'],[b1,b2,'av','आवड / छंद'],[b1+b2,n-b1-b2,'su','आवश्यक सुधारणा']];
     var rows=subjs.map(function(sb,i){
       var r=calc5TotRow(s.id,cls,sb,t),g=r.hasData?grade(r.pct100,cls):'';
-      var note='';blocks.forEach(function(bk){if(bk[0]===i&&bk[1]>0){var tx=emveNote(cls,EMVE_CT,s.id,'t'+t+'_'+bk[2]);note='<td class="fc-nt" rowspan="'+bk[1]+'"><span>'+bk[3]+' :-</span><p>'+(tx?E(tx):'')+'</p></td>';}});
+      var note='';blocks.forEach(function(bk){if(bk[0]===i&&bk[1]>0){var tx=emveNote(cls,EMVE_CT,s.id,'t'+t+'_'+bk[2]);note='<td class="fc-nt fc-nt-'+bk[2]+'" rowspan="'+bk[1]+'"><span>'+bk[3]+' :-</span><p>'+(tx?E(tx):'')+'</p></td>';}});
       return '<tr><td class="c">'+(i+1)+')</td><td>'+E(subjName(sb))+'</td><td class="c">'+(g?'<b class="fc-g '+gc(g)+'">'+g+'</b>':'')+'</td>'+note+'</tr>';
     }).join('');
     return '<div class="fc-page fc-term">'+
