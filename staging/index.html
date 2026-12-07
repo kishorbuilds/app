@@ -624,6 +624,59 @@ table.pc2-tbl{width:100%!important;max-width:100%!important;margin:0;border-coll
 .fc-cap .fc-spread{display:flex!important;animation:none!important;transform:none!important;opacity:1!important;box-shadow:none;border-radius:0;background:#fff;margin:0;}
 .fc-cap .fc-page{border:0;margin:0;padding:18px 22px;}
 .fc-cap .fc-fold{width:0;border-left:1px dotted #cbd5e1;background:none;margin:0;}
+/* ---- fold card: print-grade design (press quality) ---- */
+.fc-spread{background:#fff;}
+.fc-page{background:#fff;border:1px solid #e2e8f0;padding:24px 26px 20px;}
+.fc-frm{position:absolute;left:8px;right:8px;top:8px;bottom:8px;border:1.4px solid #0f2a6b;pointer-events:none;font-style:normal;}
+.fc-frm i{position:absolute;left:3px;right:3px;top:3px;bottom:3px;border:.7px solid #c9a227;}
+.fc-cover{border:1px solid #e2e8f0;outline:0;background:#fff;}
+.fc-cap .fc-page{border:0;padding:26px 30px 22px;}
+.fc-cap .fc-fold{border-left:0;}
+.fc-crest{width:72px;height:72px;box-shadow:0 0 0 1.5px #0f2a6b;margin-top:4px;}
+.fc-roll{right:22px;top:22px;border:1px solid #0f2a6b;border-radius:2px;color:#0f2a6b;}
+.fc-motto{color:#8a6d1d;letter-spacing:1.5px;font-weight:600;}
+.fc-trust{font-weight:700;color:#475569;font-size:12px;}
+.fc-school{font-size:21px;color:#0f2a6b;letter-spacing:.2px;}
+.fc-addr{border-bottom:0;padding-bottom:0;}
+.fc-title{display:block;background:none;color:#0f2a6b;border-radius:0;padding:5px 0 4px;margin:10px 50px 6px;border-top:1px solid #c9a227;border-bottom:1px solid #c9a227;font-size:17px;letter-spacing:1.5px;}
+.fc-title span{display:block;margin:1px 0 0;font-size:11px;color:#475569;letter-spacing:.5px;}
+.fc-sec{color:#0f2a6b;font-size:11.5px;letter-spacing:.6px;margin:12px 0 6px;}
+.fc-sec:before,.fc-sec:after{height:1px;background:#c9a227;opacity:1;}
+.fc-ln span{font-weight:600;color:#475569;}
+.fc-ln span:before{content:none;}
+.fc-ln i{border-bottom:.8px solid #94a3b8;}
+.fc-ln em{border:1px solid #94a3b8;border-radius:2px;}
+.fc-ln b{color:#0f172a;font-weight:700;}
+.fc-health{border:1px solid #cbd5e1;border-radius:2px;background:#f8fafc;padding:5px 4px;}
+.fc-health div{border:0;border-right:1px solid #cbd5e1;border-radius:0;background:none;}
+.fc-health div:last-child{border-right:0;}
+.fc-health b{color:#0f172a;}
+.fc-th{display:flex;align-items:center;gap:10px;color:#0f2a6b;font-size:13px;letter-spacing:.8px;margin:2px 0 8px;}
+.fc-th:before,.fc-th:after{content:'';flex:1;height:1px;background:#c9a227;}
+.fc-tbl th{background:#0f2a6b;border-color:#0f2a6b;font-weight:700;letter-spacing:.3px;}
+.fc-tbl td{border-color:#cbd5e1;}
+.fc-tbl tbody tr:nth-child(even) td:not(.fc-nt){background:#f6f8fc;}
+.fc-nt{background:#fff;}
+.fc-tbl tbody tr,.fc-att tbody tr{background:none!important;}
+.fc-nt span{color:#475569;font-weight:700;}
+.fc-nt p{color:#0f172a;font-weight:600;}
+.fc-g,.fc-g.g1,.fc-g.g2,.fc-g.g3,.fc-g.g4{background:none;color:#0f2a6b;border-radius:0;font-weight:800;font-size:12px;padding:0;min-width:0;}
+.fc-sign div{border-top:.8px solid #475569;font-weight:700;}
+.fc-sign .hm{color:#0f2a6b;}
+.fc-att th,.fc-att td{border-color:#cbd5e1;}
+.fc-att th{background:#f1f4fa;color:#0f2a6b;font-weight:700;}
+.fc-psign i{border-bottom:.8px solid #94a3b8;}
+.fc-promo{border:1px solid #cbd5e1;border-left:3px solid #0f2a6b;border-radius:0;background:#f8fafc;}
+.fc-promo b,.fc-promo i{border-bottom:.8px solid #94a3b8;}
+.fc-promo b{color:#0f172a;}
+.fc-wm{position:absolute;left:21%;top:24%;width:58%;opacity:.05;pointer-events:none;}
+.fc-back>*{position:relative;}
+.fc-back>.fc-wm,.fc-back>.fc-frm{position:absolute;}
+@media (max-width:760px){
+  .fc:not(.fc-cap) .fc-spread .fc-page{padding:18px 14px 14px;}
+  .fc:not(.fc-cap) .fc-spread .fc-frm{left:4px;right:4px;top:4px;bottom:4px;}
+  .fc:not(.fc-cap) .fc-spread .fc-roll{right:12px;top:12px;}
+}
 .fc-note{margin:12px auto 0;max-width:720px;font-size:.78rem;color:var(--mt);text-align:center;}
 @media (max-width:760px){
   .fc:not(.fc-cap) .fc-spread.on{flex-direction:column;}
@@ -4273,11 +4326,11 @@ function emvePcSwitch(cls){
   return '<div class="fc-sw no-print"><button type="button" class="'+(v==='fold'?'on':'')+'" data-action="pcview" data-v="fold">घडीचे कार्ड (शाळेचे)</button><button type="button" class="'+(v!=='fold'?'on':'')+'" data-action="pcview" data-v="a4">A4 कार्ड (print)</button></div>';
 }
 /* fold card print: A4 landscape, page 1 = outside (back | cover), page 2 = inside (term 1 | term 2); fold in the middle = A5 card */
-function emveFcPrint(){
+function emveFcPrint(press){
   var w=document.getElementById('pc-wrap'),sp=w?w.querySelectorAll('.fc-spread'):[];if(sp.length<2){toast('आधी प्रगतिपत्रक तयार करा.','err');return;}
   var nm=((document.getElementById('pc-std')||{}).selectedOptions||[{}])[0];nm=nm&&nm.text?nm.text.replace(/^\d+\s*-\s*/,''):'';
-  var fname=emvePdfName('घडीचे प्रगतिपत्रक',nm);
-  emveShowLoader('PDF तयार होत आहे…');
+  var fname=emvePdfName(press?'घडीचे प्रगतिपत्रक (प्रेस)':'घडीचे प्रगतिपत्रक',nm);
+  emveShowLoader(press?'प्रेससाठी उच्च गुणवत्तेची PDF तयार होत आहे… (थोडा वेळ लागेल)':'PDF तयार होत आहे…');
   var fail=function(){emveHideLoader();toast('PDF बनली नाही. Internet तपासा.','err');};
   emveLoadLibs(EMVE_PDF_LIBS,function(){
     var cap=document.createElement('div');cap.className='fc fc-cap';
@@ -4292,21 +4345,23 @@ function emveFcPrint(){
         tb.forEach(function(t,i){if(mx-tops[i]>1)t.style.marginTop=(parseFloat(getComputedStyle(t).marginTop)||0)+(mx-tops[i])+'px';});}
       var need=Math.floor(pg.offsetWidth*CH/CW)-4,h=pg.offsetHeight;if(h>=need-8)return;
       [].slice.call(pg.querySelectorAll('.fc-tbl')).forEach(function(t){ /* the two term tables sit side by side: each grows by the whole gap */
-        var rows=[].slice.call(t.querySelectorAll('tr'));if(!rows.length)return;var hs=rows.map(function(r){return r.offsetHeight;}),add=(need-h)/rows.length;
+        var rows=[].slice.call(t.querySelectorAll('tbody tr'));if(!rows.length)return;var hs=rows.map(function(r){return r.offsetHeight;}),add=(need-h)/rows.length;
         rows.forEach(function(r,i){r.style.height=Math.round(hs[i]+add)+'px';});});});
     var finish=function(){if(cap.parentNode)cap.parentNode.removeChild(cap);emveHideLoader();window.scrollTo(0,sy);};
     var one=function(){
       if(n>=pages.length){
         try{var blob=pdf.output('blob');finish();
           if(emveIsIOSApp())emvePdfReady(blob,fname);
-          else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname+'.pdf';document.body.appendChild(a);a.click();setTimeout(function(){a.parentNode.removeChild(a);},1000);toast('PDF तयार ✅ उघडून A4 आडवा, दोन्ही बाजूंनी प्रिंट करा.');}
+          else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname+'.pdf';document.body.appendChild(a);a.click();setTimeout(function(){a.parentNode.removeChild(a);},1000);toast(press?'प्रेससाठी PDF तयार ✅ ही फाइल प्रेसला द्या: A4 आडवा, दोन्ही बाजूंनी (flip on short edge).':'PDF तयार ✅ उघडून A4 आडवा, दोन्ही बाजूंनी प्रिंट करा.');}
         }catch(e){finish();fail();}
         return;}
       var el=pages[n],ew=el.offsetWidth,eh=el.offsetHeight;
-      window.html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#ffffff',width:ew,height:eh,scrollX:0,scrollY:0,windowWidth:1200}).then(function(cv){
+      window.html2canvas(el,{scale:press?4:2,useCORS:true,backgroundColor:'#ffffff',width:ew,height:eh,scrollX:0,scrollY:0,windowWidth:1200}).then(function(cv){
         try{var f=Math.min(CW/ew,CH/eh),iw=ew*f,ih=eh*f;
           if(n)pdf.addPage('a4','landscape');
-          pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',M+(CW-iw)/2,M+(CH-ih)/2,iw,ih);
+          /* press copy: about 400 DPI, lossless PNG (sharp letters); normal copy: 2x JPEG (small file) */
+          if(press)pdf.addImage(cv.toDataURL('image/png'),'PNG',M+(CW-iw)/2,M+(CH-ih)/2,iw,ih,'p'+n,'FAST');
+          else pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',M+(CW-iw)/2,M+(CH-ih)/2,iw,ih);
           n++;one();
         }catch(e){finish();fail();}
       },function(){finish();fail();});
@@ -4363,7 +4418,7 @@ function emveFoldCard(cls,s){
       return '<tr><td class="c">'+(i+1)+')</td><td>'+E(subjName(sb))+'</td><td class="c">'+(g?'<b class="fc-g '+gc(g)+'">'+g+'</b>':'')+'</td>'+note+'</tr>';
     }).join('');
     return '<div class="fc-page fc-term">'+
-      '<div class="fc-th">✱ '+(t===1?'प्रथम':'द्वितीय')+' सत्र ✱</div>'+
+      '<div class="fc-th">'+(t===1?'प्रथम':'द्वितीय')+' सत्र</div>'+
       (t===1?'<div class="fc-lines">'+line('विद्यार्थ्याचे नाव',s.name)+'<div class="fc-two">'+box('इयत्ता',std)+box('तुकडी',div)+'</div></div>'
             :'<div class="fc-lines">'+line('वर्गशिक्षकाचे नाव श्री/श्रीमती',emveFullName(emveClassTeacher(cls)))+'</div>')+
       '<table class="fc-tbl"><thead><tr><th>अ. नं.</th><th>विषय</th><th>श्रेणी</th><th>वर्णनात्मक नोंदी</th></tr></thead><tbody>'+rows+'</tbody></table>'+
@@ -4377,17 +4432,17 @@ function emveFoldCard(cls,s){
   var sig=function(l){return '<tr class="fc-sg"><td>'+l+'</td><td colspan="5"></td><td colspan="7"></td></tr>';};
   var bands=[['91% ते 100%','अ-1'],['81% ते 90%','अ-2'],['71% ते 80%','ब-1'],['61% ते 70%','ब-2'],['51% ते 60%','क-1'],['41% ते 50%','क-2'],['33% ते 40%','ड'],['21% ते 32%','इ-1'],['20% व कमी','इ-2']];
   var nx=parseInt(std,10);nx=nx?(nx+1)+' वी':'';
-  var back='<div class="fc-page fc-back">'+
-    '<div class="fc-th">✱ उपस्थिती ✱</div>'+
+  var back='<div class="fc-page fc-back"><img class="fc-wm" src="../Saraswati Logo.jpg" alt="">'+
+    '<div class="fc-th">उपस्थिती</div>'+
     '<table class="fc-att"><thead><tr><th>महिना</th>'+EMVE_ATT_M.map(function(m){return '<th>'+m[2]+'</th>';}).join('')+'<th>एकूण</th></tr></thead><tbody>'+
       '<tr><td>कामाचे दिवस</td>'+wdC+'<td><b>'+(tw||'')+'</b></td></tr>'+
       '<tr><td>हजर दिवस</td>'+pC+'<td><b>'+(anyP?tp:'')+'</b></td></tr>'+
       sig('वर्गशिक्षक स्वाक्षरी')+sig('पालक स्वाक्षरी')+sig('मुख्याध्यापक स्वाक्षरी')+
     '</tbody></table>'+
-    '<div class="fc-th">✱ श्रेणी तक्ता ✱</div>'+
+    '<div class="fc-th">श्रेणी तक्ता</div>'+
     '<table class="fc-att fc-band"><tbody><tr><td>गुणांचे शेकडा प्रमाण</td>'+bands.map(function(b){return '<td>'+b[0]+'</td>';}).join('')+'</tr>'+
       '<tr><td>श्रेणी</td>'+bands.map(function(b){return '<td><b class="fc-g '+gc(b[1])+'">'+b[1]+'</b></td>';}).join('')+'</tr></tbody></table>'+
-    '<div class="fc-th">: शाळेचे नियम :</div>'+
+    '<div class="fc-th">शाळेचे नियम</div>'+
     '<ol class="fc-rules">'+
       '<li>विद्यार्थ्याने नियमितपणे शाळेत आले पाहिजे. परवानगीशिवाय गैरहजर राहू नये. गैरहजर राहिल्यास शाळेत येताना पालकांची चिठ्ठी आणल्याशिवाय वर्गात बसू दिले जाणार नाही.</li>'+
       '<li>विद्यार्थ्याने दररोज गणवेशातच शाळेत आले पाहिजे.</li>'+
@@ -4399,10 +4454,12 @@ function emveFoldCard(cls,s){
     '<div class="fc-psign">पालकांची स्वाक्षरी <i></i></div>'+
     '<div class="fc-promo">विद्यार्थी वरच्या वर्गात जाण्यास पात्र. पुढील वर्षी इयत्ता <b>'+nx+'</b> तुकडी <i></i> मध्ये बसेल.<br><i></i> वार, तारीख <i></i> या दिवशी शाळा सुरू होईल.</div>'+
   '</div>';
+  var fr=function(h){return h.replace(/^(<div class="fc-page[^"]*">)/,'$1<i class="fc-frm"><i></i></i>');};
+  back=fr(back);cover=fr(cover);var t1=fr(term(1)),t2=fr(term(2));
   return '<div class="fc">'+
     '<div class="fc-tabs no-print"><button type="button" class="on" data-action="fcside" data-side="out">बाहेरील बाजू</button><button type="button" data-action="fcside" data-side="in">आतील बाजू (निकाल)</button></div>'+
     '<div class="fc-spread on" data-side="out">'+back+'<div class="fc-fold"></div>'+cover+'</div>'+
-    '<div class="fc-spread" data-side="in">'+term(1)+'<div class="fc-fold"></div>'+term(2)+'</div>'+
+    '<div class="fc-spread" data-side="in">'+t1+'<div class="fc-fold"></div>'+t2+'</div>'+
   '</div>';
 }
 function genCard(){
@@ -4420,8 +4477,8 @@ function genCard(){
     var nk=cls+'|'+EMVE_CT;
     if(!emveNotesLoaded[nk]&&!emveFcSkip[nk]){wrap.innerHTML='<div style="padding:30px;text-align:center;color:var(--mt);font-weight:700;">⏳ नोंदी आणत आहे…</div>';emveLoadNotes(cls,[EMVE_CT],function(){if(!emveNotesLoaded[nk])emveFcSkip[nk]=1;genCard();});return;}
     wrap.innerHTML=emvePcSwitch(cls)+emveFoldCard(cls,s)+
-      '<div class="no-print" style="margin-top:16px;text-align:center;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="fcprint">🖨️ घडीचे कार्ड प्रिंट / PDF</button>'+
-      '<div class="fc-note">A4 कागद, आडवा (landscape), दोन्ही बाजूंनी (double-sided, flip on short edge). पान 1 = बाहेरील बाजू, पान 2 = आतील बाजू. मधोमध घडी घातल्यावर A5 आकाराचे कार्ड.</div></div>';return;
+      '<div class="no-print" style="margin-top:16px;text-align:center;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="fcprint">🖨️ घडीचे कार्ड प्रिंट / PDF</button> <button class="btn bs" style="font-size:1rem;padding:12px 24px;" data-action="fcprint" data-press="1">🏭 प्रेससाठी PDF (उच्च गुणवत्ता)</button>'+
+      '<div class="fc-note">A4 कागद, आडवा (landscape), दोन्ही बाजूंनी (double-sided, flip on short edge). पान 1 = बाहेरील बाजू, पान 2 = आतील बाजू. मधोमध घडी घातल्यावर A5 आकाराचे कार्ड.<br>प्रेससाठी PDF: सुमारे 400 DPI, अक्षरे धारदार; फाइल मोठी (काही MB). प्रेसला हीच फाइल द्या.</div></div>';return;
   }
   var c=getCls(cls);var subjs=getSubjs(cls);
   var grandTotal=0;var grandMax=0;
@@ -5930,7 +5987,7 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='save5mk'){var mc5=el.getAttribute('data-cls')||'';var ms5=el.getAttribute('data-subj')||'';var mt5=el.getAttribute('data-term')||'';if(mc5&&ms5&&mt5)save5Marks(mc5,ms5,mt5);}
         else if(act==='gencard')genCard();
         else if(act==='pcview'){try{emveStgLS.setItem('emvePcView',el.getAttribute('data-v')||'fold');}catch(e){}genCard();}
-        else if(act==='fcprint'){emveFcPrint();break;}
+        else if(act==='fcprint'){emveFcPrint(el.getAttribute('data-press')==='1');break;}
         else if(act==='fcside')emveFcSide(el.getAttribute('data-side')||'out');
         else if(act==='genbona')genBona();
         else if(act==='changepw')changePW();
