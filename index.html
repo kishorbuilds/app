@@ -938,6 +938,7 @@ main:has(#mod-secs [data-action="emve-print"]) .ep-top-print,main:has(#mod-secs 
     <div class="mcard" id="mod-info" data-action="openmod" data-mod="info" style="border-top-color:#475569;display:none;"><div class="micon">🧾</div><div class="mtit">विद्यार्थी परिचय</div><div class="mdesc">पालक, संपर्क, आरोग्य</div></div>
     <div class="mcard" id="mod-fee" data-action="openmod" data-mod="fee" style="border-top-color:#16a34a;"><div class="micon">₹</div><div class="mtit">शुल्क संकलन</div><div class="mdesc">फी नोंद व हिशेब</div></div>
     <div class="mcard" id="mod-exam" data-action="openmod" data-mod="exam" style="border-top-color:#7c3aed;display:none;"><div class="micon">🪑</div><div class="mtit">परीक्षा व्यवस्था</div><div class="mdesc">बैठक व पर्यवेक्षण</div></div>
+    <div class="mcard" id="mod-sp" data-action="openmod" data-mod="sp" style="border-top-color:#f59e0b;"><div class="micon">🏆</div><div class="mtit">स्पर्धा व उपक्रम</div><div class="mdesc">सहभागी विद्यार्थी यादी</div></div>
     <div class="mcard adm" id="mod-adm" data-action="openmod" data-mod="adm" style="border-top-color:var(--pur);display:none;"><div class="micon">&#x2699;&#xFE0F;</div><div class="mtit">व्यवस्थापन</div><div class="mdesc">विद्यार्थी, शिक्षक</div></div>
   </div>
   <div id="dashboard-widgets"></div>
@@ -1434,6 +1435,9 @@ function buildTabs(){
     {id:'ratt',i:'🗓️',l:'हजेरी'},
   ]:curMod==='info'?[
     {id:'rinfo',i:'🧾',l:'विद्यार्थी परिचय'},
+  ]:curMod==='sp'?[
+    {id:'spl',i:'🏆',l:'स्पर्धा'},
+    {id:'spn',i:'🗂️',l:'स्पर्धा नियोजन',h:!spIsAdm()},
   ]:curMod==='exam'?[
     {id:'exb',i:'🪑',l:'बैठक व्यवस्था'},
     {id:'exd',i:'👨‍🏫',l:'पर्यवेक्षक'},
@@ -1496,6 +1500,7 @@ function renderSec(id){
     else if(id==='apw')html=secAPw();else if(id==='alck')html=secRAdm();else if(id==='abona')html=secABona();else if(id==='apro')html=secAPro();
     else if(id==='ttcls')html=secTTCls();else if(id==='tttc')html=secTTTc();else if(id==='ttsub')html=secTTSub();else if(id==='ttslg')html=secSubLog();else if(id==='ttadm')html=secTTAdm();
     else if(id==='ntview')html=secNtView();else if(id==='ntadd')html=secNtAdd();
+    else if(id==='spl')html=secSpList();else if(id==='spn')html=secSpAdm();
     else if(id==='exb')html=secExam();else if(id==='exh')html=secExSet();else if(id==='exd')html=secExDuty();
     else if(id==='fcol')html=secFeeCol();else if(id==='fsum')html=secFeeSum();else if(id==='fnew')html=secFeeNew();
   }catch(e){html='<div class="alert aw"><div>&#x26A0;&#xFE0F; '+e.message+'</div></div>';}
@@ -1513,12 +1518,251 @@ function renderSec(id){
   if(id==='ttslg')renderSubLog();
   if(id==='ttadm')renderTTAdm();
   if(id==='ntview')renderNtView();
+  if(id==='spl')renderSpList();
+  if(id==='spn')renderSpAdm();
   if(id==='exb')renderExam();
   if(id==='exh')renderExSet();
   if(id==='exd')renderExDuty();
   if(id==='fcol')renderFeeCol();
   if(id==='fsum')renderFeeSum();
   if(id==='fnew')renderFeeNew();
+}
+
+// ---- स्पर्धा व उपक्रम (competitions: class-wise participant lists) ----
+/* Spardha [ID, स्पर्धा, तारीख, नियोजन, प्रभारी, वर्ग, कमाल प्रति वर्ग, स्थिती]  (admin creates/edits; वर्ग = 5a|6b…; स्थिती चालू/बंद)
+   sp_<cls> [स्पर्धा ID, विद्यार्थी ID, हजेरी क्र., नाव, नोंद करणारे, दिनांक]; a '#' row keeps each tab non-empty (server refuses empty saves)
+   Who ticks: admin and the competition's प्रभारी शिक्षक = all its classes; class teacher = own class only. बंद = only admin can change. */
+var spList=[],spLoaded=false,spCur='',spCls='',spSel={},spRows={},spDirty=false,spEdit=null,spBusy=false,spLoadTok=0;
+function spIsAdm(){return exIsAdm();}
+function spMe(){return curTc?exTk(curTc):'';}
+function spIsInc(c){return !!(c&&c.inc&&curRole==='shik'&&curTc&&emveSameName(c.inc,spMe()));}
+function spMyClass(){return curRole==='shik'&&curTc?normalizeClass(curTc.classOf||''):'';}
+function spCanCls(c,cls){if(!c||c.cls.indexOf(cls)<0)return false;if(spIsAdm()||spIsInc(c))return true;return !!cls&&spMyClass()===cls;}
+function spMyCls(c){return c?c.cls.filter(function(x){return spCanCls(c,x);}):[];}
+function spCanEdit(c){return !!c&&(spIsAdm()||c.st!=='बंद');}
+function spFind(id){for(var i=0;i<spList.length;i++)if(spList[i].id===id)return spList[i];return null;}
+function spOrd(cls){cls=String(cls||'');var n=parseInt(cls,10);if(isNaN(n))return 999;var l=cls.charCodeAt(cls.length-1);return n*10+(l>=97&&l<=122?l-96:0);} /* 5 वी अ, 5 वी ब, 6 वी अ … 10 वी */
+function spH(t){return emveEsc(String(t==null?'':t));}
+function spStd(id){for(var i=0;i<students.length;i++)if(String(students[i].id)===String(id))return students[i];return null;}
+function spLoad(done){sheetGet('Spardha',function(r){if(emveGetFailed.Spardha){done(false);return;}spParse(r||[]);spLoaded=true;done(true);});}
+function spParse(r){
+  spList=[];
+  r.slice(1).forEach(function(x){var id=String(x[0]||'').trim();if(!id||id==='#')return;
+    spList.push({id:id,name:String(x[1]||'').trim(),on:normalizeDate(String(x[2]||'')),plan:String(x[3]||''),inc:String(x[4]||'').trim(),
+      cls:String(x[5]||'').split('|').map(function(c){return normalizeClass(c);}).filter(Boolean),max:Math.max(0,parseInt(x[6],10)||0),st:String(x[7]||'').trim()==='बंद'?'बंद':'चालू'});});
+  spList.sort(function(a,b){return String(b.on||'').localeCompare(String(a.on||''));});
+}
+function spRetryHtml(){return '<div class="alert aw"><div>⚠️ server वरून माहिती आली नाही. इंटरनेट तपासा.</div></div><button class="btn bo" data-action="sp-retry">🔄 पुन्हा प्रयत्न करा</button>';}
+function secSpList(){if(!spIsAdm()&&curRole!=='shik')return noAccess();return '<div class="card"><div class="ct">🏆 स्पर्धा व सहभागी विद्यार्थी</div><div id="sp-root">⏳ आणत आहे…</div></div>';}
+function secSpAdm(){if(!spIsAdm())return noAccess();return '<div class="card"><div class="ct">🗂️ स्पर्धा नियोजन</div><div id="sp-adm">⏳ आणत आहे…</div></div>';}
+
+/* ---------- list + one competition ---------- */
+function renderSpList(){
+  var el=document.getElementById('sp-root');if(!el)return;
+  if(!spLoaded){el.innerHTML='⏳ आणत आहे…';spLoad(function(ok){if(!ok){var e2=document.getElementById('sp-root');if(e2)e2.innerHTML=spRetryHtml();return;}renderSpList();});return;}
+  var cur=spFind(spCur);if(cur&&(spIsAdm()||spMyCls(cur).length)){renderSpOne();return;}
+  spCur='';
+  var vis=spList.filter(function(c){return spIsAdm()||spMyCls(c).length;});
+  if(!vis.length){el.innerHTML='<div class="alert ai"><div>ℹ️ '+(spIsAdm()?'अजून कोणतीही स्पर्धा तयार केलेली नाही. <b>स्पर्धा नियोजन</b> मधून नवीन स्पर्धा तयार करा.':'तुमच्या वर्गासाठी सध्या कोणतीही स्पर्धा नाही.')+'</div></div>';return;}
+  el.innerHTML='<div style="display:grid;gap:8px;">'+vis.map(function(c){
+    return '<div class="card" data-action="sp-open" data-id="'+emveAttr(c.id)+'" style="cursor:pointer;margin:0;border-left:4px solid '+(c.st==='बंद'?'#94a3b8':'#f59e0b')+';">'+
+      '<div style="font-weight:800;font-size:16px;">🏆 '+spH(c.name)+(c.st==='बंद'?' <span style="font-size:12px;color:#64748b;">(नोंदणी बंद)</span>':'')+'</div>'+
+      '<div style="font-size:13px;color:#475569;margin-top:2px;">📅 '+spH(c.on?fmt(c.on):'-')+(c.inc?' · प्रभारी: '+spH(emveFullName(c.inc)):'')+'</div>'+
+      '<div style="font-size:12px;color:#64748b;margin-top:2px;">वर्ग: '+c.cls.map(function(x){return spH(emveClsLabel(x));}).join(', ')+'</div></div>';
+  }).join('')+'</div>';
+}
+function spOpen(id){
+  if(spDirty&&!confirm('जतन न केलेले बदल आहेत. ते सोडून पुढे जायचे?'))return;
+  spCur=id;spCls='';spSel={};spDirty=false;spRows={};renderSpOne();
+}
+function renderSpOne(){
+  var el=document.getElementById('sp-root');if(!el)return;
+  var c=spFind(spCur);if(!c){spCur='';renderSpList();return;}
+  var need=c.cls.filter(function(x){return !spRows[x];});
+  if(need.length){
+    el.innerHTML='⏳ सहभागी यादी आणत आहे…';
+    var tok=++spLoadTok,n=need.length,bad=false;
+    need.forEach(function(x){var tb='sp_'+x;sheetGet(tb,function(r){if(tok!==spLoadTok)return;if(emveGetFailed[tb])bad=true;else spRows[x]=r||[];if(--n)return;
+      if(bad){var e2=document.getElementById('sp-root');if(e2)e2.innerHTML=spRetryHtml();return;}renderSpOne();});});
+    return;
+  }
+  var mine=spMyCls(c);
+  if(!spCls||mine.indexOf(spCls)<0){spCls=mine.indexOf(spMyClass())>=0?spMyClass():(mine[0]||'');spSel=spSelFrom(c,spCls);spDirty=false;}
+  var cnt=c.cls.slice().sort(function(a,b){return spOrd(a)-spOrd(b);}).map(function(x){var k=spIds(c,x).length;
+    return '<span style="display:inline-block;padding:3px 8px;margin:2px;border-radius:12px;background:'+(k?'#dcfce7':'#f1f5f9')+';font-size:12px;">'+spH(emveClsLabel(x))+': <b>'+k+'</b></span>';}).join('');
+  var canEd=spCanEdit(c);
+  var h='<button class="btn bo bsm" data-action="sp-back">← सर्व स्पर्धा</button>'+
+    '<div style="margin:10px 0 6px;font-size:18px;font-weight:800;">🏆 '+spH(c.name)+'</div>'+
+    '<div style="font-size:13px;color:#475569;">📅 '+spH(c.on?fmt(c.on):'-')+(c.inc?' · प्रभारी शिक्षक: <b>'+spH(emveFullName(c.inc))+'</b>':'')+(c.max?' · प्रति वर्ग कमाल '+c.max+' विद्यार्थी':'')+'</div>'+
+    (c.plan?'<div style="white-space:pre-wrap;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px;margin-top:8px;font-size:14px;">'+spH(c.plan)+'</div>':'')+
+    (c.st==='बंद'?'<div class="alert aw" style="margin-top:8px;"><div>🔒 या स्पर्धेची नोंदणी बंद आहे'+(spIsAdm()?' (प्रशासन म्हणून तुम्ही बदल करू शकता).':'. बदल करता येणार नाहीत.')+'</div></div>':'')+
+    '<div style="margin-top:8px;">'+cnt+'</div>';
+  if(spCls){
+    var list=getStds(spCls);
+    h+='<div class="fg" style="margin-top:10px;"><label>वर्ग</label>'+(mine.length>1?'<select class="spc" data-kind="cls">'+mine.slice().sort(function(a,b){return spOrd(a)-spOrd(b);}).map(function(x){return '<option value="'+x+'"'+(x===spCls?' selected':'')+'>'+spH(emveClsLabel(x))+'</option>';}).join('')+'</select>':'<div style="font-weight:700;">'+spH(emveClsLabel(spCls))+'</div>')+'</div>';
+    if(!list.length)h+='<div class="alert ai"><div>या वर्गात विद्यार्थी नाहीत.</div></div>';
+    else{
+      h+='<div style="font-size:13px;color:#475569;margin:4px 0;">सहभागी विद्यार्थ्यांच्या नावावर ✔ करा आणि <b>जतन करा</b>.</div>'+
+        '<div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">'+list.map(function(s){var on=!!spSel[s.id];
+        return '<label style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid #f1f5f9;background:'+(on?'#f0fdf4':'#fff')+';cursor:pointer;">'+
+          '<input type="checkbox" class="spc" data-kind="tick" data-sid="'+emveAttr(s.id)+'"'+(on?' checked':'')+(canEd?'':' disabled')+' style="width:20px;height:20px;flex:none;">'+
+          '<span style="width:30px;text-align:right;color:#64748b;flex:none;">'+spH(s.roll||'-')+'</span>'+
+          '<span style="flex:1;">'+spH(s.name)+'</span>'+
+          '<span style="font-size:11px;color:'+(s.regNo?'#64748b':'#b45309')+';flex:none;">'+(s.regNo?'GR '+spH(s.regNo):'GR नाही')+'</span></label>';}).join('')+'</div>'+
+        '<div id="sp-note" style="margin-top:8px;"></div>'+
+        (canEd?'<button class="btn bp" data-action="sp-save" style="margin-top:8px;width:100%;">💾 जतन करा</button>':'');
+    }
+  }
+  h+='<button class="btn bo" data-action="sp-print" style="margin-top:10px;width:100%;">🖨 '+(spIsAdm()||spIsInc(c)?'सर्व वर्गांची':'माझ्या वर्गाची')+' सहभागी यादी प्रिंट</button>';
+  el.innerHTML=h;spNote();
+}
+/* ids of students saved for competition c in class cls (only those still active in that class) */
+function spIds(c,cls){var out=[],seen={};(spRows[cls]||[]).slice(1).forEach(function(r){if(String(r[0])!==c.id)return;var s=spStd(r[1]);if(!s||s.status==='removed'||s.cls!==cls||seen[s.id])return;seen[s.id]=1;out.push(s.id);});return out;}
+function spSelFrom(c,cls){var m={};if(c&&cls)spIds(c,cls).forEach(function(id){m[id]=true;});return m;}
+function spPicked(){var c=spFind(spCur);if(!c||!spCls)return [];return getStds(spCls).filter(function(s){return spSel[s.id];});}
+function spCheck(){
+  var c=spFind(spCur),err=[],warn=[];if(!c)return {err:['स्पर्धा सापडली नाही.'],warn:warn};
+  var p=spPicked();
+  if(!spCanCls(c,spCls))err.push('या वर्गाची नोंद करण्याचा अधिकार तुम्हाला नाही.');
+  if(!spCanEdit(c))err.push('या स्पर्धेची नोंदणी बंद आहे.');
+  if(c.max&&p.length>c.max)err.push(emveClsLabel(spCls)+': कमाल '+c.max+' विद्यार्थी निवडता येतात; तुम्ही '+p.length+' निवडले आहेत. '+(p.length-c.max)+' नावे कमी करा.');
+  var noGr=p.filter(function(s){return !s.regNo;});
+  if(noGr.length)warn.push('जनरल रजिस्टर क्र. नाही: '+noGr.map(function(s){return s.name;}).join(', ')+' (व्यवस्थापन → विद्यार्थी मध्ये भरा).');
+  return {err:err,warn:warn};
+}
+function spNote(){
+  var el=document.getElementById('sp-note');if(!el)return;var c=spFind(spCur);if(!c)return;
+  var k=spPicked().length,r=spCheck();
+  el.innerHTML='<div style="font-weight:700;">निवडलेले: '+k+(c.max?' / कमाल '+c.max:'')+'</div>'+
+    (spDirty?'<div style="background:#fef9c3;border:1px solid #facc15;border-radius:6px;padding:6px;margin-top:4px;">✏️ जतन न केलेले बदल आहेत.</div>':'')+
+    r.err.map(function(x){return '<div style="color:#b91c1c;font-weight:700;margin-top:4px;">✖ '+spH(x)+'</div>';}).join('')+
+    r.warn.map(function(x){return '<div style="color:#b45309;margin-top:4px;">⚠️ '+spH(x)+'</div>';}).join('');
+}
+function spSave(){
+  if(spBusy)return;
+  var c=spFind(spCur);if(!c||!spCls)return;
+  var r=spCheck();if(r.err.length){toast(r.err[0],'err');spNote();return;}
+  var cls=spCls,tab='sp_'+cls,p=spPicked(),who=spMe()||curRole,dt=today();
+  var rows=[['स्पर्धा ID','विद्यार्थी ID','हजेरी क्र.','नाव','नोंद करणारे','दिनांक'],['#','','','','','']];
+  (spRows[cls]||[]).slice(1).forEach(function(x){var id=String(x[0]||'');if(!id||id==='#'||id===c.id)return;rows.push(x.slice(0,6));});
+  p.forEach(function(s){rows.push([c.id,s.id,s.roll||'',s.name,who,dt]);});
+  spBusy=true;var b=document.querySelector('[data-action="sp-save"]');if(b){b.disabled=true;b.textContent='⏳ जतन होत आहे…';}
+  sheetPost(tab,rows,function(res){
+    spBusy=false;
+    if(res&&res.success){spRows[cls]=rows;spDirty=false;toast('✓ '+emveClsLabel(cls)+': '+p.length+' विद्यार्थी जतन झाले');if(spCur===c.id)renderSpOne();return;}
+    if(b){b.disabled=false;b.textContent='💾 जतन करा';}
+    if(!(res&&res.stale))toast((res&&res.message)||'जतन झाले नाही. इंटरनेट तपासून पुन्हा जतन करा.','err');
+  });
+}
+function spPrint(){
+  var c=spFind(spCur);if(!c)return;
+  if(spDirty){toast('आधी बदल जतन करा, मग प्रिंट करा.','err');return;}
+  var cl=(spIsAdm()||spIsInc(c)?c.cls:spMyCls(c)).slice().sort(function(a,b){return spOrd(a)-spOrd(b);});
+  var all=[];cl.forEach(function(x){spIds(c,x).forEach(function(id){var s=spStd(id);if(s)all.push(s);});});
+  if(!all.length){toast('अजून कोणतेही विद्यार्थी निवडलेले नाहीत.','err');return;}
+  all.sort(function(a,b){return (spOrd(a.cls)-spOrd(b.cls))||((parseInt(a.roll,10)||0)-(parseInt(b.roll,10)||0));});
+  var rows=all.map(function(s,i){return '<tr><td>'+(i+1)+'</td><td>'+spH(emveClsLabel(s.cls))+'</td><td>'+spH(s.roll||'')+'</td><td style="text-align:left;">'+spH(s.name)+'</td><td>'+spH(s.regNo||'')+'</td></tr>';}).join('');
+  var sub='दिनांक: '+(c.on?fmt(c.on):'-')+(c.inc?'  |  प्रभारी: '+emveFullName(c.inc):'')+'  |  एकूण सहभागी: '+all.length;
+  emvePrint('<table><thead><tr><th>अ.क्र.</th><th>इयत्ता</th><th>हजेरी क्र.</th><th>विद्यार्थ्याचे नाव</th><th>जनरल रजिस्टर क्र.</th></tr></thead><tbody>'+rows+'</tbody></table>',
+    {title:'स्पर्धा: '+c.name,sub:sub,orient:'portrait',sign:['प्रभारी शिक्षक','मुख्याध्यापक']});
+}
+
+/* ---------- admin: create / edit competitions ---------- */
+function renderSpAdm(){
+  var el=document.getElementById('sp-adm');if(!el)return;
+  if(!spLoaded){el.innerHTML='⏳ आणत आहे…';spLoad(function(ok){if(!ok){var e2=document.getElementById('sp-adm');if(e2)e2.innerHTML=spRetryHtml();return;}renderSpAdm();});return;}
+  if(spEdit){el.innerHTML=spFormHtml(spEdit);spFormNote();return;}
+  el.innerHTML='<button class="btn bp" data-action="sp-new" style="width:100%;">➕ नवीन स्पर्धा तयार करा</button>'+
+    (spList.length?'<div style="display:grid;gap:8px;margin-top:10px;">'+spList.map(function(c){
+      return '<div class="card" style="margin:0;"><div style="font-weight:800;">🏆 '+spH(c.name)+(c.st==='बंद'?' <span style="font-size:12px;color:#64748b;">(बंद)</span>':'')+'</div>'+
+        '<div style="font-size:13px;color:#475569;">📅 '+spH(c.on?fmt(c.on):'-')+(c.inc?' · प्रभारी: '+spH(emveFullName(c.inc)):' · प्रभारी नाही')+(c.max?' · प्रति वर्ग कमाल '+c.max:'')+'</div>'+
+        '<div style="font-size:12px;color:#64748b;">वर्ग: '+c.cls.map(function(x){return spH(emveClsLabel(x));}).join(', ')+'</div>'+
+        '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;"><button class="btn bo bsm" data-action="sp-edit" data-id="'+emveAttr(c.id)+'">✏️ बदला</button><button class="btn bo bsm" data-action="sp-del" data-id="'+emveAttr(c.id)+'">🗑 काढा</button></div></div>';
+    }).join('')+'</div>':'<div class="alert ai" style="margin-top:10px;"><div>अजून कोणतीही स्पर्धा नाही.</div></div>');
+}
+function spFormHtml(e){
+  var tl=(TEACHERS||[]).filter(function(t){return exTk(t);});
+  return '<div style="font-weight:800;margin-bottom:8px;">'+(e.id?'✏️ स्पर्धा बदला':'➕ नवीन स्पर्धा')+'</div>'+
+    '<div class="fg"><label>स्पर्धेचे नाव *</label><input id="sp-f-name" class="spf" value="'+emveAttr(e.name)+'" placeholder="उदा. वक्तृत्व स्पर्धा"></div>'+
+    '<div class="fg"><label>तारीख *</label><input id="sp-f-on" class="spf" type="date" value="'+emveAttr(e.on)+'"></div>'+
+    '<div class="fg"><label>नियोजन (ठिकाण, वेळ, विषय, नियम)</label><textarea id="sp-f-plan" class="spf" rows="4" style="width:100%;">'+spH(e.plan)+'</textarea></div>'+
+    '<div class="fg"><label>प्रभारी शिक्षक (हे शिक्षक सर्व वर्गांत नावे टिक करू शकतात)</label><select id="sp-f-inc" class="spf"><option value="">— नाही —</option>'+
+      tl.map(function(t){var k=exTk(t);return '<option value="'+emveAttr(k)+'"'+(emveSameName(k,e.inc)?' selected':'')+'>'+spH(emveFullName(k)||k)+'</option>';}).join('')+'</select></div>'+
+    '<div class="fg"><label>कोणत्या वर्गांसाठी *</label><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px;">'+
+      CLASSES.slice().sort(function(x,y){return spOrd(x.id)-spOrd(y.id);}).map(function(k){return '<label style="display:flex;align-items:center;gap:6px;padding:6px;border:1px solid #e2e8f0;border-radius:6px;"><input type="checkbox" class="spf sp-fc" value="'+k.id+'"'+(e.cls.indexOf(k.id)>=0?' checked':'')+' style="width:18px;height:18px;"> '+spH(k.label)+'</label>';}).join('')+
+      '</div><button class="btn bo bsm" data-action="sp-fall" style="margin-top:4px;">सर्व वर्ग निवडा / काढा</button></div>'+
+    '<div class="fg"><label>प्रति वर्ग कमाल विद्यार्थी (0 = मर्यादा नाही)</label><input id="sp-f-max" class="spf" type="number" min="0" step="1" value="'+(e.max||0)+'"></div>'+
+    '<div class="fg"><label>नोंदणी</label><select id="sp-f-st" class="spf"><option value="चालू"'+(e.st!=='बंद'?' selected':'')+'>चालू (शिक्षक नावे टिक करू शकतात)</option><option value="बंद"'+(e.st==='बंद'?' selected':'')+'>बंद (फक्त पाहणे व प्रिंट)</option></select></div>'+
+    '<div id="sp-f-note"></div>'+
+    '<div style="display:flex;gap:6px;margin-top:8px;"><button class="btn bp" data-action="sp-fsave" style="flex:1;">💾 जतन करा</button><button class="btn bo" data-action="sp-fcancel">रद्द</button></div>';
+}
+function spFormRead(){
+  var g=function(id){var x=document.getElementById(id);return x?String(x.value||''):'';};
+  var cl=[].slice.call(document.querySelectorAll('.sp-fc')).filter(function(x){return x.checked;}).map(function(x){return x.value;});
+  var mx=g('sp-f-max').trim();
+  return {id:spEdit?spEdit.id:'',name:g('sp-f-name').replace(/\s+/g,' ').trim(),on:g('sp-f-on').trim(),plan:g('sp-f-plan').replace(/\s+$/,''),inc:g('sp-f-inc').trim(),cls:cl,maxRaw:mx,max:parseInt(mx,10)||0,st:g('sp-f-st')==='बंद'?'बंद':'चालू'};
+}
+function spFormCheck(f){
+  var err=[],warn=[];
+  if(!f.name)err.push('स्पर्धेचे नाव लिहा.');
+  else if(spList.some(function(c){return c.id!==f.id&&emveSameName(c.name,f.name)&&c.on===f.on;}))err.push('याच तारखेला याच नावाची स्पर्धा आधीच आहे.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(f.on))err.push('तारीख निवडा.');
+  if(!f.cls.length)err.push('किमान एक वर्ग निवडा.');
+  if(f.maxRaw!==''&&!/^\d+$/.test(f.maxRaw))err.push('कमाल विद्यार्थी संख्या 0 किंवा पूर्ण संख्या असावी.');
+  if(f.inc&&!(TEACHERS||[]).some(function(t){return emveSameName(exTk(t),f.inc);}))err.push('प्रभारी शिक्षक यादीत नाहीत.');
+  if(f.on&&f.on<today()&&f.st!=='बंद')warn.push('तारीख मागील आहे. स्पर्धा होऊन गेली असल्यास नोंदणी "बंद" करा.');
+  if(!f.inc)warn.push('प्रभारी शिक्षक निवडलेले नाहीत: फक्त वर्गशिक्षक आपल्या वर्गाची नावे टिक करतील.');
+  var old=f.id?spFind(f.id):null;
+  if(old){var gone=old.cls.filter(function(x){return f.cls.indexOf(x)<0;});if(gone.length)warn.push('काढलेल्या वर्गांची ('+gone.map(emveClsLabel).join(', ')+') आधी निवडलेली नावे यादीत दिसणार नाहीत.');}
+  return {err:err,warn:warn};
+}
+function spFormNote(){
+  var el=document.getElementById('sp-f-note');if(!el||!spEdit)return;var r=spFormCheck(spFormRead());
+  el.innerHTML=r.err.map(function(x){return '<div style="color:#b91c1c;font-weight:700;margin-top:4px;">✖ '+spH(x)+'</div>';}).join('')+
+    r.warn.map(function(x){return '<div style="color:#b45309;margin-top:4px;">⚠️ '+spH(x)+'</div>';}).join('');
+}
+function spListRows(list){
+  var rows=[['ID','स्पर्धा','तारीख','नियोजन','प्रभारी','वर्ग','कमाल प्रति वर्ग','स्थिती'],['#','','','','','','','']];
+  list.forEach(function(c){rows.push([c.id,c.name,c.on,c.plan,c.inc,c.cls.join('|'),c.max,c.st]);});return rows;
+}
+function spPostList(list,msg,after){
+  if(spBusy)return;spBusy=true;
+  sheetPost('Spardha',spListRows(list),function(res){
+    spBusy=false;
+    if(res&&res.success){spList=list;spParse(spListRows(list));toast(msg);if(after)after();return;}
+    if(!(res&&res.stale))toast((res&&res.message)||'जतन झाले नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.','err');
+  });
+}
+function spFormSave(){
+  var f=spFormRead(),r=spFormCheck(f);
+  if(r.err.length){spFormNote();toast(r.err[0],'err');return;}
+  var c={id:f.id||('SP'+Date.now()),name:f.name,on:f.on,plan:f.plan,inc:f.inc,cls:f.cls.slice().sort(function(a,b){return spOrd(a)-spOrd(b);}),max:f.max,st:f.st};
+  var list=spList.filter(function(x){return x.id!==c.id;});list.push(c);
+  spPostList(list,'✓ स्पर्धा जतन झाली',function(){spEdit=null;renderSpAdm();});
+}
+function spAct(act,el){
+  var id=el.getAttribute('data-id')||'';
+  if(act==='sp-retry'){spLoaded=false;spRows={};if(document.getElementById('sp-adm'))renderSpAdm();else renderSpList();}
+  else if(act==='sp-open')spOpen(id);
+  else if(act==='sp-back'){if(spDirty&&!confirm('जतन न केलेले बदल आहेत. ते सोडून मागे जायचे?'))return;spCur='';spCls='';spDirty=false;renderSpList();}
+  else if(act==='sp-save')spSave();
+  else if(act==='sp-print')spPrint();
+  else if(act==='sp-new'){spEdit={id:'',name:'',on:today(),plan:'',inc:'',cls:CLASSES.map(function(k){return k.id;}),max:0,st:'चालू'};renderSpAdm();}
+  else if(act==='sp-edit'){var c=spFind(id);if(!c)return;spEdit={id:c.id,name:c.name,on:c.on,plan:c.plan,inc:c.inc,cls:c.cls.slice(),max:c.max,st:c.st};renderSpAdm();}
+  else if(act==='sp-fcancel'){spEdit=null;renderSpAdm();}
+  else if(act==='sp-fall'){var bx=[].slice.call(document.querySelectorAll('.sp-fc'));var on=bx.some(function(x){return !x.checked;});bx.forEach(function(x){x.checked=on;});spFormNote();}
+  else if(act==='sp-fsave')spFormSave();
+  else if(act==='sp-del'){var d=spFind(id);if(!d)return;
+    if(!confirm('स्पर्धा "'+d.name+'" काढायची? तिची सहभागी यादीही ॲपमध्ये दिसणार नाही.'))return;
+    spPostList(spList.filter(function(x){return x.id!==id;}),'✓ स्पर्धा काढली',function(){if(spCur===id)spCur='';renderSpAdm();});}
+}
+function spOnChange(t){
+  var k=t.getAttribute('data-kind')||'';
+  if(t.classList.contains('spf')){spFormNote();return;}
+  var c=spFind(spCur);if(!c)return;
+  if(k==='cls'){var v=normalizeClass(t.value);if(spDirty&&!confirm('जतन न केलेले बदल आहेत. ते सोडून दुसरा वर्ग उघडायचा?')){t.value=spCls;return;}spCls=v;spSel=spSelFrom(c,v);spDirty=false;renderSpOne();}
+  else if(k==='tick'){var sid=t.getAttribute('data-sid');var s=spStd(sid);if(!s)return;if(t.checked)spSel[s.id]=true;else delete spSel[s.id];spDirty=true;
+    var lb=t.parentNode;if(lb&&lb.style)lb.style.background=t.checked?'#f0fdf4':'#fff';spNote();}
 }
 
 // ---- परीक्षा बैठक व्यवस्था (exam seating) ----
@@ -5540,6 +5784,7 @@ document.addEventListener('DOMContentLoaded',function(){
     else if(id==='m-subj')loadMkTable();
     else if(id==='fl-c')emveFlRender();
     else if(t.classList&&t.classList.contains('exc'))exOnChange(t);
+    else if(t.classList&&(t.classList.contains('spc')||t.classList.contains('spf')))spOnChange(t);
     else if(t.classList&&t.classList.contains('fl-s')&&emveFl){var fsid=parseInt(t.getAttribute('data-sid'),10)||0;if(!emveFl.sel[emveFl.cls])emveFl.sel[emveFl.cls]={};if(t.checked)emveFl.sel[emveFl.cls][fsid]=1;else delete emveFl.sel[emveFl.cls][fsid];emveFlRender();}
     else if(id==='m-term')loadMkTable();
     else if(id==='i-cls'){loadStdByClass();refreshIssued();}
@@ -5673,6 +5918,7 @@ document.addEventListener('DOMContentLoaded',function(){
         }
         else if(act==='loadnikal')loadAndRenderNikal();
         else if(act==='savett')saveTimetable();
+        else if(act.indexOf('sp-')===0){spAct(act,el);break;}
         else if(act.indexOf('ex-')===0){exAct(act,el);break;}
         else if(act==='tcfullfill'){emveFullFill();break;}
         else if(act==='feepay'){emveFeePay(el.getAttribute('data-sid'));break;}
