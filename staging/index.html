@@ -5470,7 +5470,7 @@ function ttValidatePlacement(lesson,day,p,opts){var r=ttPlacementReasonHard(less
 function ttFindSuggestions(lesson,preferredDay,preferredP,limit){var arr=[],days=['सोमवार','मंगळवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];days.forEach(function(day){var max=day==='शनिवार'?6:8;for(var i=1;i<=max;i++){if(day==='शनिवार'&&i===2)continue;if(lesson.day===day&&String(lesson.period).replace('P','')===String(i))continue;var v=ttValidatePlacement(lesson,day,'P'+i,{ignore:lesson});if(!v.ok)continue;var score=0;if(day===preferredDay)score+=30;if(String(i)===String(preferredP).replace('P',''))score+=25;if(ttCore(lesson.subject)&&i<=3)score+=30;if(ttActivity(lesson.subject)&&i>=6)score+=28;if(ttIsKate(lesson.teacher)&&(i===1||i===8))score-=22;if(ttIsNajan(lesson.teacher)&&i===1)score-=100;var sameDay=0;for(var x=1;x<=max;x++){if(day==='शनिवार'&&x===2)continue;var sl=getTTSlot(lesson.cls,day,'P'+x)||getTTSlot(lesson.cls,day,String(x));if(sl&&String(sl.subj||sl.subject||'').trim()===String(lesson.subject||'').trim())sameDay++;}score-=sameDay*15;arr.push({day:day,period:'P'+i,score:score});}});arr.sort(function(a,b){return b.score-a.score;});return arr.slice(0,limit||6);}
 var ttParked=[];
 function ttSnapshot(){return JSON.stringify({t:timetable,p:ttParked});}
-function ttRestore(x){var o={};try{o=JSON.parse(x||'{}');}catch(e){o={};}if(o&&o.t){timetable=o.t;ttParked=o.p||[];}else{timetable=o||{};ttParked=[];}ttRebuildData();}
+function ttRestore(x){var o={};try{o=JSON.parse(x||'{}');}catch(e){o={};}if(o&&o.t){timetable=o.t;ttParked=o.p||[];}else{timetable=o||{};ttParked=[];}ttParkSel=-1;ttParkCache=[];ttRebuildData();}
 function ttRebuildData(){ttData=[];Object.keys(timetable).forEach(function(cls){Object.keys(timetable[cls]||{}).forEach(function(day){Object.keys(timetable[cls][day]||{}).forEach(function(p){var sl=timetable[cls][day][p];if(sl)ttData.push({day:day,cls:cls,period:p,subject:sl.subj||sl.subject||'',teacher:ttSlotTeacher(sl)});});});});}
 function ttStartHistory(){ttHistory=[ttSnapshot()];ttHistoryIndex=0;}
 function ttRecordChange(){if(!ttEditMode)return;ttHistory=ttHistory.slice(0,ttHistoryIndex+1);ttHistory.push(ttSnapshot());if(ttHistory.length>40)ttHistory.shift();ttHistoryIndex=ttHistory.length-1;}
@@ -6032,6 +6032,8 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='tt-rules-open'){ttSuggestionHtml=ttRuleSettingsHtml();renderTTAdm();}
         else if(act==='tt-rules-save')ttRuleSettingsSave(false);
         else if(act==='tt-rules-reset')ttRuleSettingsSave(true);
+        else if(act==='tt-parkopt')ttParkOpt(parseInt(el.getAttribute('data-i'),10));
+        else if(act==='tt-parkapply')ttParkApply(parseInt(el.getAttribute('data-j'),10));
         else if(act==='tt-fixfind')ttFixFind(parseInt(el.getAttribute('data-i'),10));
         else if(act==='tt-fixapply')ttFixApply(parseInt(el.getAttribute('data-j'),10));
         else if(act==='tt-rulecheck'){ttFixFor=-1;ttFixCache=[];ttSuggestionHtml=ttRuleCheck();renderTTAdm();setTimeout(function(){var b=document.getElementById('tt-suggestion-box');if(b)b.scrollIntoView({behavior:'smooth',block:'start'});},50);}
@@ -7063,9 +7065,70 @@ function ttParkHtml(){
   h+='<div class="tt-school-drop" ondragover="ttAllowDrop(event)" ondrop="ttDropPark(event)" style="min-height:84px;border:2px dashed #94a3b8;border-radius:12px;padding:6px;display:flex;flex-wrap:wrap;gap:4px;background:#f8fafc;">';
   if(!ttParked.length)h+='<div style="margin:auto;color:#94a3b8;font-weight:900;font-size:.8rem;">पार्किंग रिकामे</div>';
   ttParked.forEach(function(x,i){
-    h+='<div class="tt-card dragable" draggable="true" ondragstart="ttDragStartParked(event,'+i+')" style="width:110px;'+ttSubjStyle(x.subject)+'"><div class="tt-card-subj">'+ttEsc(x.subject)+'</div><div class="tt-card-teacher">'+ttEsc(ttTeacherDisplayName(x.teacher))+'</div><div class="tt-card-teacher">'+ttEsc(emveClsLabel(x.cls))+' · आधी '+ttEsc(x.from)+'</div></div>';
+    h+='<div class="tt-card dragable" draggable="true" ondragstart="ttDragStartParked(event,'+i+')" data-action="tt-parkopt" data-i="'+i+'" title="टॅप करा: हा तास कुठे ठेवता येईल ते पर्याय" style="width:110px;cursor:pointer;'+(i===ttParkSel?'outline:3px solid #16a34a;':'')+ttSubjStyle(x.subject)+'"><div class="tt-card-subj">'+ttEsc(x.subject)+'</div><div class="tt-card-teacher">'+ttEsc(ttTeacherDisplayName(x.teacher))+'</div><div class="tt-card-teacher">'+ttEsc(emveClsLabel(x.cls))+' · आधी '+ttEsc(x.from)+'</div></div>';
   });
-  return h+'</div>';
+  h+='</div>';
+  if(ttParked.length)h+='<div style="font-size:.74rem;color:#64748b;margin:3px 0;">💡 कार्डवर टॅप करा: ते कुठे ठेवता येईल याचे पर्याय दिसतील.</div>';
+  if(ttParkSel>=0&&ttParked[ttParkSel])h+=ttParkOptHtml();else ttParkSel=-1;
+  return h;
+}
+var ttParkSel=-1,ttParkCache=[];
+function ttParkOpts(pk){
+  var L={cls:pk.cls,teacher:pk.teacher,subject:pk.subject,day:'',period:'',locked:false},opts=[],slots=ttSchoolSlots(),empty=[];
+  function ok(l,day,p){return ttMorningOk(l,p)&&ttValidatePlacement(l,day,p,{ignore:null}).ok;}
+  slots.forEach(function(x){if(!x.reserved&&!(x.day==='शनिवार'&&String(x.period)==='P2')&&!ttGetLesson(pk.cls,x.day,x.period))empty.push(x);});
+  var t0=Date.now();
+  slots.forEach(function(x){
+    if(x.reserved||(x.day==='शनिवार'&&String(x.period)==='P2'))return;if(Date.now()-t0>(ttSmallDev()?2500:5000))return;
+    var S={day:x.day,p:x.period},lb=ttGetLesson(pk.cls,S.day,S.p);
+    if(!lb){if(ok(L,S.day,S.p)){ttWriteSlot(pk.cls,S.day,S.p,pk.teacher,pk.subject,false);var sc=ttRuleScore();ttWriteSlot(pk.cls,S.day,S.p,'','');opts.push({S:S,sc:sc});}return;}
+    if(lb.locked||(lb.teacher===pk.teacher&&lb.subject===pk.subject))return;
+    ttWriteSlot(pk.cls,S.day,S.p,'','');
+    empty.forEach(function(e){
+      if(e.day===S.day&&e.period===S.p)return;var E={day:e.day,p:e.period};
+      if(!ok(lb,E.day,E.p))return;
+      ttWriteSlot(pk.cls,E.day,E.p,lb.teacher,lb.subject,false);
+      if(ok(L,S.day,S.p)){ttWriteSlot(pk.cls,S.day,S.p,pk.teacher,pk.subject,false);opts.push({S:S,E:E,lb:lb,sc:ttRuleScore()});ttWriteSlot(pk.cls,S.day,S.p,'','');}
+      ttWriteSlot(pk.cls,E.day,E.p,'','');
+    });
+    ttWriteSlot(pk.cls,S.day,S.p,lb.teacher,lb.subject,false);
+  });
+  opts.sort(function(a,b){return a.sc-b.sc||((a.E?1:0)-(b.E?1:0));});
+  return opts.slice(0,5);
+}
+function ttParkOptHtml(){
+  var pk=ttParked[ttParkSel];
+  var h='<div class="tt-info" style="margin-top:6px;"><strong>💡 '+ttEsc(pk.subject)+' ('+ttEsc(ttTeacherDisplayName(pk.teacher))+') — '+ttEsc(emveClsLabel(pk.cls))+' कुठे ठेवता येईल</strong><br><span style="font-size:.74rem;">नियम न मोडणारे सर्वोत्तम पर्याय (कमी गडबड गुण = चांगले).</span></div>';
+  if(!ttParkCache.length)return h+'<div style="font-size:.78rem;margin:4px 0 8px;color:#64748b;">थेट जागा किंवा एका अदलाबदलीने जागा सापडली नाही. दुसरा तास पार्किंगमध्ये नेऊन जागा करून पाहा.</div>';
+  ttParkCache.forEach(function(o,j){
+    var lbl=o.E?ttEsc(o.lb.subject)+' ('+ttEsc(ttTeacherDisplayName(o.lb.teacher))+') '+o.S.day+' '+o.S.p+' → '+o.E.day+' '+o.E.p+', आणि '+ttEsc(pk.subject)+' → '+o.S.day+' '+o.S.p:ttEsc(pk.subject)+' → '+o.S.day+' '+o.S.p+((o.S.day+' '+o.S.p)===pk.from?' (मूळ जागा)':' (रिकामी जागा)');
+    h+='<div style="margin:4px 0;"><button class="btn bsm bp" style="white-space:normal;text-align:left;" data-action="tt-parkapply" data-j="'+j+'">✓ '+lbl+'</button> <span style="font-size:.72rem;color:#64748b;">गडबड गुण '+o.sc+'</span></div>';
+  });
+  return h;
+}
+function ttParkOpt(i){
+  if(!ttEditMode||!ttParked[i])return;
+  if(ttParkSel===i){ttParkSel=-1;ttParkCache=[];renderTTAdm();return;}
+  ttParkSel=i;ttParkCache=ttParkOpts(ttParked[i]);renderTTAdm();
+}
+function ttParkApply(j){
+  var o=ttParkCache[j],pk=ttParked[ttParkSel];if(!o||!pk||!ttEditMode)return;
+  var L={cls:pk.cls,teacher:pk.teacher,subject:pk.subject,day:'',period:'',locked:false},done=false;
+  var cur=ttGetLesson(pk.cls,o.S.day,o.S.p);
+  if(!o.E){if(!cur&&ttMorningOk(L,o.S.p)&&ttValidatePlacement(L,o.S.day,o.S.p,{ignore:null}).ok){ttWriteSlot(pk.cls,o.S.day,o.S.p,pk.teacher,pk.subject,false);done=true;}}
+  else if(cur&&!cur.locked&&cur.teacher===o.lb.teacher&&cur.subject===o.lb.subject&&!ttGetLesson(pk.cls,o.E.day,o.E.p)){
+    ttWriteSlot(pk.cls,o.S.day,o.S.p,'','');
+    if(ttMorningOk(cur,o.E.p)&&ttValidatePlacement(cur,o.E.day,o.E.p,{ignore:null}).ok){
+      ttWriteSlot(pk.cls,o.E.day,o.E.p,cur.teacher,cur.subject,false);
+      if(ttMorningOk(L,o.S.p)&&ttValidatePlacement(L,o.S.day,o.S.p,{ignore:null}).ok){ttWriteSlot(pk.cls,o.S.day,o.S.p,pk.teacher,pk.subject,false);done=true;}
+      else ttWriteSlot(pk.cls,o.E.day,o.E.p,'','');
+    }
+    if(!done)ttWriteSlot(pk.cls,o.S.day,o.S.p,cur.teacher,cur.subject,false);
+  }
+  if(!done){toast('हा पर्याय आता लागू होत नाही (वेळापत्रक बदलले आहे).','err');ttParkCache=ttParkOpts(pk);renderTTAdm();return;}
+  ttParked.splice(ttParkSel,1);ttParkSel=-1;ttParkCache=[];ttRecordChange();
+  ttSuggestionHtml='<div class="tt-ok"><strong>✓ '+ttEsc(pk.subject)+' → '+o.S.day+' '+o.S.p+'</strong>'+(o.E?'<br>'+ttEsc(o.lb.subject)+' → '+o.E.day+' '+o.E.p:'')+'<br>पसंत नसेल तर Undo. ठीक असेल तर Save करा.</div>';
+  renderTTAdm();
 }
 function ttDragStartParked(ev,i){if(!ttEditMode){ev.preventDefault();return;}ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',JSON.stringify({type:'parked',i:i}));var pk=ttParked[i];if(pk)setTimeout(function(){ttHint({cls:pk.cls,teacher:pk.teacher,subject:pk.subject,day:'',period:'',locked:false},null);},0);}
 function ttDropTeacher(ev,tkey,day,p){
@@ -7086,7 +7149,7 @@ function ttDropTeacher(ev,tkey,day,p){
   }else{
     if(other)msg='<div class="tt-warn"><strong>✕ '+ttEsc(emveClsLabel(les.cls))+' ला ही वेळ रिकामी नाही.</strong></div>';
     else{var v=ttValidatePlacement({cls:les.cls,teacher:les.teacher,subject:les.subject,day:'',period:'',locked:false},day,p,{ignore:null});
-      if(v.ok){ttWriteSlot(les.cls,day,p,les.teacher,les.subject,false);ttParked.splice(d.i,1);ttRecordChange();msg='<div class="tt-ok"><strong>✓ '+ttEsc(les.subject)+' → '+day+' '+p+'</strong></div>';}
+      if(v.ok){ttWriteSlot(les.cls,day,p,les.teacher,les.subject,false);ttParked.splice(d.i,1);ttParkSel=-1;ttParkCache=[];ttRecordChange();msg='<div class="tt-ok"><strong>✓ '+ttEsc(les.subject)+' → '+day+' '+p+'</strong></div>';}
       else msg='<div class="tt-warn"><strong>✕ इथे ठेवता येत नाही.</strong><br>'+ttEsc(v.reason)+'</div>';}
   }
   ttSuggestionHtml=msg;renderTTAdm();
@@ -7268,17 +7331,17 @@ function ttDropPark(ev){
   if(!d||d.type!=='existing'||!d.lesson)return;
   var src=d.lesson;if(src.locked){ttSuggestionHtml='<div class="tt-warn"><strong>🔒 Locked तास पार्किंगमध्ये नेता येत नाही.</strong></div>';renderTTAdm();return;}
   ttWriteSlot(src.cls,src.day,src.period,'','');
-  ttParked.push({cls:src.cls,teacher:src.teacher,subject:src.subject,from:src.day+' '+src.period});
+  ttParked.push({cls:src.cls,teacher:src.teacher,subject:src.subject,from:src.day+' '+src.period});ttParkSel=-1;ttParkCache=[];
   ttRecordChange();
   ttSuggestionHtml='<div class="tt-info"><strong>🅿️ '+ttEsc(src.subject)+' पार्किंगमध्ये.</strong><br>'+ttEsc(emveClsLabel(src.cls))+' '+src.day+' '+src.period+' आता रिकामी आहे. दुसरा तास इथे आणा, मग पार्किंगचे कार्ड रिकाम्या जागी ठेवा.</div>';
   renderTTAdm();
 }
-var TT_RULE_DEF={tt_nt:'Sports, MCC, Jalsu, PT',tt_nomorning:'Sports, MCC, Jalsu, Art',tt_morning_upto:'3',tt_after:'Sports, MCC, Jalsu, Art, Karya',tt_tough:'Maths, Math, Science, English, Marathi, Hindi',tt_lunch_after:'5'};
-function ttCfg(k){var v=settings[k];return (v==null||v==='')?TT_RULE_DEF[k]:v;}
+var TT_RULE_DEF={tt_nt:'Sports, MCC, Jalsu, PT',tt_nomorning:'Sports, MCC, Jalsu, Art',tt_morning_upto:'3',tt_after:'Sports, MCC, Jalsu, Art, Karya',tt_tough:'Maths, Math, Science, English, Marathi, Hindi',tt_lunch_after:'5',tt_maxrow:'4',tt_norow:''};
+function ttCfg(k){var v=settings[k];if(k==='tt_norow')return v==null?'':v;return (v==null||v==='')?TT_RULE_DEF[k]:v;}
 function ttInList(x,k){x=String(x||'').toLowerCase().trim();return String(ttCfg(k)).split(',').some(function(w){w=w.toLowerCase().trim();if(!w)return false;return w.length<=2?x===w:x.indexOf(w)>=0;});}
 function ttCfgNum(k){var n=parseInt(ttCfg(k),10);return isNaN(n)?parseInt(TT_RULE_DEF[k],10):n;}
 function ttRuleSettingsHtml(){
-  var f=[['tt_nt','बिना-अध्यापन विषय (सलग तास, सुट्टीनंतरचा नियम)'],['tt_nomorning','सकाळी चालणार नाहीत असे विषय'],['tt_morning_upto','वरील विषय या तासापर्यंत नाहीत (उदा. 3 = P1–P3)'],['tt_after','शक्यतो सुट्टीनंतर ठेवायचे विषय'],['tt_tough','अवघड विषय (शक्यतो सकाळी)'],['tt_lunch_after','मोठी सुट्टी या तासानंतर (उदा. 5)']];
+  var f=[['tt_nt','बिना-अध्यापन विषय (सलग तास, सुट्टीनंतरचा नियम)'],['tt_nomorning','सकाळी चालणार नाहीत असे विषय'],['tt_morning_upto','वरील विषय या तासापर्यंत नाहीत (उदा. 3 = P1–P3)'],['tt_after','शक्यतो सुट्टीनंतर ठेवायचे विषय'],['tt_tough','अवघड विषय (शक्यतो सकाळी)'],['tt_lunch_after','मोठी सुट्टी या तासानंतर (उदा. 5)'],['tt_maxrow','शिक्षकाचे जास्तीत जास्त सलग तास (उदा. 4)'],['tt_norow','ज्या शिक्षकांना सलग 2 तास नकोत (वेळापत्रकातली नावे, स्वल्पविरामाने; रिकामे चालेल)']];
   var h='<div class="tt-info"><strong>⚙️ वेळापत्रक नियम सेटिंग</strong><br>विषयांची नावे स्वल्पविरामाने (,) लिहा — वेळापत्रकातल्या नावासारखी.</div>';
   f.forEach(function(x){h+='<div class="fg" style="margin:6px 0;"><label style="font-size:.78rem;font-weight:700;">'+x[1]+'</label><input id="ttcfg-'+x[0]+'" class="fi" style="width:100%;" value="'+ttEsc(ttCfg(x[0]))+'"></div>';});
   return h+'<button class="btn bsm bp" data-action="tt-rules-save">💾 नियम जतन करा</button> <button class="btn bsm bo" data-action="tt-rules-reset">↺ मूळ नियम</button>';
@@ -7286,12 +7349,12 @@ function ttRuleSettingsHtml(){
 function ttRuleSettingsSave(reset){
   var bad=[],nv={};
   Object.keys(TT_RULE_DEF).forEach(function(k){var el=document.getElementById('ttcfg-'+k);var v=reset?TT_RULE_DEF[k]:String(el?el.value:'').trim();
-    if(k==='tt_morning_upto'||k==='tt_lunch_after'){var n=parseInt(v,10);if(isNaN(n)||n<1||n>8||String(n)!==v)bad.push(k);}
-    else if(!v)bad.push(k);
+    if(k==='tt_morning_upto'||k==='tt_lunch_after'||k==='tt_maxrow'){var n=parseInt(v,10);if(isNaN(n)||n<(k==='tt_maxrow'?2:1)||n>8||String(n)!==v)bad.push(k);}
+    else if(!v&&k!=='tt_norow')bad.push(k);
     nv[k]=v;});
   if(!bad.length&&parseInt(nv.tt_morning_upto,10)>=parseInt(nv.tt_lunch_after,10))bad.push('order');
   if(!bad.length)Object.keys(nv).forEach(function(k){settings[k]=nv[k];});
-  if(bad.length){ttSuggestionHtml='<div class="tt-warn"><strong>✕ नियम जतन झाले नाहीत.</strong><br>तासाचा क्रमांक 1 ते 8 असावा, सकाळचा तास मोठ्या सुट्टीच्या आधी असावा, आणि यादी रिकामी नसावी.</div>'+ttRuleSettingsHtml();renderTTAdm();return;}
+  if(bad.length){ttSuggestionHtml='<div class="tt-warn"><strong>✕ नियम जतन झाले नाहीत.</strong><br>तासाचा क्रमांक 1 ते 8 असावा (सलग तास 2 ते 8), सकाळचा तास मोठ्या सुट्टीच्या आधी असावा, आणि यादी रिकामी नसावी.</div>'+ttRuleSettingsHtml();renderTTAdm();return;}
   syncSettings();toast('नियम जतन झाले ✅');ttSuggestionHtml=ttRuleCheck();renderTTAdm();
 }
 function ttRuleList(){
@@ -7314,7 +7377,7 @@ function ttRuleList(){
           tday[t]=tday[t]||{};(tday[t][day]=tday[t][day]||[]).push(here);
           if(n<=MU&&noMorning(subj))items.push({h:1,t:c.label+' · '+day+' P'+n+': '+subj+' सकाळी (P1–P'+MU+') चालत नाही',at:[here]});
         }
-        if(sl&&subj&&subj===prevS&&n===prevN+1&&n!==LA+1&&!isNT(subj))items.push({h:0,t:c.label+' · '+day+': '+subj+' सलग दोन तास (P'+(n-1)+'–P'+n+')',at:[here]});
+        if(sl&&subj&&subj===prevS&&n===prevN+1&&n!==LA+1)items.push({h:0,t:c.label+' · '+day+': '+subj+' सलग दोन तास (P'+(n-1)+'–P'+n+')',at:[here]});
         prevS=sl?subj:'';prevN=n;
         if(sl&&isNT(subj)){seq.push(here);if(seq.length===3)items.push({h:0,t:c.label+' · '+day+': सलग 3 बिना-अध्यापन तास (P'+(n-2)+'–P'+n+')',at:seq.slice()});}else seq=[];
         if(n>LA&&sl){aft.push(here);if(!isNT(subj))after++;}
@@ -7323,6 +7386,10 @@ function ttRuleList(){
     });
   });
   Object.keys(at).forEach(function(k){if(at[k].length>1){var a=k.split('|');items.push({h:1,t:a[0]+' · '+a[1]+' '+a[2]+': एकाच वेळी '+at[k].map(function(x){return x.label;}).join(', ')+' (CLASH)',at:at[k].map(function(x){return {cls:x.id,day:a[1],p:a[2]};})});}});
+  var MR=ttCfgNum('tt_maxrow'),NR=String(ttCfg('tt_norow')||'').split(',').map(function(w){return w.trim().toLowerCase();}).filter(function(w){return w;});
+  Object.keys(tday).forEach(function(t){var lim=NR.indexOf(String(t).trim().toLowerCase())>=0?1:MR;DAYS.forEach(function(day){var l=(tday[t][day]||[]).slice().sort(function(a,b){return pn(a.p)-pn(b.p);}),run=[];
+    for(var q=0;q<=l.length;q++){var x=l[q];if(x&&run.length&&pn(x.p)===pn(run[run.length-1].p))continue;if(x&&run.length&&pn(x.p)===pn(run[run.length-1].p)+1&&pn(x.p)!==LA+1)run.push(x);else{if(run.length>lim)items.push({h:0,t:t+' · '+day+': सलग '+run.length+' तास (P'+pn(run[0].p)+'–P'+pn(run[run.length-1].p)+')'+(lim===1?' — यांना सलग तास नकोत':' — जास्तीत जास्त '+lim),at:run.slice()});run=x?[x]:[];}}
+  });});
   Object.keys(tday).forEach(function(t){DAYS.forEach(function(day){var max=day==='शनिवार'?5:8;var l=tday[t][day]||[];if(l.length>=max)items.push({h:0,t:t+' · '+day+': एकही ऑफ तास नाही',at:l});});});
   items.sort(function(x,y){return y.h-x.h;});
   return items;
@@ -7492,7 +7559,7 @@ function ttDrop(ev,targetCls,targetDay,targetP){
     var pl={cls:pk.cls,teacher:pk.teacher,subject:pk.subject,day:'',period:'',locked:false};
     var pv=ttValidatePlacement(pl,targetDay,targetP,{ignore:null});
     if(!pv.ok){ttSuggestionHtml='<div class="tt-warn"><strong>✕ इथे ठेवता येत नाही.</strong><br>'+ttEsc(pv.reason)+'</div>';renderTTAdm();return;}
-    ttWriteSlot(pk.cls,targetDay,targetP,pk.teacher,pk.subject,false);ttParked.splice(d.i,1);ttRecordChange();
+    ttWriteSlot(pk.cls,targetDay,targetP,pk.teacher,pk.subject,false);ttParked.splice(d.i,1);ttParkSel=-1;ttParkCache=[];ttRecordChange();
     ttSuggestionHtml='<div class="tt-ok"><strong>✓ '+ttEsc(pk.subject)+' → '+targetDay+' '+targetP+'</strong><br>'+(ttParked.length?'पार्किंगमध्ये अजून '+ttParked.length+' कार्ड बाकी.':'पार्किंग रिकामे. आता Save करा.')+'</div>';renderTTAdm();return;
   }
   if(d.type==='workload'){
