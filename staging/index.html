@@ -761,6 +761,9 @@ table.pc2-tbl{width:100%!important;max-width:100%!important;margin:0;border-coll
 .fc-tbl th.c{text-align:center;}
 .fc-tbl th:first-child{white-space:nowrap;}
 .fc-sn{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:50%;background:#f8ecee;color:#6b1020;font-weight:800;font-size:10.5px;text-align:center;}
+/* school stamp space */
+.fc-sign{align-items:flex-end;}
+.fc-stamp{flex:0 0 62px;width:62px;height:62px;margin-top:-34px;border:1.2px dashed #b8a27a;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:8.5px;font-weight:600;line-height:1.25;color:#a8956c;box-sizing:border-box;}
 .fc-note{margin:12px auto 0;max-width:720px;font-size:.78rem;color:var(--mt);text-align:center;}
 @media (max-width:760px){
   .fc:not(.fc-cap) .fc-spread.on{flex-direction:column;}
@@ -4506,7 +4509,7 @@ function emveFoldCard(cls,s){
       (t===1?'<div class="fc-lines">'+line('विद्यार्थ्याचे नाव',s.name)+'<div class="fc-two">'+box('इयत्ता',std)+box('तुकडी',div)+'</div></div>'
             :'<div class="fc-lines">'+line('वर्गशिक्षकाचे नाव श्री/श्रीमती',emveFullName(emveClassTeacher(cls)))+'</div>')+
       '<table class="fc-tbl"><thead><tr><th>अ. नं.</th><th>विषय</th><th class="c">श्रेणी</th><th>वर्णनात्मक नोंदी</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-      '<div class="fc-sign"><div>वर्गशिक्षक<br>स्वाक्षरी</div><div class="hm">मुख्याध्यापक<small>एकनाथ माध्यमिक विद्यालय, एरंडगाव</small></div><div>पालकांची<br>स्वाक्षरी</div></div>'+
+      '<div class="fc-sign"><div>वर्गशिक्षक<br>स्वाक्षरी</div><span class="fc-stamp">शाळेचा<br>शिक्का</span><div class="hm">मुख्याध्यापक<small>एकनाथ माध्यमिक विद्यालय, एरंडगाव</small></div><div>पालकांची<br>स्वाक्षरी</div></div>'+
     '</div>';
   };
   /* ---------- back page ---------- */
