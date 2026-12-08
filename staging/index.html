@@ -824,6 +824,7 @@ table.pc2-tbl{width:100%!important;max-width:100%!important;margin:0;border-coll
 .tab .ei{width:1.2em;height:1.2em;}
 
 /* ---- CLEAN PRINT (one system for every print in the app) ---- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #emve-print-root{display:none;}
 #emve-print-root.ep-measure{display:block;position:absolute;left:-99999px;top:0;visibility:hidden;}
 #emve-print-root{font-family:'Noto Sans Devanagari','Mukta',Arial,sans-serif;color:#000;background:#fff;}
@@ -880,6 +881,8 @@ table.pc2-tbl{width:100%!important;max-width:100%!important;margin:0;border-coll
 #emve-print-root.ep-capture .ep-sp{height:0;}
 #emve-print-root.ep-capture *{letter-spacing:0!important;font-variant-ligatures:normal!important;}
 #emve-print-root.ep-capture tr{background:transparent!important;}
+#emve-print-root.ep-capture .ep-body table:not(.ep-plain){border-collapse:separate!important;border-spacing:0!important;border-top:1px solid #333!important;border-left:1px solid #333!important;}
+#emve-print-root.ep-capture .ep-body table:not(.ep-plain) th,#emve-print-root.ep-capture .ep-body table:not(.ep-plain) td{border:0!important;border-right:1px solid #333!important;border-bottom:1px solid #333!important;}
 #emve-print-root.ep-capture th.ep-up{border-bottom-color:#fff!important;vertical-align:bottom!important;}
 #emve-print-root.ep-capture th.ep-low{border-top-color:#fff!important;}
 #emve-print-root.ep-port{width:190mm;}
@@ -4438,7 +4441,7 @@ function emveFcPrint(press){
     var one=function(){
       if(n>=pages.length){
         try{var blob=pdf.output('blob');finish();
-          if(emveIsIOSApp())emvePdfReady(blob,fname);
+          if(emveIsIOS())emvePdfReady(blob,fname);
           else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname+'.pdf';document.body.appendChild(a);a.click();setTimeout(function(){a.parentNode.removeChild(a);},1000);toast(press?'प्रेससाठी PDF तयार ✅ ही फाइल प्रेसला द्या: A4 आडवा, दोन्ही बाजूंनी (flip on short edge).':'PDF तयार ✅ उघडून A4 आडवा, दोन्ही बाजूंनी प्रिंट करा.');}
         }catch(e){finish();fail();}
         return;}
@@ -6381,10 +6384,12 @@ document.addEventListener('touchstart',emvePrintTouch,true);
 document.addEventListener('keydown',emvePrintTouch,true);
 /* Home-screen app / WhatsApp browser: print() does nothing there -> make a PDF instead */
 function emveIsIOSApp(){return window.navigator.standalone===true;}
+/* iPhone / iPad (also iPad that reports itself as a Mac): Safari print cuts wide tables, so they get our PDF */
+function emveIsIOS(){var u=navigator.userAgent||'';return /iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&(navigator.maxTouchPoints||0)>1);}
 /* app opened from the home-screen icon (any phone): browser printing is unreliable there */
 function emveIsInstalled(){try{return emveIsIOSApp()||window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches;}catch(e){return emveIsIOSApp();}}
 function emveDoPrint(orient,fname){
-  if(emveIsInstalled()){emvePdf(orient,fname);return;}
+  if(emveIsInstalled()||emveIsIOS()){emvePdf(orient,fname);return;}
   var opened=false,mark=function(){opened=true;};
   window.addEventListener('beforeprint',mark);
   var t0=Date.now();
@@ -6430,8 +6435,12 @@ function emvePdf(orient,fname){
     var w=Math.max(root.scrollWidth,body.scrollWidth);
     if(w>root.offsetWidth+1)root.style.width=w+'px';
     w=root.offsetWidth;
-    var done=function(){root.classList.remove('ep-capture');root.style.width='';body.style.zoom=z;emveHideLoader();window.scrollTo(0,sy);};
+    var done=function(){var sn=body.querySelectorAll('table,tr');for(var q=0;q<sn.length;q++){sn[q].style.height='';sn[q].style.marginTop='';}root.classList.remove('ep-capture');root.style.width='';body.style.zoom=z;emveHideLoader();window.scrollTo(0,sy);};
     emveSplitRowspan(root);
+    /* whole-pixel rows so every table line prints equally thick */
+    var snap=body.querySelectorAll('table:not(.ep-plain)');
+    for(var q=0;q<snap.length;q++){var tq=snap[q],rq=root.getBoundingClientRect(),fr=(tq.getBoundingClientRect().top-rq.top)%1;if(fr>0.001)tq.style.marginTop=(parseFloat(getComputedStyle(tq).marginTop)||0)+(1-fr)+'px';
+      var tr=tq.querySelectorAll('tr');for(var u=0;u<tr.length;u++)tr[u].style.height=Math.round(tr[u].getBoundingClientRect().height)+'px';}
     var r0=root.getBoundingClientRect(),H=Math.ceil(root.scrollHeight);
     var top=function(el){return el.getBoundingClientRect().top-r0.top;};
     var bot=function(el){return el.getBoundingClientRect().bottom-r0.top;};
@@ -6445,7 +6454,7 @@ function emvePdf(orient,fname){
     var f=Math.min(CW/w,1/PX);           /* mm per css px */
     if(root.getAttribute('data-one')==='1'&&H*f>CH)f=CH/H;
     var pageH=CH/f;
-    var sc=Math.min(2,Math.sqrt(12e6/Math.max(1,w*H)));
+    var sc=Math.min(2,Math.sqrt(12e6/Math.max(1,w*H)));if(w*H*9<=12e6)sc=3;else if(sc>=2)sc=2;
     window.html2canvas(root,{scale:sc,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:w+40,width:w,height:H}).then(function(cv){
       try{
         var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:orient});
@@ -6470,7 +6479,7 @@ function emvePdf(orient,fname){
         }
         var blob=pdf.output('blob');
         done();
-        if(emveIsIOSApp())emvePdfReady(blob,fname);
+        if(emveIsIOS())emvePdfReady(blob,fname);
         else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname+'.pdf';document.body.appendChild(a);a.click();setTimeout(function(){a.parentNode.removeChild(a);},1000);toast(emveIsInstalled()?'PDF download झाली ✅ वरच्या notification मधून उघडून print करा.':'PDF download झाली ✅');}
       }catch(e){done();fail();}
     },function(){done();fail();});
