@@ -249,6 +249,7 @@ tr:hover td{background:#f1f5f9;}
 .info-f{display:flex;flex-direction:column;gap:3px;font-size:.78rem;font-weight:700;color:#475569;}
 .info-f input,.info-f select{padding:10px;border-radius:10px;border:1.5px solid var(--bdr);font-size:1rem;font-family:inherit;background:#fff;width:100%;box-sizing:border-box;}
 .info-f input.bad,.info-f select.bad{border-color:#ef4444;background:#fef2f2;}
+.info-e{color:#b91c1c;font-weight:700;font-size:.72rem;min-height:0;}.info-e:empty{display:none;}
 .info-nav{display:flex;gap:8px;margin-top:14px;}.info-nav .btn{flex:1;}
 @media(max-width:520px){.info-form{grid-template-columns:1fr;}}
 .att-in input{width:64px;padding:9px 6px;border-radius:10px;border:1.5px solid var(--bdr);font-size:1.05rem;font-weight:800;text-align:center;font-family:inherit;}
@@ -1735,7 +1736,7 @@ function spIsAdm(){return exIsAdm();}
 function spMe(){return curTc?exTk(curTc):'';}
 function spIsInc(c){return !!(c&&curRole==='shik'&&curTc&&c.inc.some(function(n){return emveSameName(n,spMe());}));}
 /* print columns: अ.क्र. always; the rest chosen by tick (remembered on this device). Info fields come from विद्यार्थी परिचय (info_<cls>). */
-function spColList(){return [['cls','इयत्ता'],['roll','हजेरी क्र.'],['name','विद्यार्थ्याचे नाव'],['regNo','जनरल रजिस्टर क्र.'],['dob','जन्मतारीख']].concat(EMVE_INFO_F.map(function(f){return [f[0],f[1],1];}));}
+function spColList(){return [['cls','इयत्ता'],['roll','हजेरी क्र.'],['name','विद्यार्थ्याचे नाव'],['regNo','जनरल रजिस्टर क्र.'],['dob','जन्मतारीख']].concat(EMVE_INFO_F.filter(function(f){return !f[4];}).map(function(f){return [f[0],f[1],1];}));}
 var SP_COLS_DEF=['cls','roll','name','regNo'];
 function spLS(){return typeof emveStgLS!=='undefined'?emveStgLS:window.localStorage;}
 function spColsGet(){var v=null;try{v=JSON.parse(spLS().getItem('emve_sp_cols')||'null');}catch(e){}if(!v||!v.length)v=SP_COLS_DEF;var out=spColList().map(function(x){return x[0];}).filter(function(k){return v.indexOf(k)>=0;});return out.length?out:SP_COLS_DEF.slice();}
@@ -3320,8 +3321,35 @@ var EMVE_INFO_F=[
   ['email','ई-मेल (असल्यास)','email','संपर्क'],
   ['weight','वजन (कि.ग्रॅ.)','dec','आरोग्य'],
   ['height','उंची (सेंमी.)','dec','आरोग्य'],
-  ['blood','रक्तगट','blood','आरोग्य']
+  ['blood','रक्तगट','blood','आरोग्य'],
+  /* 5th item 1 = sensitive: never offered in other prints (स्पर्धा यादी) */
+  ['fatherAadhaarName','वडिलांचे आधारवरील पूर्ण नाव','text','ओळख व बँक'],
+  ['fatherAadhaar','वडिलांचा आधार क्रमांक','aadhaar','ओळख व बँक',1],
+  ['stdAadhaar','विद्यार्थ्याचा आधार क्रमांक','aadhaar','ओळख व बँक',1],
+  ['apaar','APAAR ID','d12','ओळख व बँक'],
+  ['pen','PEN क्रमांक (UDISE+)','d11','ओळख व बँक'],
+  ['bankAc','विद्यार्थ्याचा बँक खाते क्रमांक','bank','ओळख व बँक',1],
+  ['ifsc','IFSC कोड','ifsc','ओळख व बँक',1]
 ];
+/* Aadhaar check digit (Verhoeff): catches a mistyped or swapped digit */
+function emveVerhoeff(n){
+  var d=[[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],[5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]];
+  var p=[[0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],[9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]];
+  var c=0,a=String(n).split('').reverse();for(var i=0;i<a.length;i++)c=d[c][p[i%8][+a[i]]];return c===0;
+}
+/* value as it is saved: digits without spaces, IFSC in capitals */
+function emveInfoNorm(ty,v){v=String(v||'').trim();if(/^(aadhaar|d12|d11|bank)$/.test(ty))return v.replace(/[\s-]/g,'');if(ty==='ifsc')return v.replace(/\s/g,'').toUpperCase();return v;}
+/* '' = fine, else the reason shown in red */
+function emveInfoErrOf(ty,v){
+  if(!v)return '';
+  if(ty==='aadhaar'){if(!/^\d{12}$/.test(v))return 'आधार क्रमांक 12 अंकी हवा';if(/^[01]/.test(v)||!emveVerhoeff(v))return 'हा आधार क्रमांक बरोबर नाही, अंक पुन्हा तपासा';}
+  if(ty==='d12'&&!/^\d{12}$/.test(v))return 'APAAR ID 12 अंकी हवा';
+  if(ty==='d11'&&!/^\d{11}$/.test(v))return 'PEN 11 अंकी हवा (UDISE+ वरून)';
+  if(ty==='bank'&&!/^\d{9,18}$/.test(v))return 'खाते क्रमांक फक्त अंक, 9 ते 18 अंकी';
+  if(ty==='ifsc'&&!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(v))return 'IFSC 11 अक्षरी, उदा. SBIN0001234 (पाचवे अक्षर शून्य)';
+  return '';
+}
+function emveInfoTy(k){for(var i=0;i<EMVE_INFO_F.length;i++)if(EMVE_INFO_F[i][0]===k)return EMVE_INFO_F[i][2];return '';}
 var emveInfo={},emveInfoLoaded={},emveInfoErr={},emveInfoHdr={},emveInfoIds={},emveInfoCur=0,emveInfoCtx=null;
 function emveInfoKeyOf(h){h=String(h||'').trim();for(var i=0;i<EMVE_INFO_F.length;i++){if(h===EMVE_INFO_F[i][0]||h===EMVE_INFO_F[i][1])return EMVE_INFO_F[i][0];}return h;}
 function emveInfoLoad(cls,done){
@@ -3351,7 +3379,7 @@ function secRInfo(){
   if(!isA&&!mine)return noAccess();
   var cl=isA?CLASSES:CLASSES.filter(function(c){return c.id===mine;});
   return '<div class="card"><div class="ct">🧾 विद्यार्थी परिचय</div>'+
-    '<div style="font-size:.8rem;color:var(--mt);margin:-4px 0 10px;">पालक, संपर्क व आरोग्य माहिती. ही माहिती प्रगतिपत्रकावर आपोआप येते. भरताच आपोआप जतन होते.</div>'+
+    '<div style="font-size:.8rem;color:var(--mt);margin:-4px 0 10px;">पालक, संपर्क, आरोग्य, ओळख व बँक माहिती. पालक/आरोग्य माहिती प्रगतिपत्रकावर आपोआप येते; आधार व बँक माहिती कुठेही छापली जात नाही. भरताच आपोआप जतन होते; लाल रकान्यातील चुकीची माहिती जतन होत नाही.</div>'+
     '<div class="fg"><label>वर्ग</label><select id="info-cls">'+cl.map(function(c){return '<option value="'+c.id+'"'+(c.id===mine?' selected':'')+'>'+c.label+'</option>';}).join('')+'</select></div>'+
     '<div id="info-wrap"></div></div>';
 }
@@ -3385,11 +3413,11 @@ function emveInfoForm(cls,s,st){
     if(f[2]==='blood'){
       inp='<select'+at+'>'+['','A+','A-','B+','B-','AB+','AB-','O+','O-','माहीत नाही'].map(function(b){return '<option value="'+E(b)+'"'+(b===v?' selected':'')+'>'+(b||'— निवडा —')+'</option>';}).join('')+'</select>';
     }else{
-      var ty=f[2]==='tel'?' type="tel" inputmode="numeric" maxlength="10"':f[2]==='dec'?' type="text" inputmode="decimal"':f[2]==='email'?' type="email" inputmode="email"':' type="text"';
+      var ty=/^(aadhaar|d12)$/.test(f[2])?' type="text" inputmode="numeric" maxlength="14" autocomplete="off"':f[2]==='d11'?' type="text" inputmode="numeric" maxlength="11" autocomplete="off"':f[2]==='bank'?' type="text" inputmode="numeric" maxlength="20" autocomplete="off"':f[2]==='ifsc'?' type="text" maxlength="11" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase"':f[2]==='tel'?' type="tel" inputmode="numeric" maxlength="10"':f[2]==='dec'?' type="text" inputmode="decimal"':f[2]==='email'?' type="email" inputmode="email"':' type="text"';
       var dl=f[2]==='occ'?' list="info-occ"':f[2]==='lang'?' list="info-lang"':'';
       inp='<input'+ty+dl+at+' value="'+E(v)+'" enterkeyhint="next">';
     }
-    html+='<label class="info-f"><span>'+f[1]+'</span>'+inp+'</label>';
+    html+='<label class="info-f"><span>'+f[1]+'</span>'+inp+'<small class="info-e"></small></label>';
   });
   w.innerHTML='<div class="info-head"><button class="btn bo bsm" data-action="infoback">◀ यादी</button><div><b>'+emveEsc(s.name)+'</b><small>क्र. '+emveEsc(String(s.roll||''))+' · '+(ix+1)+' / '+st.length+'</small></div></div>'+
     '<datalist id="info-occ"><option value="शेती"><option value="शेतमजुरी"><option value="मजुरी"><option value="नोकरी"><option value="व्यवसाय"><option value="गृहिणी"></datalist>'+
@@ -3407,6 +3435,8 @@ function emveInfoCheck(){
     if(v&&k==='phone')b=!/^[6-9]\d{9}$/.test(v);
     else if(v&&k==='weight')b=!(emveNum(v)>=8&&emveNum(v)<=150);
     else if(v&&k==='height')b=!(emveNum(v)>=60&&emveNum(v)<=220);
+    var ty=emveInfoTy(k),why=emveInfoErrOf(ty,emveInfoNorm(ty,v));if(why)b=true;
+    var e=x.parentNode&&x.parentNode.querySelector('.info-e');if(e)e.textContent=b?(why||'चुकीची माहिती'):'';
     x.classList.toggle('bad',b);if(b)bad++;});
   return bad;
 }
@@ -3423,7 +3453,9 @@ function emveInfoSave(silent){
   var ins=document.querySelectorAll('#info-wrap .infi');if(!ins.length)return;
   if(!silent){clearTimeout(emveAS.timer);emveAS.dirty=false;}
   var k=cls+'|'+id;if(!emveInfo[k])emveInfo[k]={};
-  [].slice.call(ins).forEach(function(x){emveInfo[k][x.getAttribute('data-k')]=String(x.value||'').trim();});
+  var nbad=emveInfoCheck();
+  [].slice.call(ins).forEach(function(x){if(x.classList.contains('bad'))return;var fk=x.getAttribute('data-k');emveInfo[k][fk]=emveInfoNorm(emveInfoTy(fk),x.value);});
+  if(nbad&&!silent)toast('लाल रकाने दुरुस्त करा. चुकीची माहिती जतन होत नाही.','err');
   if((emveInfoIds[cls]||(emveInfoIds[cls]=[])).indexOf(id)<0)emveInfoIds[cls].push(id);
   var extra=emveInfoHdr[cls]||[];
   var rows=[['sId','नाव'].concat(EMVE_INFO_F.map(function(f){return f[1];})).concat(extra)];
