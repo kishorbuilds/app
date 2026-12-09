@@ -3681,7 +3681,7 @@ function loadMkTable5(cls,subj,term){
     '<div class="tw mkw"><table class="mkt">'+
     '<thead><tr>'+
     '<th rowspan="2">ह.क्र.</th><th rowspan="2">नाव</th>'+
-    '<th colspan="'+emveFA(cls,subj,term).length+'" style="text-align:center;background:#1e40af;color:white;font-size:.8rem;padding:12px;">'+(isArt?'गुणदान (तोंडी 20 + प्रात्यक्षिक 60 + उपक्रम/कृती 20) /100':'अ - आकारिक मूल्यमापन (FA) /'+emveFAMax(cls,subj))+'</th>'+
+    '<th colspan="'+emveFA(cls,subj,term).length+'" style="text-align:center;background:#1e40af;color:white;font-size:.8rem;padding:12px;">'+(isArt?'गुणदान ('+emveFA(cls,subj,term).filter(function(f){return !/जुने/.test(f.label);}).map(function(f){return f.label+' '+f.max;}).join(' + ')+') = '+emveFAMax(cls,subj):'अ - आकारिक मूल्यमापन (FA) /'+emveFAMax(cls,subj))+'</th>'+
     (isArt?'':'<th rowspan="2" style="text-align:center;background:#1e40af;color:white;font-size:.75rem;padding:12px;">एकूण<br>(अ)<br>/'+emveFAMax(cls,subj)+'</th>')+
     (hasSA?'<th colspan="'+emveSA(cls,subj,term).length+'" style="text-align:center;background:#166534;color:white;font-size:.8rem;padding:12px;">ब - संकलित मूल्यमापन (SA) /'+emveSAMax(cls,subj)+'</th>'+
     '<th rowspan="2" style="text-align:center;background:#166534;color:white;font-size:.75rem;padding:12px;">एकूण<br>(ब)<br>/'+emveSAMax(cls,subj)+'</th>':'')+
