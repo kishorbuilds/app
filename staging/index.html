@@ -772,6 +772,7 @@ table.pc2-tbl{width:100%!important;max-width:100%!important;margin:0;border-coll
 .fc-anntot td{background:#fbf3d9!important;font-weight:700;}
 .fc-annft{margin-top:8px;line-height:2;font-weight:600;color:#1f2937;}
 .fc-annr{display:flex;justify-content:space-between;gap:8px;}
+.fc-sign9{margin-top:44px;}.fc-sign9 div{font-size:10px;}.fc-sign9 .hm{flex:1.2;}
 .fc-gr{font-size:9.5px;color:#475569;line-height:1.5;}
 .fc9{max-width:860px;}
 .fc9 .fc-page{padding:16px 18px;}
@@ -4472,8 +4473,9 @@ var emveFcSkip={};
 function emvePcView(){var v='fold';try{v=emveStgLS.getItem('emvePcView')||'fold';}catch(e){}return v;}
 function emvePcSwitch(cls){
   if(getCtype(cls)==='high'&&cls!=='9')return '';
-  var v=emvePcView();
-  return '<div class="fc-sw no-print"><button type="button" class="'+(v==='fold'?'on':'')+'" data-action="pcview" data-v="fold">'+(cls==='9'?'वार्षिक निकाल कार्ड':'घडीचे कार्ड (शाळेचे)')+'</button><button type="button" class="'+(v!=='fold'?'on':'')+'" data-action="pcview" data-v="a4">A4 कार्ड (print)</button></div>';
+  var v=emvePcView();if(v!=='a4'&&(v!=='y9'||cls!=='9'))v='fold';
+  var b=function(k,l){return '<button type="button" class="'+(v===k?'on':'')+'" data-action="pcview" data-v="'+k+'">'+l+'</button>';};
+  return '<div class="fc-sw no-print">'+b('fold','घडीचे कार्ड (शाळेचे)')+(cls==='9'?b('y9','आडवे निकाल कार्ड'):'')+b('a4','A4 कार्ड (print)')+'</div>';
 }
 /* fold card print: A4 landscape, page 1 = outside (back | cover), page 2 = inside (term 1 | term 2); fold in the middle = A5 card */
 function emveFcPrint(press){
@@ -4535,7 +4537,10 @@ function emveFoldCard(cls,s){
   var m1=dob.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/),m2=dob.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
   var y=0,mo=0,da=0;if(m1){y=+m1[1];mo=+m1[2];da=+m1[3];}else if(m2){y=+m2[3];mo=+m2[2];da=+m2[1];}
   if(y){var p2=function(n){return (n<10?'0':'')+n;};dd=p2(da)+'-'+p2(mo)+'-'+y;var now=new Date();var a=now.getFullYear()-y;if(now.getMonth()+1<mo||(now.getMonth()+1===mo&&now.getDate()<da))a--;if(a>0&&a<30)age=a+' वर्षे';}else dd=dob;
-  var subjName=function(sb){var map={'प्रथम भाषा':'प्रथम भाषा मराठी','द्वितीय भाषा':'द्वितीय भाषा हिंदी','तृतीय भाषा':'तृतीय भाषा इंग्रजी','सा.विज्ञान/परिसर अ.1':'सा. विज्ञान / परिसर अभ्यास','सामाजिक शास्त्रे/परिसर अ.2':'सामाजिक शास्त्रे'};if(map[sb])return map[sb];if(sb.indexOf('शा.')===0)return 'शा. शिक्षण व आरोग्य शिक्षण';return sb;};
+  var subjName=function(sb){if(is9&&sb===EMVE_SCI)return 'विज्ञान';var map={'प्रथम भाषा':'प्रथम भाषा मराठी','द्वितीय भाषा':'द्वितीय भाषा हिंदी','तृतीय भाषा':'तृतीय भाषा इंग्रजी','सा.विज्ञान/परिसर अ.1':'सा. विज्ञान / परिसर अभ्यास','सामाजिक शास्त्रे/परिसर अ.2':'सामाजिक शास्त्रे'};if(map[sb])return map[sb];if(sb.indexOf('शा.')===0)return 'शा. शिक्षण व आरोग्य शिक्षण';return sb;};
+  var is9=cls==='9',r9=is9?emve9Res(cls,s.id):null,rk9=is9?emve9Rank(cls,s.id):'';
+  /* 9 वी: one term of a subject out of 100 (s1* / s2* keys) */
+  var t9=function(sb,t){var ex=getExams(cls,sb).filter(function(e){return e.key.charAt(1)===String(t);}),sum=0,mx=0,all=ex.length>0;ex.forEach(function(e){var v=getMk(s.id,cls,sb,e.key);mx+=e.max;if(v==='')all=false;else sum+=parseFloat(v)||0;});return all&&mx?Math.round(sum/mx*1000)/10:'';};
   var gc=function(g){var k=gradeColor(g);return k==='bgg'?'g1':k==='bgb'?'g2':k==='bgy'?'g3':k==='bgr'?'g4':'';};
   var head='<div class="fc-crest"><div><img src="../Saraswati Logo.jpg" alt=""></div></div>';
   /* ---------- cover ---------- */
@@ -4563,15 +4568,15 @@ function emveFoldCard(cls,s){
   var term=function(t){
     var n=subjs.length,b1=Math.ceil(n/3),b2=Math.ceil((n-b1)/2),blocks=[[0,b1,'vp','विशेष प्रगती'],[b1,b2,'av','आवड / छंद'],[b1+b2,n-b1-b2,'su','आवश्यक सुधारणा']];
     var rows=subjs.map(function(sb,i){
-      var r=calc5TotRow(s.id,cls,sb,t),g=r.hasData?grade(r.pct100,cls):'';
+      var r=is9?null:calc5TotRow(s.id,cls,sb,t),g=is9?'':(r.hasData?grade(r.pct100,cls):''),m9=is9?t9(sb,t):'';
       var note='';blocks.forEach(function(bk){if(bk[0]===i&&bk[1]>0){var tx=emveNote(cls,EMVE_CT,s.id,'t'+t+'_'+bk[2]);note='<td class="fc-nt fc-nt-'+bk[2]+'" rowspan="'+bk[1]+'"><span>'+bk[3]+' :-</span><p>'+(tx?E(tx):'')+'</p></td>';}});
-      return '<tr><td class="c"><span class="fc-sn">'+(i+1)+'</span></td><td>'+E(subjName(sb))+'</td><td class="c">'+(g?'<b class="fc-g '+gc(g)+'">'+g+'</b>':'')+'</td>'+note+'</tr>';
+      return '<tr><td class="c"><span class="fc-sn">'+(i+1)+'</span></td><td>'+E(subjName(sb))+'</td><td class="c">'+(is9?(m9===''?'':'<b>'+m9+'</b>'):(g?'<b class="fc-g '+gc(g)+'">'+g+'</b>':''))+'</td>'+note+'</tr>';
     }).join('');
     return '<div class="fc-page fc-term">'+
       '<div class="fc-th">'+(t===1?'प्रथम':'द्वितीय')+' सत्र</div>'+
       (t===1?'<div class="fc-lines">'+line('विद्यार्थ्याचे नाव',s.name)+'<div class="fc-two">'+box('इयत्ता',std)+box('तुकडी',div)+'</div></div>'
             :'<div class="fc-lines">'+line('वर्गशिक्षकाचे नाव श्री/श्रीमती',emveFullName(emveClassTeacher(cls)))+'</div>')+
-      '<table class="fc-tbl"><thead><tr><th>अ. नं.</th><th>विषय</th><th class="c">श्रेणी</th><th>वर्णनात्मक नोंदी</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+      '<table class="fc-tbl"><thead><tr><th>अ. नं.</th><th>विषय</th><th class="c">'+(is9?'गुण<br>100 पैकी':'श्रेणी')+'</th><th>वर्णनात्मक नोंदी</th></tr></thead><tbody>'+rows+'</tbody></table>'+
       '<div class="fc-sign"><div>वर्गशिक्षक<br>स्वाक्षरी</div><span class="fc-stamp">शाळेचा<br>शिक्का</span><div class="hm">मुख्याध्यापक<small>एकनाथ माध्यमिक विद्यालय, एरंडगाव</small></div><div>पालकांची<br>स्वाक्षरी</div></div>'+
     '</div>';
   };
@@ -4595,6 +4600,23 @@ function emveFoldCard(cls,s){
       '<div class="fc-sign"><div>वर्गशिक्षक<br>स्वाक्षरी</div><span class="fc-stamp">शाळेचा<br>शिक्का</span><div class="hm">मुख्याध्यापक<small>एकनाथ माध्यमिक विद्यालय, एरंडगाव</small></div></div>'+
     '</div>';
   };
+  /* ---------- 9 वी: द्वितीय सत्राच्या जागी वार्षिक परीक्षेचा निकाल (दोन सत्रांची सरासरी) ---------- */
+  var annual9=function(){
+    var R=r9,res=R.done?(R.pass?'पास':'नापास'):'',pe=getMk(s.id,cls,'Sports','gr'),js=getMk(s.id,cls,'Jalsu','gr'),n=getSubjs(cls).length;
+    var rows=getSubjs(cls).map(function(sb,i){var a=R.v[i],m1=t9(sb,1),m2=t9(sb,2);
+      return '<tr><td class="c">0'+(i+1)+'</td><td><b>'+E(subjName(sb))+'</b></td><td class="c">'+m1+'</td><td class="c">'+m2+'</td><td class="c fc-mk">'+(a===''?'':'<b>'+a+'</b>')+'</td><td class="c">'+(a===''?'':(a>=35?'पास':'<b class="fc-fail">नापास</b>'))+'</td></tr>';}).join('')+
+      [['आरोग्य व शारीरिक शिक्षण',pe],['जलसुरक्षा',js]].map(function(x,j){return '<tr><td class="c">0'+(n+j+1)+'</td><td><b>'+x[0]+'</b></td><td class="c" colspan="2">श्रेणी</td><td class="c">'+(x[1]?'<b>'+E(x[1])+'</b>':'')+'</td><td></td></tr>';}).join('');
+    return '<div class="fc-page fc-term fc-ann">'+
+      '<div class="fc-th">वार्षिक परीक्षेचा निकाल <span class="fc-yr">(सन '+emveAcadYear()+')</span></div>'+
+      '<div class="fc-lines">'+line('विद्यार्थ्याचे नाव',s.name)+'<div class="fc-two">'+box('इयत्ता',std)+box('तुकडी',div)+box('परीक्षा क्र.','')+'</div>'+
+        line('वर्गशिक्षक श्री./श्रीमती',emveFullName(emveClassTeacher(cls)))+'</div>'+
+      '<table class="fc-tbl fc-anntbl"><thead><tr><th>अ.क्र.</th><th>विषय</th><th class="c">प्रथम<br>सत्र</th><th class="c">द्वितीय<br>सत्र</th><th class="c">सरासरी<br>100 पैकी</th><th class="c">शेरा</th></tr></thead><tbody>'+rows+
+        '<tr class="fc-anntot"><td colspan="2">शेकडा गुण : <b>'+(R.done?Math.round(R.tot/R.max*10000)/100:'')+'</b></td><td class="c" colspan="2">एकूण गुण<br>(600 पैकी)</td><td class="c"><b>'+(R.done?R.tot:'')+'</b></td><td></td></tr></tbody></table>'+
+      '<div class="fc-annft"><div class="fc-annr"><span>शेरा : <b class="'+(res==='नापास'?'fc-fail':'')+'">'+(res||'पास / नापास')+'</b></span><span>गुणानुक्रम : '+emveBl(rk9===''?'':String(rk9),40)+'</span></div>'+
+        '<div>टिप : विद्यालय सुट्टीनंतर दिनांक '+emveBl(emveRsDate('rs_open'),70)+' रोजी सुरू होईल.</div></div>'+
+      '<div class="fc-sign fc-sign9"><div>वर्गशिक्षक</div><div>तपासणीस</div><div>पर्यवेक्षक</div><span class="fc-stamp">शाळेचा<br>शिक्का</span><div class="hm">मुख्याध्यापक</div></div>'+
+    '</div>';
+  };
   /* ---------- back page ---------- */
   var tw=0,tp=0,anyP=false;
   var wdC=EMVE_ATT_M.map(function(m){var v=emveWD[m[0]];if(v!==''&&v!=null)tw+=+v||0;return '<td>'+(v===''||v==null?'':v)+'</td>';}).join('');
@@ -4609,9 +4631,9 @@ function emveFoldCard(cls,s){
       '<tr><td>हजर दिवस</td>'+pC+'<td><b>'+(anyP?tp:'')+'</b></td></tr>'+
       sig('वर्गशिक्षक स्वाक्षरी')+sig('पालक स्वाक्षरी')+sig('मुख्याध्यापक स्वाक्षरी')+
     '</tbody></table>'+
-    '<div class="fc-th">श्रेणी तक्ता</div>'+
+    (is9?'<div class="fc-th">पालकांसाठी सूचना</div><ol class="fc-rules">'+emve9NoticeLis()+'</ol>':'<div class="fc-th">श्रेणी तक्ता</div>'+
     '<table class="fc-att fc-band"><tbody><tr><td>गुणांचे शेकडा प्रमाण</td>'+bands.map(function(b){return '<td>'+b[0]+'</td>';}).join('')+'</tr>'+
-      '<tr><td>श्रेणी</td>'+bands.map(function(b){return '<td><b class="fc-g '+gc(b[1])+'">'+b[1]+'</b></td>';}).join('')+'</tr></tbody></table>'+
+      '<tr><td>श्रेणी</td>'+bands.map(function(b){return '<td><b class="fc-g '+gc(b[1])+'">'+b[1]+'</b></td>';}).join('')+'</tr></tbody></table>')+
     '<div class="fc-th">शाळेचे नियम</div>'+
     '<ol class="fc-rules">'+
       '<li>विद्यार्थ्याने नियमितपणे शाळेत आले पाहिजे. परवानगीशिवाय गैरहजर राहू नये. गैरहजर राहिल्यास शाळेत येताना पालकांची चिठ्ठी आणल्याशिवाय वर्गात बसू दिले जाणार नाही.</li>'+
@@ -4626,7 +4648,8 @@ function emveFoldCard(cls,s){
   '</div>';
   var fr=function(h){return h.replace(/^(<div class="fc-page[^"]*">)/,'$1<i class="fc-frm"><i></i><i class="fc-cn tl"></i><i class="fc-cn tr"></i><i class="fc-cn bl"></i><i class="fc-cn br"></i><i class="fc-orn"></i></i>');};
   if(ann&&ann.result==='पुनर्परीक्षा')back=back.replace(/<div class="fc-promo">[\s\S]*?<\/div>/,'<div class="fc-promo">विद्यार्थ्याची पुनर्परीक्षा होईल. पुनर्परीक्षेच्या निकालानंतर पुढील वर्ग ठरेल.</div>');
-  back=fr(back);cover=fr(cover);var t1=fr(term(1)),t2=fr(ann?annual():term(2));
+  if(is9&&r9.done&&!r9.pass)back=back.replace(/<div class="fc-promo">[\s\S]*?<\/div>/,'<div class="fc-promo">विद्यार्थी नापास. नाव पुढे चालू ठेवण्याबद्दल वरील पालकांसाठी सूचना (क्र. 4) पहा.</div>');
+  back=fr(back);cover=fr(cover);var t1=fr(term(1)),t2=fr(is9?annual9():ann?annual():term(2));
   return '<div class="fc">'+
     '<div class="fc-tabs no-print"><button type="button" class="on" data-action="fcside" data-side="out">बाहेरील बाजू</button><button type="button" data-action="fcside" data-side="in">आतील बाजू (निकाल)</button></div>'+
     '<div class="fc-spread on" data-side="out">'+back+'<div class="fc-fold"></div>'+cover+'</div>'+
@@ -4690,6 +4713,11 @@ function emve9Rank(cls,sid){
   var better=0;getStds(cls).forEach(function(s){if(s.id===sid)return;var r=emve9Res(cls,s.id);if(r.done&&r.pass&&r.tot>me.tot)better++;});
   return better+1;
 }
+function emve9NoticeLis(){var may=emveRsTxt('rs_may');return '<li>शाळेची कचेरी उन्हाळ्याच्या सुट्टीत प्रवेश देण्यासाठी व इतर कामासाठी सकाळी '+emveBl(emveRsTxt('rs_off1'),46)+' ते '+emveBl(emveRsTxt('rs_off2'),46)+' पर्यंत उघडी राहील.</li>'+
+    '<li>ज्या पालकास आपला पाल्य पुढील वर्षी शाळेत ठेवावयाचा नसेल त्यांनी '+emveBl(may,40)+' मे पर्यंत नाव कमी करण्याचा लेखी अर्ज कचेरीत द्यावा.</li>'+
+    '<li>वर्षातील सर्व परीक्षांच्या निकालांचा योग्य विचार करून मगच वार्षिक परीक्षेचा निकाल लावण्यात आला आहे. पालकांनी अनुत्तीर्ण विद्यार्थ्यास वरच्या वर्गात घालण्यासाठी विनंती करण्याची कृपया तसदी घेऊ नये.</li>'+
+    '<li>नापास झालेल्या विद्यार्थ्यांनी नाव पुढे चालू ठेवण्याबद्दल दिनांक '+emveBl(emveRsDate('rs_fail'),70)+' पर्यंत लेखी सूचित न केल्यास नाव कमी केले जाईल.</li>'+
+    '<li>शाळेच्या पहिल्या दिवशी विद्यार्थी लेखी सूचित न करता गैरहजर राहिल्यास त्याचे नाव कमी करण्यात येईल.</li>';}
 function emveCard9(cls,s){
   var E=emveEsc,c=getCls(cls)||{label:cls},lm=String(c.label||'').match(/^(\d+)\s*वी\s*(.*)$/),div=lm?lm[2]:'';
   var R=emve9Res(cls,s.id),rk=emve9Rank(cls,s.id),dv=function(n){return String(n).replace(/[0-9]/g,function(x){return String.fromCharCode(0x0966+(+x));});};
@@ -4709,13 +4737,8 @@ function emveCard9(cls,s){
     '<div class="fc9-ft"><span>शेरा - <b class="'+(res==='नापास'?'fc-fail':'')+'">'+(res||'पास / नापास')+'</b></span><span>टिप : विद्यालय सुट्टीनंतर दिनांक '+emveBl(emveRsDate('rs_open'),70)+' रोजी सुरू होईल.</span></div>'+
     '<div class="fc9-sig"><div>वर्गशिक्षक</div><div>तपासणीस</div><div>पर्यवेक्षक</div><span class="fc-stamp">शाळेचा<br>शिक्का</span><div>मुख्याध्यापक</div></div>'+
   '</div>';
-  var may=emveRsTxt('rs_may');
   var back='<div class="fc-page fc9-pg fc9-back"><div class="fc9-l"><div class="fc9-h">✲ &nbsp;पालकांसाठी सूचना&nbsp; ✲</div><ol>'+
-    '<li>शाळेची कचेरी उन्हाळ्याच्या सुट्टीत प्रवेश देण्यासाठी व इतर कामासाठी सकाळी '+emveBl(emveRsTxt('rs_off1'),46)+' ते '+emveBl(emveRsTxt('rs_off2'),46)+' पर्यंत उघडी राहील.</li>'+
-    '<li>ज्या पालकास आपला पाल्य पुढील वर्षी शाळेत ठेवावयाचा नसेल त्यांनी '+emveBl(may,40)+' मे पर्यंत नाव कमी करण्याचा लेखी अर्ज कचेरीत द्यावा.</li>'+
-    '<li>वर्षातील सर्व परीक्षांच्या निकालांचा योग्य विचार करून मगच वार्षिक परीक्षेचा निकाल लावण्यात आला आहे. पालकांनी अनुत्तीर्ण विद्यार्थ्यास वरच्या वर्गात घालण्यासाठी विनंती करण्याची कृपया तसदी घेऊ नये.</li>'+
-    '<li>नापास झालेल्या विद्यार्थ्यांनी नाव पुढे चालू ठेवण्याबद्दल दिनांक '+emveBl(emveRsDate('rs_fail'),70)+' पर्यंत लेखी सूचित न केल्यास नाव कमी केले जाईल.</li>'+
-    '<li>शाळेच्या पहिल्या दिवशी विद्यार्थी लेखी सूचित न करता गैरहजर राहिल्यास त्याचे नाव कमी करण्यात येईल.</li></ol></div>'+
+    emve9NoticeLis()+'</ol></div>'+
     '<div class="fc9-r"><div class="fc9-pc"><div>पोस्ट-कार्ड<small>POST - CARD</small></div><i></i></div><div class="fc9-to">प्रति,</div>'+
       '<div class="fc9-al"><span>श्री.</span><i>'+E(s.father||'')+'</i></div><div class="fc9-al"><span>मु.पो.</span><i>'+E(s.address||'')+'</i></div>'+
       '<div class="fc9-al"><span>ता.</span><i></i><span>जि.</span><i></i></div><div class="fc9-pin"><span>पिन -</span><i></i><i></i><i></i><i></i><i></i><i></i></div></div>'+
@@ -4736,14 +4759,15 @@ function genCard(){
   s=emveInfoOf(cls,s);
   if(!emveMarksReady(cls)){wrap.innerHTML='<div style="padding:30px;text-align:center;color:var(--mt);font-weight:700;">⏳ गुण आणत आहे…</div>';emveEnsureClassMarks(cls,function(){emveMarksReadyCls[cls]=1;genCard();});return;}
   if(!emveWDLoaded||!emveAttLoaded[cls]){wrap.innerHTML='<div style="padding:30px;text-align:center;color:var(--mt);font-weight:700;">⏳ हजेरी आणत आहे…</div>';emveAttEnsure(cls,function(ok){if(!ok){emveWDLoaded=true;emveAttLoaded[cls]=1;toast('हजेरी आणता आली नाही; प्रगतिपत्रकावर ती रिकामी दिसेल.','err');}genCard();});return;}
-  if(getCtype(cls)!=='high'&&emvePcView()==='fold'){
+  var pv=emvePcView();
+  if((getCtype(cls)!=='high'&&pv!=='a4')||(cls==='9'&&pv==='fold')){
     var nk=cls+'|'+EMVE_CT;
     if(!emveNotesLoaded[nk]&&!emveFcSkip[nk]){wrap.innerHTML='<div style="padding:30px;text-align:center;color:var(--mt);font-weight:700;">⏳ नोंदी आणत आहे…</div>';emveLoadNotes(cls,[EMVE_CT],function(){if(!emveNotesLoaded[nk])emveFcSkip[nk]=1;genCard();});return;}
-    wrap.innerHTML=emvePcSwitch(cls)+(emveAnn58(cls)?emveRsBox(cls):'')+emveFoldCard(cls,s)+
+    wrap.innerHTML=emvePcSwitch(cls)+(emveAnn58(cls)||cls==='9'?emveRsBox(cls):'')+emveFoldCard(cls,s)+
       '<div class="no-print" style="margin-top:16px;text-align:center;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="fcprint">🖨️ घडीचे कार्ड प्रिंट / PDF</button> <button class="btn bs" style="font-size:1rem;padding:12px 24px;" data-action="fcprint" data-press="1">🏭 प्रेससाठी PDF (उच्च गुणवत्ता)</button>'+
       '<div class="fc-note">A4 कागद, आडवा (landscape), दोन्ही बाजूंनी (double-sided, flip on short edge). पान 1 = बाहेरील बाजू, पान 2 = आतील बाजू. मधोमध घडी घातल्यावर A5 आकाराचे कार्ड.<br>प्रेससाठी PDF: सुमारे 400 DPI, अक्षरे धारदार; फाइल मोठी (काही MB). प्रेसला हीच फाइल द्या.</div></div>';return;
   }
-  if(cls==='9'&&emvePcView()!=='a4'){
+  if(cls==='9'&&pv==='y9'){
     wrap.innerHTML=emvePcSwitch(cls)+emveRsBox(cls)+emveCard9(cls,s)+
       '<div class="no-print" style="margin-top:16px;text-align:center;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="fcprint">🖨️ निकाल कार्ड प्रिंट / PDF</button> <button class="btn bs" style="font-size:1rem;padding:12px 24px;" data-action="fcprint" data-press="1">🏭 प्रेससाठी PDF (उच्च गुणवत्ता)</button>'+
       '<div class="fc-note">A5 आकार, आडवा (landscape), दोन्ही बाजूंनी (flip on short edge). पान 1 = निकाल, पान 2 = पालकांसाठी सूचना व पत्ता.</div></div>';return;
