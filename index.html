@@ -251,6 +251,8 @@ tr:hover td{background:#f1f5f9;}
 .info-f input.bad,.info-f select.bad{border-color:#ef4444;background:#fef2f2;}
 .info-e{color:#b91c1c;font-weight:700;font-size:.72rem;min-height:0;}.info-e:empty{display:none;}
 .info-nav{display:flex;gap:8px;margin-top:14px;}.info-nav .btn{flex:1;}
+.info-v{display:flex;flex-direction:column;gap:1px;padding:6px 8px;border-bottom:1px solid var(--bdr);}
+.info-v span{font-size:.74rem;font-weight:700;color:var(--mt);}.info-v b{font-size:.98rem;word-break:break-word;user-select:text;-webkit-user-select:text;}.info-v i{color:#cbd5e1;font-style:normal;}
 @media(max-width:520px){.info-form{grid-template-columns:1fr;}}
 .att-in input{width:64px;padding:9px 6px;border-radius:10px;border:1.5px solid var(--bdr);font-size:1.05rem;font-weight:800;text-align:center;font-family:inherit;}
 .att-in input.bad{border-color:#ef4444;background:#fef2f2;color:#b91c1c;}
@@ -936,7 +938,7 @@ main:has(#mod-secs [data-action="emve-print"]) .ep-top-print,main:has(#mod-secs 
     <div class="mcard res" id="mod-res" data-action="openmod" data-mod="res"><div class="micon">&#x1F4CA;</div><div class="mtit">निकाल</div><div class="mdesc">गुण व प्रगतिपत्रक</div></div>
     <div class="mcard" id="mod-tt" data-action="openmod" data-mod="tt" style="border-top-color:var(--gold);"><div class="micon">&#x1F4C5;</div><div class="mtit">वेळापत्रक</div><div class="mdesc">तासिका समायोजन</div></div>
     <div class="mcard" id="mod-att" data-action="openmod" data-mod="att" style="border-top-color:#0ea5e9;display:none;"><div class="micon">🗓️</div><div class="mtit">हजेरी</div><div class="mdesc">महिन्याचे हजर दिवस</div></div>
-    <div class="mcard" id="mod-info" data-action="openmod" data-mod="info" style="border-top-color:#475569;display:none;"><div class="micon">🧾</div><div class="mtit">विद्यार्थी परिचय</div><div class="mdesc">पालक, संपर्क, आरोग्य</div></div>
+    <div class="mcard" id="mod-info" data-action="openmod" data-mod="info" style="border-top-color:#475569;display:none;"><div class="micon">🧾</div><div class="mtit">विद्यार्थी परिचय</div><div class="mdesc">पालक, संपर्क, आरोग्य, आधार, बँक</div></div>
     <div class="mcard" id="mod-fee" data-action="openmod" data-mod="fee" style="border-top-color:#16a34a;"><div class="micon">₹</div><div class="mtit">शुल्क संकलन</div><div class="mdesc">फी नोंद व हिशेब</div></div>
     <div class="mcard" id="mod-exam" data-action="openmod" data-mod="exam" style="border-top-color:#7c3aed;display:none;"><div class="micon">🪑</div><div class="mtit">परीक्षा व्यवस्था</div><div class="mdesc">बैठक व पर्यवेक्षण</div></div>
     <div class="mcard" id="mod-sp" data-action="openmod" data-mod="sp" style="border-top-color:#f59e0b;"><div class="micon">🏆</div><div class="mtit">स्पर्धा व उपक्रम</div><div class="mdesc">सहभागी विद्यार्थी यादी</div></div>
@@ -3154,7 +3156,7 @@ function emveInfoErrOf(ty,v){
   return '';
 }
 function emveInfoTy(k){for(var i=0;i<EMVE_INFO_F.length;i++)if(EMVE_INFO_F[i][0]===k)return EMVE_INFO_F[i][2];return '';}
-var emveInfo={},emveInfoLoaded={},emveInfoErr={},emveInfoHdr={},emveInfoIds={},emveInfoCur=0,emveInfoCtx=null;
+var emveInfo={},emveInfoLoaded={},emveInfoErr={},emveInfoHdr={},emveInfoIds={},emveInfoCur=0,emveInfoCtx=null,emveInfoEdit=false;
 function emveInfoKeyOf(h){h=String(h||'').trim();for(var i=0;i<EMVE_INFO_F.length;i++){if(h===EMVE_INFO_F[i][0]||h===EMVE_INFO_F[i][1])return EMVE_INFO_F[i][0];}return h;}
 function emveInfoLoad(cls,done){
   var tab='info_'+cls;
@@ -3183,7 +3185,6 @@ function secRInfo(){
   if(!isA&&!mine)return noAccess();
   var cl=isA?CLASSES:CLASSES.filter(function(c){return c.id===mine;});
   return '<div class="card"><div class="ct">🧾 विद्यार्थी परिचय</div>'+
-    '<div style="font-size:.8rem;color:var(--mt);margin:-4px 0 10px;">पालक, संपर्क, आरोग्य, ओळख व बँक माहिती. पालक/आरोग्य माहिती प्रगतिपत्रकावर आपोआप येते; आधार व बँक माहिती कुठेही छापली जात नाही. भरताच आपोआप जतन होते; लाल रकान्यातील चुकीची माहिती जतन होत नाही.</div>'+
     '<div class="fg"><label>वर्ग</label><select id="info-cls">'+cl.map(function(c){return '<option value="'+c.id+'"'+(c.id===mine?' selected':'')+'>'+c.label+'</option>';}).join('')+'</select></div>'+
     '<div id="info-wrap"></div></div>';
 }
@@ -3196,14 +3197,31 @@ function renderInfoList(){
   if(!emveInfoLoaded[cls]){w.innerHTML='<div style="padding:24px;text-align:center;color:var(--mt);font-weight:700;">⏳ माहिती आणत आहे…</div>';emveInfoLoad(cls,function(){if((document.getElementById('info-cls')||{}).value===cls)renderInfoList();});return;}
   var st=getStds(cls);if(!st.length){w.innerHTML='<div class="alert aw"><div>विद्यार्थी नाहीत</div></div>';return;}
   var cur=null;st.forEach(function(x){if(x.id===emveInfoCur)cur=x;});
-  if(cur){emveInfoForm(cls,cur,st);return;}
+  if(cur){if(emveInfoEdit&&emveAttCanCls(cls))emveInfoForm(cls,cur,st);else emveInfoView(cls,cur,st);return;}
   var N=EMVE_INFO_F.length,full=0;
   var rows=st.map(function(x){var n=emveInfoFilled(cls,x);if(n===N)full++;
     return '<div class="att-r info-r" data-action="infopick" data-sid="'+x.id+'"><span class="fee-roll">'+emveEsc(String(x.roll||''))+'</span><span class="fee-nm">'+emveEsc(x.name)+'</span>'+
       '<span class="info-n'+(n===N?' full':n?' part':'')+'">'+(n===N?'✓ पूर्ण':n+' / '+N)+'</span><span class="info-go">›</span></div>';}).join('');
   w.innerHTML='<div class="att-top"><span>पूर्ण माहिती: <b>'+full+'</b> / '+st.length+' विद्यार्थी</span></div>'+
-    '<div style="font-size:.78rem;color:var(--mt);margin:4px 0 8px;">विद्यार्थ्याच्या नावावर टॅप करा व माहिती भरा. पुढील ▶ ने पुढचा विद्यार्थी.</div>'+
     '<div class="fee-rows">'+rows+'</div>';
+}
+/* read-only view of one student's details; ✏️ बदला opens the form */
+function emveInfoView(cls,s,st){
+  var w=document.getElementById('info-wrap');if(!w)return;
+  var can=emveAttCanCls(cls),m=emveInfoOf(cls,s),ix=st.indexOf(s);
+  emveInfoCtx={cls:cls,id:s.id};
+  var grp='',html='';
+  EMVE_INFO_F.forEach(function(f){
+    if(f[3]!==grp){grp=f[3];html+='<div class="info-g">'+grp+'</div>';}
+    var v=String(m[f[0]]==null?'':m[f[0]]).trim();
+    html+='<div class="info-v"><span>'+f[1]+'</span>'+(v?'<b>'+emveEsc(v)+'</b>':'<i>—</i>')+'</div>';
+  });
+  w.innerHTML='<div class="info-head"><button class="btn bo bsm" data-action="infoback">◀ यादी</button><div style="flex:1;"><b>'+emveEsc(s.name)+'</b><small>क्र. '+emveEsc(String(s.roll||''))+' · '+(ix+1)+' / '+st.length+'</small></div>'+
+    (can?'<button class="btn bp bsm" data-action="infoedit">✏️ बदला</button>':'')+'</div>'+
+    '<div class="info-form">'+html+'</div>'+
+    '<div class="info-nav"><button class="btn bo" data-action="infonav" data-d="-1"'+(ix>0?'':' disabled')+'>◀ मागील</button>'+
+    (can?'<button class="btn bp" data-action="infoedit">✏️ बदला</button>':'')+
+    '<button class="btn bo" data-action="infonav" data-d="1"'+(ix<st.length-1?'':' disabled')+'>पुढील ▶</button></div>';
 }
 function emveInfoForm(cls,s,st){
   var w=document.getElementById('info-wrap');if(!w)return;
@@ -3223,7 +3241,7 @@ function emveInfoForm(cls,s,st){
     }
     html+='<label class="info-f"><span>'+f[1]+'</span>'+inp+'<small class="info-e"></small></label>';
   });
-  w.innerHTML='<div class="info-head"><button class="btn bo bsm" data-action="infoback">◀ यादी</button><div><b>'+emveEsc(s.name)+'</b><small>क्र. '+emveEsc(String(s.roll||''))+' · '+(ix+1)+' / '+st.length+'</small></div></div>'+
+  w.innerHTML='<div class="info-head"><button class="btn bo bsm" data-action="infoview">◀ माहिती</button><div><b>✏️ '+emveEsc(s.name)+'</b><small>क्र. '+emveEsc(String(s.roll||''))+' · '+(ix+1)+' / '+st.length+'</small></div></div>'+
     '<datalist id="info-occ"><option value="शेती"><option value="शेतमजुरी"><option value="मजुरी"><option value="नोकरी"><option value="व्यवसाय"><option value="गृहिणी"></datalist>'+
     '<datalist id="info-lang"><option value="मराठी"><option value="हिंदी"><option value="उर्दू"></datalist>'+
     '<div class="info-form">'+html+'</div>'+
@@ -3244,11 +3262,13 @@ function emveInfoCheck(){
     x.classList.toggle('bad',b);if(b)bad++;});
   return bad;
 }
-function emveInfoGo(id){emveAsFlush();emveInfoCur=id;renderInfoList();window.scrollTo(0,0);}
+function emveInfoGo(id){emveAsFlush();emveInfoCur=id;emveInfoEdit=false;renderInfoList();window.scrollTo(0,0);}
+/* view ⇄ edit for the open student; leaving the form saves it, and red fields keep the form open */
+function emveInfoMode(ed){if(!ed){if(emveInfoCheck()){toast('लाल रकाने दुरुस्त करा. चुकीची माहिती जतन होत नाही.','err');return;}emveAsFlush();}emveInfoEdit=ed;renderInfoList();window.scrollTo(0,0);}
 function emveInfoNav(d){
   if(!emveInfoCtx)return;var st=getStds(emveInfoCtx.cls),i=-1;
   st.forEach(function(x,j){if(x.id===emveInfoCtx.id)i=j;});
-  var n=st[i+d];if(n)emveInfoGo(n.id);
+  var n=st[i+d];if(n){var ed=emveInfoEdit;emveInfoGo(n.id);if(ed){emveInfoEdit=true;renderInfoList();}}
 }
 function emveInfoSave(silent){
   if(!emveInfoCtx)return;
@@ -5998,7 +6018,9 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='infopick'){emveInfoGo(parseInt(el.getAttribute('data-sid'),10)||0);break;}
         else if(act==='infonav'){emveInfoNav(parseInt(el.getAttribute('data-d'),10)||0);break;}
         else if(act==='infoback'){emveInfoGo(0);break;}
-        else if(act==='infosave'){emveInfoSave(false);break;}
+        else if(act==='infosave'){var nbd=emveInfoCheck();emveInfoSave(false);if(!nbd){emveInfoEdit=false;renderInfoList();window.scrollTo(0,0);}break;}
+        else if(act==='infoedit'){emveInfoMode(true);break;}
+        else if(act==='infoview'){emveInfoMode(false);break;}
         else if(act==='inforetry'){emveInfoErr={};renderSec('rinfo');break;}
         else if(act==='attretry'){emveAttErr={};renderSec('ratt');break;}
         else if(act==='feedue'){emveFeeDueEdit(el.getAttribute('data-id'));break;}
