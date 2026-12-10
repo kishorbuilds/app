@@ -251,6 +251,10 @@ tr:hover td{background:#f1f5f9;}
 .info-f input.bad,.info-f select.bad{border-color:#ef4444;background:#fef2f2;}
 .info-e{color:#b91c1c;font-weight:700;font-size:.72rem;min-height:0;}.info-e:empty{display:none;}
 .info-nav{display:flex;gap:8px;margin-top:14px;}.info-nav .btn{flex:1;}
+.tt-copy-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.tt-copy-on{margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:2px solid #fb923c;font-size:.85rem;color:#7c2d12;}
+.tt-copy-live{margin-top:8px;padding:8px 12px;border-radius:12px;background:#f0fdf4;border:1px solid #86efac;font-size:.85rem;color:#14532d;font-weight:700;}
+.tt-copy-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
 .info-v{display:flex;flex-direction:column;gap:1px;padding:6px 8px;border-bottom:1px solid var(--bdr);}
 .info-v span{font-size:.74rem;font-weight:700;color:var(--mt);}.info-v b{font-size:.98rem;word-break:break-word;user-select:text;-webkit-user-select:text;}.info-v i{color:#cbd5e1;font-style:normal;}
 @media(max-width:520px){.info-form{grid-template-columns:1fr;}}
@@ -1267,6 +1271,11 @@ var timetable={};
 var ttData=[];
 var TT_YEAR='2026_27';
 var TT_SHEET='TIMETABLE_'+TT_YEAR;
+/* ---- वेळापत्रकाच्या प्रती: the running timetable (TT_SHEET) is never edited directly.
+   Admin makes a copy (server tab TTCOPY_<n>_<year>), edits / generates / prints it, then makes it live.
+   List of copies = settings tt_copies (JSON [{n,name,d,live}]). ttCopyN = open copy (0 = running). */
+var ttCopyN=0,ttLiveSnap=null;
+function ttTab(n){n=n==null?ttCopyN:n;return n?'TTCOPY_'+n+'_'+TT_YEAR:TT_SHEET;}
 var TT_WORKLOAD_SHEET='Workload_'+TT_YEAR;
 var TT_TEACHERS_SHEET='Shikshak_'+TT_YEAR;
 var TT_CLASS_SETTINGS_SHEET='Class_Settings_'+TT_YEAR;
@@ -1681,6 +1690,7 @@ function showTab(id){document.querySelectorAll('.tab').forEach(function(t){t.cla
 
 function renderSec(id){
   var el=document.getElementById('mod-secs');if(!el)return;
+  if(ttCopyN&&id!=='ttadm')ttCopyClose();
   emveAsFlush();emveDirty=false;
   var tp=document.querySelector('.ep-top-print');
   if(tp)tp.style.display=({astd:1,atch:1,ld:1,lc:1,lrp:1,ntview:1,rprog:1,ttcls:1,tttc:1,ttslg:1})[id]?'':'none';
@@ -5796,7 +5806,7 @@ function saveTimetable(){
   });
 }
 function postTimetableValidated(rows,cb){syncStatus('ing');var xhr=new XMLHttpRequest();xhr.open('POST',SURL,true);xhr.setRequestHeader('Content-Type','text/plain');xhr.onreadystatechange=function(){if(xhr.readyState!==4)return;var res={success:false};try{res=JSON.parse(xhr.responseText);}catch(e){res={success:false,message:'Server response unreadable.'};}if(cb)cb(res);};xhr.onerror=function(){syncStatus('err');if(cb)cb({success:false,message:'Server शी connection झाले नाही.'});};xhr.send(JSON.stringify({action:'saveTimetableValidated',sheet:TT_SHEET,token:emveToken,rows:rows}));}
-function ttRefreshFromSheet(){if(ttEditMode&& !confirm('Unsaved changes आहेत. Refresh केल्यास ते रद्द होतील. Continue?'))return;ttEditMode=false;sheetGet(TT_SHEET,function(rows){parseTimetableRows(rows);ttSuggestionHtml='<div class="tt-info">↻ 2026–27 timetable server वरून load झाले.</div>';renderTTAdm();});}
+function ttRefreshFromSheet(){if(ttEditMode&& !confirm('Unsaved changes आहेत. Refresh केल्यास ते रद्द होतील. Continue?'))return;ttEditMode=false;sheetGet(ttTab(),function(rows){parseTimetableRows(rows);ttSuggestionHtml='<div class="tt-info">↻ 2026–27 timetable server वरून load झाले.</div>';renderTTAdm();});}
 function parseTTTeachers(rows){TT_TEACHERS=[];if(!rows||rows.length<2)return;rows.slice(1).forEach(function(r){if(!r[0]&&!r[1])return;TT_TEACHERS.push({id:parseInt(r[0],10)||0,name:String(r[1]||''),classOf:normalizeClass(r[2]),subjects:String(r[3]||'').split('|').map(function(x){return x.trim();}).filter(Boolean),classes:String(r[4]||'').split('|').map(function(x){return normalizeClass(x);}).filter(Boolean),ttName:String(r[5]||r[1]||'').trim()});});}
 function parseTTClassSettings(rows){TT_CLASS_SETTINGS={};if(!rows||rows.length<2)return;rows.slice(1).forEach(function(r){var c=normalizeClass(r[0]);if(!c)return;TT_CLASS_SETTINGS[c]={teacher:String(r[1]||'').trim(),p1Rule:String(r[2]||'').trim(),saturdayP2:String(r[3]||'').trim(),satPeriods:parseInt(r[4],10)||6,weekdayPeriods:parseInt(r[5],10)||8,morningPriority:String(r[6]||'').trim(),routinePriority:String(r[7]||'').trim()};});}
 function parseTTSubjectSettings(rows){TT_SUBJECT_SETTINGS={};if(!rows||rows.length<2)return;rows.slice(1).forEach(function(r){var subject=String(r[0]||'').trim();if(!subject)return;var pref=String(r[2]||'').trim(),priority=String(r[3]||'').trim().toUpperCase(),dbl=String(r[4]||'').trim().toUpperCase();var inf=(pref.match(/HIGH|MEDIUM|LOW/i)||[])[0];if((!priority||priority==='NO')&&inf)priority=inf.toUpperCase();if(!priority)priority='MEDIUM';if(dbl==='CORE SUBJECT'||dbl.indexOf('SUBJECT')>=0)dbl='NO';TT_SUBJECT_SETTINGS[subject.toLowerCase()]={subject:subject,preferredTime:String(r[1]||'').trim(),preferredPeriods:pref,priority:priority,doublePeriod:dbl||'NO',notes:String(r[5]||'').trim()};});}
@@ -5823,7 +5833,7 @@ function syncTimetableSheet(){
   syncStatus('ing');
   var rows=[['Day','Class','Period','Subject','Teacher','Locked']];
   CLASSES.forEach(function(c){DAYS.forEach(function(day){var max=day==='शनिवार'?6:8;for(var i=1;i<=max;i++){if(day==='शनिवार'&&i===2)continue;var sl=getTTSlot(c.id,day,'P'+i)||getTTSlot(c.id,day,String(i));if(!sl)continue;var teacher=ttSlotTeacher(sl),subject=sl.subj||sl.subject||'';if(teacher&&subject)rows.push([day,c.id,'P'+i,subject,teacher,sl.locked?'TRUE':'FALSE']);}});});
-  sheetPost(TT_SHEET,rows,function(){syncStatus('ok');});
+  sheetPost(ttTab(),rows,function(){syncStatus('ok');});
 }
 function parseTimetableRows(rows){
   timetable={};ttData=[];if(!rows||rows.length<2)return;
@@ -6077,7 +6087,7 @@ function loadTransactionsAndSettings(){
       sheetGet('settings',function(sr){
         if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);});
         sheetGet(TT_SHEET,function(ttR){
-          parseTimetableRows(ttR);
+          ttLiveParse(ttR);
           loadTTMasterData(function(){
             sheetGet('SubLog',function(slR){
               substitutions=emveParseSubLog(slR);
@@ -6149,7 +6159,7 @@ function loadAll(){
   sheetGet('settings',step(function(sr){
     if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);});
   }));
-  sheetGet(TT_SHEET,step(parseTimetableRows));
+  sheetGet(TT_SHEET,step(ttLiveParse));
   sheetGet(TT_WORKLOAD_SHEET,step(emveParseWorkload));
   loadTTMasterData(step(function(){}));
   sheetGet('SubLog',step(function(slR){
@@ -6302,6 +6312,12 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='tt-save'){if(ttParked.length)toast('पार्किंगमध्ये '+ttParked.length+' कार्ड बाकी आहेत. आधी ते रिकाम्या जागी ठेवा.','err');else saveTimetable();}
         else if(act==='tt-generate')ttRequestGenerate();
         else if(act==='tt-refresh')ttRefreshFromSheet();
+        else if(act==='tt-print')ttPrintSchool();
+        else if(act==='tt-copy-open')ttCopyOpen(parseInt(el.getAttribute('data-n'),10)||0);
+        else if(act==='tt-copy-new')ttCopyNew();
+        else if(act==='tt-copy-ren')ttCopyRename();
+        else if(act==='tt-copy-del')ttCopyDelete();
+        else if(act==='tt-copy-live')ttCopyGoLive();
         else if(act==='tt-save-class')saveTTClassSetting();
         else if(act==='tt-save-subject')saveTTSubjectSetting();
         else if(act==='tt-save-avail')saveTTAvailability();
@@ -7200,11 +7216,11 @@ function secTTAdm(){
   return '<div class="card tt-editor-card">'+
     '<div class="tt-editor-head"><div><div class="ct" style="margin:0;">📅 2026–27 संपूर्ण शाळेचे वेळापत्रक <span class="ctag">ADMIN ONLY</span></div><div style="font-size:.78rem;color:var(--mt);margin-top:5px;">एकाच master timetable मधून सर्व 9 वर्ग आणि सर्व शिक्षकांचे वेळापत्रक तयार होते.</div></div><div id="tt-mode-badge" class="tt-view-badge">VIEW MODE — सुरक्षित</div></div>'+
     '<div class="tt-editor-actions2">'+
-      '<button class="btn bp" data-action="tt-generate">⚡ Generate Full School Timetable</button>'+
-      '<button class="btn bo" data-action="tt-refresh">↻ Refresh from Sheet</button>'+
-      '<button class="btn bs" data-action="tt-enter-edit">✏️ Edit Timetable</button>'+
+      '<button class="btn bo" data-action="tt-refresh">↻ Refresh</button>'+
+      (ttCopyN?'<button class="btn bs" data-action="tt-enter-edit">✏️ Edit Timetable</button>':'')+
       '<button class="btn bo" data-action="tt-print">🖨️ Print</button>'+
     '</div>'+
+    '<div id="tt-copybar">'+ttCopyBarHtml()+'</div>'+
     '<div id="tt-progress"></div>'+ 
     '<div id="tt-editor-actions" style="display:none;margin-top:12px;padding:12px;border-radius:14px;background:#f8fafc;border:1px solid var(--bdr);">'+
       '<div class="tt-editor-actions2"><button class="btn bo bsm" data-action="tt-undo">↶ Undo</button><button class="btn bo bsm" data-action="tt-redo">↷ Redo</button><button class="btn bo bsm" data-action="tt-cancel-edit">✕ Cancel</button><button class="btn bs bsm" data-action="tt-save">💾 Save Changes</button><span id="tt-edit-status" class="tt-edit-badge">EDIT MODE — server वर अजून बदल केलेला नाही</span></div>'+
@@ -7772,6 +7788,7 @@ function renderTTAdm(){
 }
 function ttEnterEditMode(){
   if(curRole!=='super'&&curRole!=='mukh'){toast('वेळापत्रक बदलण्याचा अधिकार फक्त प्रशासनाला आहे.','err');return;}
+  if(!ttCopyN){toast('चालू वेळापत्रक थेट बदलता येत नाही. ➕ नवी प्रत बनवा.','err');return;}
   if(!confirm('वेळापत्रक Edit Mode मध्ये उघडायचे आहे? server वर कोणताही बदल आत्ता होणार नाही.'))return;
   ttParked=[];ttEditMode=true;ttPreEditState=ttSnapshot();ttStartHistory();ttSuggestionHtml='<div class="tt-info"><strong>✏️ Edit Mode सुरू.</strong> Drag & Drop, Lock/Unlock आणि Safe suggestions आता उपलब्ध आहेत.</div>';
   var a=document.getElementById('tt-editor-actions');if(a)a.style.display='block';renderTTAdm();
@@ -7925,12 +7942,12 @@ function ttRequestGenerate(){
   xhr.onerror=function(){emveHideLoader();toast('Server शी connection झाले नाही.','err');};
   xhr.send();
 }
-function postTimetableValidated(rows,cb){
+function postTimetableValidated(rows,cb,sh){
   var xhr=new XMLHttpRequest();
   xhr.open('POST',SURL,true);xhr.setRequestHeader('Content-Type','text/plain');
   xhr.onreadystatechange=function(){if(xhr.readyState!==4)return;var res={success:false};try{res=JSON.parse(xhr.responseText);}catch(e){res={success:false,message:'Server response unreadable.'};}if(cb)cb(res);};
   xhr.onerror=function(){if(cb)cb({success:false,message:'Server शी connection झाले नाही.'});};
-  xhr.send(JSON.stringify({action:'saveTimetableValidated',sheet:TT_SHEET,editor:curUser||'',role:curRole||'',token:emveToken,rows:rows}));
+  xhr.send(JSON.stringify({action:'saveTimetableValidated',sheet:sh||ttTab(),editor:curUser||'',role:curRole||'',token:emveToken,rows:rows}));
 }
 function saveTimetable(){
   if(!ttEditMode){toast('आधी Edit Mode सुरू करा.','err');return;}
@@ -7941,17 +7958,117 @@ function saveTimetable(){
   if(!confirm('हे '+(rows.length-1)+' timetable entries server वर कायमचे Save करायचे?'))return;
   emveShowLoader('वेळापत्रक सुरक्षितपणे Save होत आहे…');
   postTimetableValidated(rows,function(res){
-    if(res&&res.success){sheetGet(TT_SHEET,function(savedRows){parseTimetableRows(savedRows);ttEditMode=false;ttPendingSwap=null;ttSuggestionHtml='<div class="tt-ok"><strong>✓ Timetable server वर Save झाले.</strong></div>';var a=document.getElementById('tt-editor-actions');if(a)a.style.display='none';emveHideLoader();renderTTAdm();toast('वेळापत्रक Save झाले! ✅');});}
+    if(res&&res.success){sheetGet(ttTab(),function(savedRows){parseTimetableRows(savedRows);ttEditMode=false;ttPendingSwap=null;ttSuggestionHtml='<div class="tt-ok"><strong>✓ Timetable server वर Save झाले.</strong></div>';var a=document.getElementById('tt-editor-actions');if(a)a.style.display='none';emveHideLoader();renderTTAdm();toast('वेळापत्रक Save झाले! ✅');});}
     else{emveHideLoader();var b=document.getElementById('tt-conflict-banner');if(b)b.innerHTML='<div class="tt-warn"><strong>⚠ Save थांबवले.</strong><br>'+ttEsc((res&&res.message)||'Conflict found.')+(res&&res.errors?'<div style="margin-top:8px;">'+res.errors.slice(0,12).map(function(e){return '• '+ttEsc(e);}).join('<br>')+'</div>':'')+'</div>';toast('Save झाले नाही — conflict तपासा.','err');}
   });
 }
 function ttRefreshFromSheet(){
   if(ttEditMode&&!confirm('Unsaved changes आहेत. Refresh केल्यास ते रद्द होतील. Continue?'))return;
-  ttEditMode=false;sheetGet(TT_SHEET,function(rows){parseTimetableRows(rows);ttSuggestionHtml='<div class="tt-info">↻ 2026–27 timetable server वरून load झाले.</div>';var a=document.getElementById('tt-editor-actions');if(a)a.style.display='none';renderTTAdm();});
+  ttEditMode=false;sheetGet(ttTab(),function(rows){parseTimetableRows(rows);ttSuggestionHtml='<div class="tt-info">↻ 2026–27 timetable server वरून load झाले.</div>';var a=document.getElementById('tt-editor-actions');if(a)a.style.display='none';renderTTAdm();});
 }
 function ttPrintSchool(){
   var wrap=document.getElementById('ttadm-wrap');if(!wrap)return;
-  emvePrint(wrap,{title:'संपूर्ण शाळेचे साप्ताहिक वेळापत्रक',orient:'landscape'});
+  var c=ttCopyN?ttCopyGet(ttCopyN):null;
+  emvePrint(wrap,{title:'संपूर्ण शाळेचे साप्ताहिक वेळापत्रक',sub:c?'पर्यायी वेळापत्रक (मसुदा): '+c.name+' · '+c.d:'',orient:'landscape'});
+}
+function ttCopies(){var a=[];try{a=JSON.parse(settings.tt_copies||'[]');}catch(e){a=[];}return a&&a.length!=null?a:[];}
+function ttCopySet(a){settings.tt_copies=JSON.stringify(a);syncSettings();}
+function ttCopyGet(n){var a=ttCopies();for(var i=0;i<a.length;i++)if(a[i].n===n)return a[i];return null;}
+function ttToday(){var d=new Date();return ('0'+d.getDate()).slice(-2)+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+d.getFullYear();}
+function ttCopyBarHtml(){
+  var a=ttCopies(),c=ttCopyN?ttCopyGet(ttCopyN):null;
+  var chips='<button class="btn bsm '+(ttCopyN?'bo':'bp')+'" data-action="tt-copy-open" data-n="0">🟢 चालू वेळापत्रक</button>'+
+    a.map(function(x){return '<button class="btn bsm '+(x.n===ttCopyN?'bp':'bo')+'" data-action="tt-copy-open" data-n="'+x.n+'">'+(x.live?'✅ ':'📄 ')+ttEsc(x.name)+' <small style="opacity:.75;">'+ttEsc(x.d)+'</small></button>';}).join('')+
+    '<button class="btn bs bsm" data-action="tt-copy-new">➕ नवी प्रत</button>';
+  var bar='<div class="tt-copy-chips">'+chips+'</div>';
+  if(c)bar+='<div class="tt-copy-on"><b>📄 '+ttEsc(c.name)+'</b> उघडली आहे. येथे केलेले बदल फक्त या प्रतीत जतन होतात.'+
+    '<div class="tt-copy-acts"><button class="btn bp bsm" data-action="tt-copy-live">🚀 ही प्रत लाईव्ह करा</button><button class="btn bo bsm" data-action="tt-copy-ren">✏️ नाव</button><button class="btn bo bsm" data-action="tt-copy-del">🗑 काढा</button></div></div>';
+  else bar+='<div class="tt-copy-live">🟢 हे चालू (लाईव्ह) वेळापत्रक आहे. बदल किंवा प्रयोगासाठी ➕ नवी प्रत बनवा.</div>';
+  return bar;
+}
+/* rows of the timetable now on screen, in the server's format */
+function ttRowsNow(){
+  var dayToCode={'सोमवार':'Mon','मंगळवार':'Tue','बुधवार':'Wed','गुरुवार':'Thu','शुक्रवार':'Fri','शनिवार':'Sat'};
+  var rows=[['Day','Class','Period','Subject','Teacher','Locked']];
+  CLASSES.forEach(function(c){DAYS.forEach(function(day){var max=day==='शनिवार'?6:8;for(var i=1;i<=max;i++){if(day==='शनिवार'&&i===2)continue;var sl=getTTSlot(c.id,day,'P'+i)||getTTSlot(c.id,day,String(i));if(!sl)continue;var teacher=ttSlotTeacher(sl),subject=sl.subj||sl.subject||'';if(teacher&&subject)rows.push([dayToCode[day]||day,c.id,'P'+i,subject,teacher,sl.locked?'TRUE':'FALSE']);}});});
+  return rows;
+}
+function ttLiveParse(rows){
+  if(!ttCopyN){parseTimetableRows(rows);return;}
+  var cur=ttSnapshot();parseTimetableRows(rows);ttLiveSnap=ttSnapshot();ttRestore(cur);
+}
+function ttCopyClose(){
+  ttCopyN=0;ttEditMode=false;ttPendingSwap=null;ttParked=[];
+  if(ttLiveSnap){ttRestore(ttLiveSnap);ttLiveSnap=null;}
+}
+function ttCopyRender(){var b=document.getElementById('tt-copybar');if(b&&document.getElementById('ttadm-wrap')){renderSec('ttadm');}}
+function ttCopyOpen(n){
+  if(n===ttCopyN)return;
+  if(ttEditMode&&!confirm('जतन न केलेले बदल रद्द होतील. पुढे जायचे?'))return;
+  if(!n){ttCopyClose();ttCopyRender();return;}
+  emveShowLoader('प्रत उघडत आहे…');
+  sheetGet(ttTab(n),function(rows){
+    emveHideLoader();
+    if(emveGetFailed[ttTab(n)]||!rows||rows.length<2){toast('ही प्रत server वरून आली नाही. पुन्हा प्रयत्न करा.','err');return;}
+    if(!ttCopyN)ttLiveSnap=ttSnapshot();
+    ttCopyN=n;ttEditMode=false;ttPendingSwap=null;ttParked=[];ttSuggestionHtml='';
+    parseTimetableRows(rows);ttCopyRender();
+  });
+}
+function ttCopyNew(){
+  if(ttEditMode){toast('आधी Save किंवा Cancel करा.','err');return;}
+  var a=ttCopies(),n=Math.max(parseInt(settings.tt_copyseq||'0',10)||0,a.reduce(function(m,x){return Math.max(m,x.n);},0))+1;
+  var from=ttCopyN?ttCopyGet(ttCopyN):null;
+  var name=prompt('नवीन प्रतीचे नाव ('+(from?'"'+from.name+'" वरून':'चालू वेळापत्रकावरून')+' प्रत बनेल):','नवी प्रत '+n);
+  if(name==null)return;name=String(name).trim()||('नवी प्रत '+n);
+  var rows=ttRowsNow();if(rows.length<2){toast('वेळापत्रक रिकामे आहे.','err');return;}
+  emveShowLoader('प्रत बनत आहे…');
+  sheetPost(ttTab(n),rows,function(res){
+    emveHideLoader();
+    if(!res||!res.success){toast('प्रत जतन झाली नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.','err');return;}
+    a=ttCopies();a.push({n:n,name:name,d:ttToday()});settings.tt_copyseq=String(n);ttCopySet(a);
+    if(!ttCopyN)ttLiveSnap=ttSnapshot();
+    ttCopyN=n;ttSuggestionHtml='';ttCopyRender();toast('"'+name+'" तयार झाली ✅');
+  });
+}
+function ttCopyRename(){
+  var c=ttCopyGet(ttCopyN);if(!c)return;
+  var name=prompt('प्रतीचे नवीन नाव:',c.name);if(name==null)return;name=String(name).trim();if(!name)return;
+  var a=ttCopies();a.forEach(function(x){if(x.n===c.n)x.name=name;});ttCopySet(a);ttCopyRender();
+}
+function ttCopyDelete(){
+  var c=ttCopyGet(ttCopyN);if(!c)return;
+  if(!confirm('"'+c.name+'" ही प्रत यादीतून काढायची? चालू वेळापत्रकावर काहीही परिणाम होणार नाही.'))return;
+  var a=ttCopies().filter(function(x){return x.n!==c.n;});ttCopySet(a);ttCopyClose();ttCopyRender();toast('प्रत काढली');
+}
+/* make the open copy the running timetable; the running one is first kept as a copy "पूर्वीचे चालू" */
+function ttCopyGoLive(){
+  var c=ttCopyGet(ttCopyN);if(!c)return;
+  if(ttEditMode){toast('आधी Save किंवा Cancel करा.','err');return;}
+  var rows=ttRowsNow();
+  if(rows.length-1!==405){toast('ही प्रत पूर्ण नाही: '+(rows.length-1)+' / 405 तास. आधी सर्व तास बसवा.','err');return;}
+  if(!confirm('"'+c.name+'" आता चालू वेळापत्रक होईल: सर्व शिक्षक, वर्ग, डॅशबोर्ड व तासिका समायोजन यावर.\n\nआत्ताचे चालू वेळापत्रक "पूर्वीचे चालू '+ttToday()+'" नावाने प्रतींमध्ये जपून ठेवले जाईल, म्हणजे गरज पडल्यास तेही परत लाईव्ह करता येईल.\n\nपुढे जायचे?'))return;
+  emveShowLoader('चालू वेळापत्रक जपून ठेवत आहे…');
+  sheetGet(TT_SHEET,function(old){
+    if(emveGetFailed[TT_SHEET]||!old||old.length<2){emveHideLoader();toast('चालू वेळापत्रक server वरून आले नाही. काहीही बदलले नाही.','err');return;}
+    var a=ttCopies(),n=Math.max(parseInt(settings.tt_copyseq||'0',10)||0,a.reduce(function(m,x){return Math.max(m,x.n);},0))+1;
+    sheetPost(ttTab(n),old,function(r1){
+      if(!r1||!r1.success){emveHideLoader();toast('चालू वेळापत्रक जपता आले नाही. काहीही बदलले नाही.','err');return;}
+      emveShowLoader('प्रत लाईव्ह होत आहे…');
+      postTimetableValidated(rows,function(res){
+        emveHideLoader();
+        a=ttCopies();
+        if(!(res&&res.success)){
+          var b=document.getElementById('tt-conflict-banner');if(b)b.innerHTML='<div class="tt-warn"><strong>⚠ प्रत लाईव्ह झाली नाही. चालू वेळापत्रक जसेच्या तसे आहे.</strong><br>'+ttEsc((res&&res.message)||'')+(res&&res.errors?'<div style="margin-top:8px;">'+res.errors.slice(0,12).map(function(e){return '• '+ttEsc(e);}).join('<br>')+'</div>':'')+'</div>';
+          return;
+        }
+        a.forEach(function(x){x.live=x.n===c.n?ttToday():'';});
+        a.push({n:n,name:'पूर्वीचे चालू',d:ttToday()});settings.tt_copyseq=String(n);ttCopySet(a);
+        ttCopyN=0;ttLiveSnap=null;ttParked=[];
+        sheetGet(TT_SHEET,function(live){parseTimetableRows(live);ttSuggestionHtml='<div class="tt-ok"><strong>✓ "'+ttEsc(c.name)+'" आता चालू वेळापत्रक आहे.</strong></div>';ttCopyRender();toast('नवीन वेळापत्रक लाईव्ह झाले ✅');});
+      },TT_SHEET);
+    });
+  });
 }
 
 /* ---------- Rule/availability UI ---------- */
