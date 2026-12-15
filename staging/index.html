@@ -1368,12 +1368,15 @@ EXAM_STRUCT.high10soc=EXAM_STRUCT.high.map(function(e){var l=/l$/.test(e.key);re
 function emveIs10Soc(clsId,subj){return (clsId==='10'||clsId==='9')&&(subj==='History'||subj==='Geography');}
 /* 9 वी, 10 वी गणित भाग 1/2 व विज्ञान भाग 1/2: प्रत्येक सत्रात लेखी 40 + तोंडी 10 = 50; निकालात दोन्ही भागांची बेरीज 100 */
 EXAM_STRUCT.high9ms=EXAM_STRUCT.high.map(function(e){return{key:e.key,label:e.label,max:/l$/.test(e.key)?40:10,group:e.group};});
+/* 9-10: गणित भाग 1/2 = लेखी 40 + स्वाध्याय 10; विज्ञान भाग 1/2 = लेखी 40 + प्रात्यक्षिक 10 */
+EXAM_STRUCT.high9m=EXAM_STRUCT.high9ms.map(function(e){return{key:e.key,label:e.label.replace(/\u0924\u094B\u0902\u0921\u0940/,'स्वाध्याय'),max:e.max,group:e.group};});
+EXAM_STRUCT.high9s=EXAM_STRUCT.high9ms.map(function(e){return{key:e.key,label:e.label.replace(/\u0924\u094B\u0902\u0921\u0940/,'प्रात्यक्षिक'),max:e.max,group:e.group};});
 function emveIs9MS(clsId,subj){if((clsId==='9'||clsId==='10')&&/^(Math|Science) [12]$/.test(String(subj||'')))return true;return clsId==='9'&&/^Maths?$/.test(String(subj||''));}
 /* 9 वी आरोग्य व शारीरिक शिक्षण (Sports) व जलसुरक्षा (Jalsu): गुण नाहीत, वर्षातून एक श्रेणी (विषयशिक्षक भरतात) */
 function emveIsGrSubj(c,sb){return (c==='9'||c==='10')&&/^(Sports|Jalsu|Defence|MCC)$/.test(String(sb||''));}
 var EMVE_GR9=['A','B','C','D'];
 EXAM_STRUCT.grade=[{key:'gr',label:'वार्षिक श्रेणी',max:0,group:'वार्षिक',grade:true}];
-function getExams(clsId,subj){if(emveIsGrSubj(clsId,subj))return EXAM_STRUCT.grade;if(emveIs10Soc(clsId,subj))return EXAM_STRUCT.high10soc;if(emveIs9MS(clsId,subj))return EXAM_STRUCT.high9ms;if(clsId==='10'||(clsId==='9'&&(emveIsLang(subj)||subj==='गणित'||subj===EMVE_SCI||subj===EMVE_SOC)))return EXAM_STRUCT.high10;return EXAM_STRUCT[getCtype(clsId)]||EXAM_STRUCT.mid;}
+function getExams(clsId,subj){if(emveIsGrSubj(clsId,subj))return EXAM_STRUCT.grade;if(emveIs10Soc(clsId,subj))return EXAM_STRUCT.high10soc;if(emveIs9MS(clsId,subj))return /^Science/.test(String(subj))?EXAM_STRUCT.high9s:EXAM_STRUCT.high9m;if(clsId==='10'||(clsId==='9'&&(emveIsLang(subj)||subj==='गणित'||subj===EMVE_SCI||subj===EMVE_SOC)))return EXAM_STRUCT.high10;return EXAM_STRUCT[getCtype(clsId)]||EXAM_STRUCT.mid;}
 function getStds(clsId){return students.filter(function(s){return s.cls===clsId&&s.status!=='removed';}).sort(function(a,b){return parseInt(a.roll||0)-parseInt(b.roll||0);});}
 function getMk(sId,cls,subj,exam){var k=cls+'|'+subj+'|'+exam;var d=marksData[k];if(!d)return'';var e=d.find(function(x){return x.sId===sId;});return e?e.m:'';}
 function setMk(sId,cls,subj,exam,val){var k=cls+'|'+subj+'|'+exam;if(!marksData[k])marksData[k]=[];var idx=-1;for(var i=0;i<marksData[k].length;i++){if(marksData[k][i].sId===sId){idx=i;break;}}if(idx>=0)marksData[k][idx].m=val;else marksData[k].push({sId:sId,m:val});}
@@ -4027,29 +4030,35 @@ function emveMkDone(sId,cls,subj){
 function updateRowTotal(sId,cls,subj){var t=emveMkDone(sId,cls,subj);var totEl=document.getElementById('tot-'+sId);var grdEl=document.getElementById('grd-'+sId);if(totEl)totEl.textContent=t.total;if(grdEl){grdEl.textContent=t.gr;grdEl.className='bdg '+gradeColor(t.gr);}}
 function saveAllMk(cls,subj,auto){if(settings.marksLocked && curRole==='shik'){ if(!auto)toast('गुण नोंदणी बंद आहे!','err'); return; }var stds2=getStds(cls);var exams=getExams(cls,subj);var count=0;stds2.forEach(function(s){exams.forEach(function(e){var inp=document.querySelector('[data-sid="'+s.id+'"][data-exam="'+e.key+'"][data-cls="'+cls+'"]');if(inp){setMk(s.id,cls,subj,e.key,inp.value);if(inp.value!=='')count++;}});});if(!auto)toast('\u0917\u0941\u0923 \u0938\u0947\u0935\u094D\u0939! ('+count+') &#x2705;');syncMks(cls,subj,auto);}
 
-/* 9-10 गणित / विज्ञान: marks are entered as भाग 1 and भाग 2; the term mark list prints one subject:
-   लेखी = भाग 1 + भाग 2, तोंडी = भाग 1 + भाग 2 (one column), then total and grade */
+/* 9-10 गणित / विज्ञान / सामाजिक शास्त्रे: marks are entered by part; the term list prints one subject:
+   भाग 1 लेखी 40 + भाग 2 लेखी 40 + स्वाध्याय (विज्ञान: प्रात्यक्षिक) 20 (both parts' 10 added) = 100 */
+var EMVE_COMB={Math:{nm:'गणित',p:['Math 1','Math 2'],h:['गणित भाग 1','गणित भाग 2'],t:'स्वाध्याय'},
+  Science:{nm:'विज्ञान',p:['Science 1','Science 2'],h:['विज्ञान भाग 1','विज्ञान भाग 2'],t:'प्रात्यक्षिक'},
+  Soc:{nm:'सामाजिक शास्त्रे',p:['History','Geography'],h:['इतिहास','भूगोल'],t:'स्वाध्याय'}};
+function emveMkCombBase(subj){var m=/^(Math|Science) [12]$/.exec(subj);if(m)return m[1];return /^(History|Geography)$/.test(subj)?'Soc':'';}
 function emveMkCombBtns(cls,subj,wrap){
-  var m=/^(Math|Science) [12]$/.exec(subj);if(!m||(cls!=='9'&&cls!=='10'))return;
-  var nm=m[1]==='Math'?'गणित':'विज्ञान',d=document.createElement('div');
+  var b=emveMkCombBase(subj);if(!b||(cls!=='9'&&cls!=='10'))return;
+  var nm=EMVE_COMB[b].nm,d=document.createElement('div');
   d.className='no-print';d.style.cssText='margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;';
-  d.innerHTML=['1','2'].map(function(t){return '<button class="btn bo" data-action="mkcomb" data-cls="'+cls+'" data-base="'+m[1]+'" data-term="'+t+'">🖨️ '+nm+' एकत्र यादी — '+(t==='1'?'प्रथम':'द्वितीय')+' सत्र</button>';}).join('');
+  d.innerHTML=['1','2'].map(function(t){return '<button class="btn bo" data-action="mkcomb" data-cls="'+cls+'" data-base="'+b+'" data-term="'+t+'">🖨️ '+nm+' एकत्र यादी — '+(t==='1'?'प्रथम':'द्वितीय')+' सत्र</button>';}).join('');
   wrap.appendChild(d);
 }
 function emveMkComb(cls,base,term){
-  var parts=[base+' 1',base+' 2'],nm=base==='Math'?'गणित':'विज्ञान',lk='s'+term+'l',tk='s'+term+'t';
+  var C=EMVE_COMB[base];if(!C)return;
+  var parts=C.p,lk='s'+term+'l',tk='s'+term+'t';
   emveWithWorkload(function(){emveLoadMarks(cls,parts,function(){
-    var lm=0,tm=0;getExams(cls,parts[0]).forEach(function(e){if(e.key===lk)lm=e.max;if(e.key===tk)tm=e.max;});lm*=2;tm*=2;
+    var lm=0,tm=0;getExams(cls,parts[0]).forEach(function(e){if(e.key===lk)lm=e.max;if(e.key===tk)tm=e.max;});tm*=2;
+    function v(id,p,k){var x=emveGetMkRaw(id,cls,p,k);return x===''?'':parseFloat(x)||0;}
     var rows=getStds(cls).map(function(s){
-      var L=parts.map(function(p){return getMk(s.id,cls,p,lk);}),T=parts.map(function(p){return getMk(s.id,cls,p,tk);});
-      function sum(a){return a[0]!==''&&a[1]!==''?Math.round(((parseFloat(a[0])||0)+(parseFloat(a[1])||0))*10)/10:'';}
-      var l=sum(L),t=sum(T),tot=l!==''&&t!==''?Math.round((l+t)*10)/10:'';
-      return '<tr><td>'+s.roll+'</td><td style="text-align:left;">'+emveEsc(s.name)+'</td><td>'+l+'</td><td>'+t+'</td><td><b>'+tot+'</b></td><td>'+(tot!==''?grade910(Math.round(tot/(lm+tm)*100)):'')+'</td></tr>';
+      var l1=v(s.id,parts[0],lk),l2=v(s.id,parts[1],lk),t1=v(s.id,parts[0],tk),t2=v(s.id,parts[1],tk);
+      var t=t1!==''&&t2!==''?Math.round((t1+t2)*10)/10:'';
+      var tot=l1!==''&&l2!==''&&t!==''?Math.round((l1+l2+t)*10)/10:'';
+      return '<tr><td>'+s.roll+'</td><td style="text-align:left;">'+emveEsc(s.name)+'</td><td>'+l1+'</td><td>'+l2+'</td><td>'+t+'</td><td><b>'+tot+'</b></td><td>'+(tot!==''?grade910(Math.round(tot/(lm*2+tm)*100)):'')+'</td></tr>';
     }).join('');
     var tcs=[];parts.forEach(function(p){emveMkTc(cls,p,'').split(', ').forEach(function(x){if(x&&tcs.indexOf(x)<0)tcs.push(x);});});
-    var html='<table class="mkt" style="width:100%;text-align:center;"><thead><tr><th>ह.क्र.</th><th style="text-align:left;">नाव</th><th>लेखी<br>(भाग 1 + भाग 2)<br>/'+lm+'</th><th>तोंडी<br>/'+tm+'</th><th>एकूण<br>/'+(lm+tm)+'</th><th>श्रेणी</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    var html='<table class="mkt" style="width:100%;text-align:center;"><thead><tr><th>ह.क्र.</th><th style="text-align:left;">नाव</th><th>'+C.h[0]+'<br>लेखी /'+lm+'</th><th>'+C.h[1]+'<br>लेखी /'+lm+'</th><th>'+C.t+'<br>/'+tm+'</th><th>एकूण<br>/'+(lm*2+tm)+'</th><th>श्रेणी</th></tr></thead><tbody>'+rows+'</tbody></table>';
     var dn=new Date();
-    emvePrint(html,{title:'गुण यादी — '+nm,sub:'इयत्ता: '+getCls(cls).label+'  |  सत्र: '+(term==='2'?'द्वितीय सत्र':'प्रथम सत्र')+'  |  विषय: '+nm+'  |  शिक्षक: '+tcs.join(', ')+'  |  दिनांक: '+('0'+dn.getDate()).slice(-2)+'-'+('0'+(dn.getMonth()+1)).slice(-2)+'-'+dn.getFullYear(),sign:['विषय शिक्षक','मुख्याध्यापक']});
+    emvePrint(html,{title:'गुण यादी — '+C.nm,sub:'इयत्ता: '+getCls(cls).label+'  |  सत्र: '+(term==='2'?'द्वितीय सत्र':'प्रथम सत्र')+'  |  विषय: '+C.nm+'  |  शिक्षक: '+tcs.join(', ')+'  |  दिनांक: '+('0'+dn.getDate()).slice(-2)+'-'+('0'+(dn.getMonth()+1)).slice(-2)+'-'+dn.getFullYear(),sign:['विषय शिक्षक','मुख्याध्यापक']});
   });});
 }
 function calc5TotRow(sId,cls,subj,term){
@@ -5134,7 +5143,7 @@ function renderNikal(cls,term){term=term||'1';
   var termLabel=term==='1'?'प्रथम सत्र':'द्वितीय सत्र';
   var col1=isHigh?'लेखी':'FA';var col2=isHigh?'तोंडी':'SA';
   var thSubjs=subjs.map(function(s){return '<th colspan="4" style="text-align:center;background:var(--d);color:#fff;font-size:.7rem;white-space:nowrap;padding:8px 6px;">'+s+'</th>';}).join('');
-  var thCols=subjs.map(function(sb){var c1=col1,c2=col2;if((cls==='10'||cls==='9')&&sb===EMVE_SOC){c1='इतिहास';c2='भूगोल';}return '<th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">'+c1+'</th><th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">'+c2+'</th><th style="text-align:center;font-size:.65rem;background:#FFFDE7;padding:6px 4px;">\u090F\u0915\u0942\u0923</th><th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">\u0936\u094D\u0930\u0947\u0923\u0940</th>';}).join('');
+  var thCols=subjs.map(function(sb){var c1=col1,c2=col2;if((cls==='10'||cls==='9')&&sb===EMVE_SOC){c1='इतिहास';c2='भूगोल';}else if(isHigh&&sb==='गणित')c2='स्वाध्याय';else if(isHigh&&sb===EMVE_SCI)c2='प्रात्यक्षिक';return '<th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">'+c1+'</th><th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">'+c2+'</th><th style="text-align:center;font-size:.65rem;background:#FFFDE7;padding:6px 4px;">\u090F\u0915\u0942\u0923</th><th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">\u0936\u094D\u0930\u0947\u0923\u0940</th>';}).join('');
   var rows=stdData.map(function(d){
     var cells=d.results.map(function(r){
       var gr=r.has?(isHigh?grade910(r.pct):grade58(r.pct)):'';
