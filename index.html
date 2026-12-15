@@ -877,6 +877,7 @@ table.pc2-tbl{width:100%!important;max-width:100%!important;margin:0;border-coll
 .tab .ei{width:1.2em;height:1.2em;}
 
 /* ---- CLEAN PRINT (one system for every print in the app) ---- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #emve-print-root{display:none;}
 #emve-print-root.ep-measure{display:block;position:absolute;left:-99999px;top:0;visibility:hidden;}
 #emve-print-root{font-family:'Noto Sans Devanagari','Mukta',Arial,sans-serif;color:#000;background:#fff;}
@@ -933,6 +934,8 @@ table.pc2-tbl{width:100%!important;max-width:100%!important;margin:0;border-coll
 #emve-print-root.ep-capture .ep-sp{height:0;}
 #emve-print-root.ep-capture *{letter-spacing:0!important;font-variant-ligatures:normal!important;}
 #emve-print-root.ep-capture tr{background:transparent!important;}
+#emve-print-root.ep-capture .ep-body table:not(.ep-plain){border-collapse:separate!important;border-spacing:0!important;border-top:1px solid #333!important;border-left:1px solid #333!important;}
+#emve-print-root.ep-capture .ep-body table:not(.ep-plain) th,#emve-print-root.ep-capture .ep-body table:not(.ep-plain) td{border:0!important;border-right:1px solid #333!important;border-bottom:1px solid #333!important;}
 #emve-print-root.ep-capture th.ep-up{border-bottom-color:#fff!important;vertical-align:bottom!important;}
 #emve-print-root.ep-capture th.ep-low{border-top-color:#fff!important;}
 #emve-print-root.ep-port{width:190mm;}
@@ -1350,7 +1353,11 @@ function emveIs10Soc(clsId,subj){return (clsId==='10'||clsId==='9')&&(subj==='Hi
 /* 9 वी, 10 वी गणित भाग 1/2 व विज्ञान भाग 1/2: प्रत्येक सत्रात लेखी 40 + तोंडी 10 = 50; निकालात दोन्ही भागांची बेरीज 100 */
 EXAM_STRUCT.high9ms=EXAM_STRUCT.high.map(function(e){return{key:e.key,label:e.label,max:/l$/.test(e.key)?40:10,group:e.group};});
 function emveIs9MS(clsId,subj){if((clsId==='9'||clsId==='10')&&/^(Math|Science) [12]$/.test(String(subj||'')))return true;return clsId==='9'&&/^Maths?$/.test(String(subj||''));}
-function getExams(clsId,subj){if(emveIs10Soc(clsId,subj))return EXAM_STRUCT.high10soc;if(emveIs9MS(clsId,subj))return EXAM_STRUCT.high9ms;if(clsId==='10'||(clsId==='9'&&(emveIsLang(subj)||subj==='गणित'||subj===EMVE_SCI||subj===EMVE_SOC)))return EXAM_STRUCT.high10;return EXAM_STRUCT[getCtype(clsId)]||EXAM_STRUCT.mid;}
+/* 9 वी आरोग्य व शारीरिक शिक्षण (Sports) व जलसुरक्षा (Jalsu): गुण नाहीत, वर्षातून एक श्रेणी (विषयशिक्षक भरतात) */
+function emveIsGrSubj(c,sb){return c==='9'&&(sb==='Sports'||sb==='Jalsu');}
+var EMVE_GR9=['A','B','C','D'];
+EXAM_STRUCT.grade=[{key:'gr',label:'वार्षिक श्रेणी',max:0,group:'वार्षिक',grade:true}];
+function getExams(clsId,subj){if(emveIsGrSubj(clsId,subj))return EXAM_STRUCT.grade;if(emveIs10Soc(clsId,subj))return EXAM_STRUCT.high10soc;if(emveIs9MS(clsId,subj))return EXAM_STRUCT.high9ms;if(clsId==='10'||(clsId==='9'&&(emveIsLang(subj)||subj==='गणित'||subj===EMVE_SCI||subj===EMVE_SOC)))return EXAM_STRUCT.high10;return EXAM_STRUCT[getCtype(clsId)]||EXAM_STRUCT.mid;}
 function getStds(clsId){return students.filter(function(s){return s.cls===clsId&&s.status!=='removed';}).sort(function(a,b){return parseInt(a.roll||0)-parseInt(b.roll||0);});}
 function getMk(sId,cls,subj,exam){var k=cls+'|'+subj+'|'+exam;var d=marksData[k];if(!d)return'';var e=d.find(function(x){return x.sId===sId;});return e?e.m:'';}
 function setMk(sId,cls,subj,exam,val){var k=cls+'|'+subj+'|'+exam;if(!marksData[k])marksData[k]=[];var idx=-1;for(var i=0;i<marksData[k].length;i++){if(marksData[k][i].sId===sId){idx=i;break;}}if(idx>=0)marksData[k][idx].m=val;else marksData[k].push({sId:sId,m:val});}
@@ -3721,6 +3728,7 @@ function loadMkTable(){
   var stds2=getStds(cls);
   if(!stds2.length){wrap.innerHTML='<div class="alert aw"><div>&#x1F50D;</div><div>विद्यार्थी नाहीत</div></div>';return;}
   var exams=getExams(cls,subj);
+  if(exams[0]&&exams[0].grade){emveMkGrade(cls,subj,stds2,wrap,clsLabel,tcName);return;}
   var groups={};var groupKeys=[];
   exams.forEach(function(e){if(groupKeys.indexOf(e.group)<0)groupKeys.push(e.group);groups[e.group]=(groups[e.group]||[]).concat([e]);});
   var thGroup=groupKeys.map(function(g){return '<th colspan="'+groups[g].length+'" style="text-align:center;background:var(--d);color:white;padding:12px;">'+g+'</th>';}).join('');
@@ -3755,6 +3763,7 @@ var EMVE_SUBJ_MR={'Marathi':'मराठी','Hindi':'हिंदी','English
   'Art':'कला','Arts':'कला','Karya':'कार्यानुभव','Sports':'शारीरिक शिक्षण'};
 /* 5 वी: वेळापत्रकातील परिसर अभ्यास भाग 1 + भाग 2 = निकालात एकच विषय 'Parisar' (दोन्ही शिक्षक भरू शकतात) */
 EMVE_CAT['Parisar']='परिसर अभ्यास';EMVE_CAT['Samaj']=EMVE_SOC;EMVE_SUBJ_MR['Samaj']='सामाजिक शास्त्रे';EMVE_CAT['Math 1']=EMVE_CAT['Math 2']='गणित';EMVE_SUBJ_MR['Math 1']='गणित भाग 1';EMVE_SUBJ_MR['Math 2']='गणित भाग 2';EMVE_SUBJ_MR['Parisar']='परिसर अभ्यास';
+EMVE_SUBJ_MR['Jalsu']='जलसुरक्षा';
 var emveWorkload=null;
 function emveParseWorkload(rows){
   emveWorkload=[];
@@ -3774,7 +3783,7 @@ function emveMk8Skip(cls,sb){return cls==='8'&&(sb==='History'||sb==='Geography'
 function emveClassSubjects(cls,teacher,all){
   var out=[];
   (emveWorkload||[]).forEach(function(w){
-    if(w.cls!==cls||!EMVE_CAT[w.subject])return;
+    if(w.cls!==cls||!(EMVE_CAT[w.subject]||emveIsGrSubj(w.cls,w.subject)))return;
     if(!all&&emveMk8Skip(w.cls,w.subject))return;
     if(teacher&&!emveSameName(w.teacher,teacher))return;
     if(out.indexOf(w.subject)<0)out.push(w.subject);
@@ -3782,12 +3791,12 @@ function emveClassSubjects(cls,teacher,all){
   return out;
 }
 function emveTeacherClasses(teacher){
-  var out=[];(emveWorkload||[]).forEach(function(w){if(EMVE_CAT[w.subject]&&emveSameName(w.teacher,teacher)&&out.indexOf(w.cls)<0)out.push(w.cls);});
+  var out=[];(emveWorkload||[]).forEach(function(w){if((EMVE_CAT[w.subject]||emveIsGrSubj(w.cls,w.subject))&&emveSameName(w.teacher,teacher)&&out.indexOf(w.cls)<0)out.push(w.cls);});
   return out;
 }
 function emveParts(cls,cat){return emveClassSubjects(cls).filter(function(sb){return EMVE_CAT[sb]===cat;});}
 function emveSubjLabel(cls,sb){
-  if(!EMVE_CAT[sb])return sb;
+  if(!EMVE_CAT[sb])return EMVE_SUBJ_MR[sb]||sb;
   var mr=EMVE_SUBJ_MR[sb]||sb;
   if(EMVE_CAT[sb]===EMVE_SCI&&/^Science/.test(sb)&&emveParts(cls,EMVE_SCI).length<2)return 'विज्ञान';
   return mr;
@@ -3893,6 +3902,15 @@ function calc5TotRow(sId,cls,subj,term){
   var hasData=hasFa||hasSa;
   var total=hasData?Math.round((fa+sa)*10)/10:'';
   return{fa:hasFa?Math.round(fa*10)/10:'',sa:hasSa?Math.round(sa*10)/10:'',total:total,pct100:hasData?Math.round(fa+sa):0,hasData:hasData};
+}
+function emveMkGrade(cls,subj,stds,wrap,clsLabel,tcName){
+  var rows=stds.map(function(s){var v=getMk(s.id,cls,subj,'gr');
+    return '<tr><td><strong>'+s.roll+'</strong></td><td><strong>'+emveEsc(s.name)+'</strong></td><td><select class="mi" style="min-width:90px;" data-action="setmk" data-sid="'+s.id+'" data-cls="'+cls+'" data-subj="'+subj+'" data-exam="gr" data-max="0"><option value="">—</option>'+
+      EMVE_GR9.concat(v&&EMVE_GR9.indexOf(v)<0?[v]:[]).map(function(g){return '<option value="'+g+'"'+(g===v?' selected':'')+'>'+g+'</option>';}).join('')+'</select></td></tr>';}).join('');
+  wrap.innerHTML='<div class="alert ai" style="margin-bottom:10px;"><div>&#x2139;&#xFE0F;</div><div>'+emveSubjLabel(cls,subj)+': गुण नाहीत. प्रत्येक विद्यार्थ्याची <b>वर्षाची एक श्रेणी</b> निवडा. ही श्रेणी वार्षिक निकाल कार्डावर छापली जाईल.</div></div>'+
+    '<div class="print-header" style="text-align:center;margin-bottom:10px;"><strong>एकनाथ माध्यमिक विद्यालय, एरंडगाव</strong><br><span>इयत्ता: '+clsLabel+' | विषय: '+emveSubjLabel(cls,subj)+' (वार्षिक श्रेणी) | शिक्षक: '+emveEsc(emveFullName(tcName))+'</span></div>'+
+    '<div class="tw mkw"><table class="mkt"><thead><tr><th>ह.क्र.</th><th>नाव</th><th style="text-align:center;">वार्षिक श्रेणी</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<div style="margin-top:20px;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="saveallmk" data-cls="'+cls+'" data-subj="'+subj+'">&#x1F4BE; सर्व सेव्ह करा</button></div>';
 }
 function loadMkTable5(cls,subj,term){
   var pfx='t'+term+'_';
@@ -4513,7 +4531,7 @@ function loadStdsForCard(){var cls=(document.getElementById('pc-cls')||{}).value
 var emveFcSkip={};
 function emvePcView(){var v='fold';try{v=localStorage.getItem('emvePcView')||'fold';}catch(e){}return v;}
 function emvePcSwitch(cls){
-  if(getCtype(cls)==='high')return '';
+  if(getCtype(cls)==='high'&&cls!=='9')return '';
   var v=emvePcView();if(v!=='a4'&&(v!=='y9'||cls!=='9'))v='fold';
   var b=function(k,l){return '<button type="button" class="'+(v===k?'on':'')+'" data-action="pcview" data-v="'+k+'">'+l+'</button>';};
   return '<div class="fc-sw no-print">'+b('fold','घडीचे कार्ड (शाळेचे)')+(cls==='9'?b('y9','आडवे निकाल कार्ड'):'')+b('a4','A4 कार्ड (print)')+'</div>';
@@ -4801,14 +4819,14 @@ function genCard(){
   if(!emveMarksReady(cls)){wrap.innerHTML='<div style="padding:30px;text-align:center;color:var(--mt);font-weight:700;">⏳ गुण आणत आहे…</div>';emveEnsureClassMarks(cls,function(){emveMarksReadyCls[cls]=1;genCard();});return;}
   if(!emveWDLoaded||!emveAttLoaded[cls]){wrap.innerHTML='<div style="padding:30px;text-align:center;color:var(--mt);font-weight:700;">⏳ हजेरी आणत आहे…</div>';emveAttEnsure(cls,function(ok){if(!ok){emveWDLoaded=true;emveAttLoaded[cls]=1;toast('हजेरी आणता आली नाही; प्रगतिपत्रकावर ती रिकामी दिसेल.','err');}genCard();});return;}
   var pv=emvePcView();
-  if(getCtype(cls)!=='high'&&pv!=='a4'){
+  if((getCtype(cls)!=='high'&&pv!=='a4')||(cls==='9'&&pv==='fold')){
     var nk=cls+'|'+EMVE_CT;
     if(!emveNotesLoaded[nk]&&!emveFcSkip[nk]){wrap.innerHTML='<div style="padding:30px;text-align:center;color:var(--mt);font-weight:700;">⏳ नोंदी आणत आहे…</div>';emveLoadNotes(cls,[EMVE_CT],function(){if(!emveNotesLoaded[nk])emveFcSkip[nk]=1;genCard();});return;}
     wrap.innerHTML=emvePcSwitch(cls)+(emveAnn58(cls)||cls==='9'?emveRsBox(cls):'')+emveFoldCard(cls,s)+
       '<div class="no-print" style="margin-top:16px;text-align:center;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="fcprint">🖨️ घडीचे कार्ड प्रिंट / PDF</button> <button class="btn bs" style="font-size:1rem;padding:12px 24px;" data-action="fcprint" data-press="1">🏭 प्रेससाठी PDF (उच्च गुणवत्ता)</button>'+
       '<div class="fc-note">A4 कागद, आडवा (landscape), दोन्ही बाजूंनी (double-sided, flip on short edge). पान 1 = बाहेरील बाजू, पान 2 = आतील बाजू. मधोमध घडी घातल्यावर A5 आकाराचे कार्ड.<br>प्रेससाठी PDF: सुमारे 400 DPI, अक्षरे धारदार; फाइल मोठी (काही MB). प्रेसला हीच फाइल द्या.</div></div>';return;
   }
-  if(false&&cls==='9'&&pv==='y9'){ /* 9 वी निकाल कार्ड: अजून फक्त टेस्टिंगमध्ये */
+  if(cls==='9'&&pv==='y9'){
     wrap.innerHTML=emvePcSwitch(cls)+emveRsBox(cls)+emveCard9(cls,s)+
       '<div class="no-print" style="margin-top:16px;text-align:center;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="fcprint">🖨️ निकाल कार्ड प्रिंट / PDF</button> <button class="btn bs" style="font-size:1rem;padding:12px 24px;" data-action="fcprint" data-press="1">🏭 प्रेससाठी PDF (उच्च गुणवत्ता)</button>'+
       '<div class="fc-note">A5 आकार, आडवा (landscape), दोन्ही बाजूंनी (flip on short edge). पान 1 = निकाल, पान 2 = पालकांसाठी सूचना व पत्ता.</div></div>';return;
@@ -6001,7 +6019,7 @@ function syncAll(){
 
 function syncMks(cls,subj,auto){
   syncStatus('ing');
-  var exams=getExams(cls);
+  var exams=emveIsGrSubj(cls,subj)?getExams(cls,subj):getExams(cls);
   var rows=[['sId','cls','subj'].concat(exams.map(function(e){return e.key;})).concat(['ह.क्र.','नाव'])];
   getStds(cls).forEach(function(s){
     var row=[s.id,cls,subj];
@@ -6628,7 +6646,7 @@ function emveIsIOS(){var u=navigator.userAgent||'';return /iPhone|iPad|iPod/.tes
 /* app opened from the home-screen icon (any phone): browser printing is unreliable there */
 function emveIsInstalled(){try{return emveIsIOSApp()||window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches;}catch(e){return emveIsIOSApp();}}
 function emveDoPrint(orient,fname){
-  if(emveIsInstalled()){emvePdf(orient,fname);return;}
+  if(emveIsInstalled()||emveIsIOS()){emvePdf(orient,fname);return;}
   var opened=false,mark=function(){opened=true;};
   window.addEventListener('beforeprint',mark);
   var t0=Date.now();
@@ -6674,8 +6692,12 @@ function emvePdf(orient,fname){
     var w=Math.max(root.scrollWidth,body.scrollWidth);
     if(w>root.offsetWidth+1)root.style.width=w+'px';
     w=root.offsetWidth;
-    var done=function(){root.classList.remove('ep-capture');root.style.width='';body.style.zoom=z;emveHideLoader();window.scrollTo(0,sy);};
+    var done=function(){var sn=body.querySelectorAll('table,tr');for(var q=0;q<sn.length;q++){sn[q].style.height='';sn[q].style.marginTop='';}root.classList.remove('ep-capture');root.style.width='';body.style.zoom=z;emveHideLoader();window.scrollTo(0,sy);};
     emveSplitRowspan(root);
+    /* whole-pixel rows so every table line prints equally thick */
+    var snap=body.querySelectorAll('table:not(.ep-plain)');
+    for(var q=0;q<snap.length;q++){var tq=snap[q],rq=root.getBoundingClientRect(),fr=(tq.getBoundingClientRect().top-rq.top)%1;if(fr>0.001)tq.style.marginTop=(parseFloat(getComputedStyle(tq).marginTop)||0)+(1-fr)+'px';
+      var tr=tq.querySelectorAll('tr');for(var u=0;u<tr.length;u++)tr[u].style.height=Math.round(tr[u].getBoundingClientRect().height)+'px';}
     var r0=root.getBoundingClientRect(),H=Math.ceil(root.scrollHeight);
     var top=function(el){return el.getBoundingClientRect().top-r0.top;};
     var bot=function(el){return el.getBoundingClientRect().bottom-r0.top;};
@@ -6689,7 +6711,7 @@ function emvePdf(orient,fname){
     var f=Math.min(CW/w,1/PX);           /* mm per css px */
     if(root.getAttribute('data-one')==='1'&&H*f>CH)f=CH/H;
     var pageH=CH/f;
-    var sc=Math.min(2,Math.sqrt(12e6/Math.max(1,w*H)));
+    var sc=Math.min(2,Math.sqrt(12e6/Math.max(1,w*H)));if(w*H*9<=12e6)sc=3;else if(sc>=2)sc=2;
     window.html2canvas(root,{scale:sc,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:w+40,width:w,height:H}).then(function(cv){
       try{
         var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:orient});
@@ -6714,7 +6736,7 @@ function emvePdf(orient,fname){
         }
         var blob=pdf.output('blob');
         done();
-        if(emveIsIOSApp())emvePdfReady(blob,fname);
+        if(emveIsIOS())emvePdfReady(blob,fname);
         else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname+'.pdf';document.body.appendChild(a);a.click();setTimeout(function(){a.parentNode.removeChild(a);},1000);toast(emveIsInstalled()?'PDF download झाली ✅ वरच्या notification मधून उघडून print करा.':'PDF download झाली ✅');}
       }catch(e){done();fail();}
     },function(){done();fail();});
