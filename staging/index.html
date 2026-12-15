@@ -7582,6 +7582,7 @@ var ttAutoRun=false;
 function ttSmallDev(){return (window.innerWidth||1000)<700;}
 /* ---- GENERATOR part 1: build a fresh draft from Workload (screen only, nothing saved) ---- */
 function ttGenDraft(){
+  if(!ttCopyN){toast('चालू वेळापत्रक थेट बदलता येत नाही. आधी ➕ नवी प्रत बनवा किंवा प्रत उघडा.','err');return;}
   if(curRole!=='super'&&curRole!=='mukh'){toast('हा बदल फक्त प्रशासन करू शकते.','err');return;}
   if(!confirm('Workload वरून संपूर्ण नवीन वेळापत्रक (ड्राफ्ट) बनवायचे? Locked तास जागेवर राहतील. हे फक्त स्क्रीनवर; Save दाबल्याशिवाय server वर काहीही जाणार नाही. Cancel/Undo ने जुने परत.'))return;
   ttLoadWorkload(function(){
@@ -7704,6 +7705,7 @@ function ttGenBuild(){
   return {placed:placed,unplaced:unplaced};
 }
 function ttAutoImprove(auto,prefix){
+  if(!ttCopyN){toast('चालू वेळापत्रक थेट बदलता येत नाही. आधी ➕ नवी प्रत बनवा किंवा प्रत उघडा.','err');return;}
   if(ttAutoRun)return;
   if(curRole!=='super'&&curRole!=='mukh'){toast('हा बदल फक्त प्रशासन करू शकते.','err');return;}
   if(!auto&&!confirm('संपूर्ण वेळापत्रक आपोआप सुधारायचे? बदल फक्त स्क्रीनवर होतील; Save तुम्ही दाबल्याशिवाय server वर जाणार नाहीत. Undo ने परत आणता येईल.'))return;
@@ -7901,6 +7903,7 @@ function ttRuleCheck(){
 var ttFixBase=0;
 function ttFixFind(i){var it=ttRuleItems[i];if(!it)return;var r=ttFixOptions(it);ttFixCache=r.opts;ttFixBase=r.base;ttFixFor=i;ttSuggestionHtml=ttRuleCheck();renderTTAdm();}
 function ttFixApply(j){
+  if(!ttCopyN){toast('चालू वेळापत्रक थेट बदलता येत नाही. आधी ➕ नवी प्रत बनवा किंवा प्रत उघडा.','err');return;}
   var o=ttFixCache[j];if(!o)return;
   if(!ttEditMode){ttParked=[];ttEditMode=true;ttPreEditState=ttSnapshot();ttStartHistory();var ac=document.getElementById('tt-editor-actions');if(ac)ac.style.display='block';}
   var r=o.cyc?ttTryCycle(o.A,o.B,o.C):ttTrySwap(o.A,o.B);
