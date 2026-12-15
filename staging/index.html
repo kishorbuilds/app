@@ -8085,6 +8085,10 @@ function ttRequestGenerate(){
   xhr.send();
 }
 function postTimetableValidated(rows,cb,sh){
+  var tgt=sh||ttTab();
+  /* a copy (TTCOPY_…) is saved with a plain write to its own tab, so it can never land on the running timetable;
+     the full server check runs when a copy is made live (target = TT_SHEET) */
+  if(tgt!==TT_SHEET){sheetPost(tgt,rows,function(res){if(cb)cb(res&&res.success?{success:true}:{success:false,message:(res&&res.message)||'प्रत जतन झाली नाही. इंटरनेट तपासा.'});});return;}
   var xhr=new XMLHttpRequest();
   xhr.open('POST',SURL,true);xhr.setRequestHeader('Content-Type','text/plain');
   xhr.onreadystatechange=function(){if(xhr.readyState!==4)return;var res={success:false};try{res=JSON.parse(xhr.responseText);}catch(e){res={success:false,message:'Server response unreadable.'};}if(cb)cb(res);};
