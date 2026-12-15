@@ -1370,7 +1370,7 @@ function emveIs10Soc(clsId,subj){return (clsId==='10'||clsId==='9')&&(subj==='Hi
 EXAM_STRUCT.high9ms=EXAM_STRUCT.high.map(function(e){return{key:e.key,label:e.label,max:/l$/.test(e.key)?40:10,group:e.group};});
 function emveIs9MS(clsId,subj){if((clsId==='9'||clsId==='10')&&/^(Math|Science) [12]$/.test(String(subj||'')))return true;return clsId==='9'&&/^Maths?$/.test(String(subj||''));}
 /* 9 वी आरोग्य व शारीरिक शिक्षण (Sports) व जलसुरक्षा (Jalsu): गुण नाहीत, वर्षातून एक श्रेणी (विषयशिक्षक भरतात) */
-function emveIsGrSubj(c,sb){return c==='9'&&(sb==='Sports'||sb==='Jalsu');}
+function emveIsGrSubj(c,sb){return (c==='9'||c==='10')&&/^(Sports|Jalsu|Defence|MCC)$/.test(String(sb||''));}
 var EMVE_GR9=['A','B','C','D'];
 EXAM_STRUCT.grade=[{key:'gr',label:'वार्षिक श्रेणी',max:0,group:'वार्षिक',grade:true}];
 function getExams(clsId,subj){if(emveIsGrSubj(clsId,subj))return EXAM_STRUCT.grade;if(emveIs10Soc(clsId,subj))return EXAM_STRUCT.high10soc;if(emveIs9MS(clsId,subj))return EXAM_STRUCT.high9ms;if(clsId==='10'||(clsId==='9'&&(emveIsLang(subj)||subj==='गणित'||subj===EMVE_SCI||subj===EMVE_SOC)))return EXAM_STRUCT.high10;return EXAM_STRUCT[getCtype(clsId)]||EXAM_STRUCT.mid;}
@@ -3855,15 +3855,16 @@ function loadMkTable(){
   var thExams=exams.map(function(e){return '<th data-k="'+e.key+'" style="text-align:center;font-size:.8rem;">'+e.label+'<br><span style="font-weight:600;font-size:.7rem;">/'+e.max+'</span></th>';}).join('');
   var rows=stds2.map(function(s){
     var cells=exams.map(function(e){var v=getMk(s.id,cls,subj,e.key);return '<td><input class="mi" type="number" inputmode="decimal" enterkeyhint="next" min="0" max="'+e.max+'" value="'+v+'" data-action="setmk" data-sid="'+s.id+'" data-cls="'+cls+'" data-subj="'+subj+'" data-exam="'+e.key+'" data-max="'+e.max+'"></td>';}).join('');
-    var t=calcSubjTotal(s.id,cls,subj);var gr=t.total!==''?grade(t.pct,cls):'-';
-    return '<tr><td><strong>'+s.roll+'</strong></td><td><strong>'+s.name+'</strong></td>'+cells+'<td id="tot-'+s.id+'" style="font-weight:900;font-size:1.05rem;color:var(--b);">'+(t.total||'-')+'</td><td><span class="bdg '+gradeColor(gr)+'" id="grd-'+s.id+'">'+gr+'</span></td></tr>';
+    var t=emveMkDone(s.id,cls,subj),gr=t.gr;
+    return '<tr><td><strong>'+s.roll+'</strong></td><td><strong>'+s.name+'</strong></td>'+cells+'<td id="tot-'+s.id+'" style="font-weight:900;font-size:1.05rem;color:var(--b);">'+t.total+'</td><td><span class="bdg '+gradeColor(gr)+'" id="grd-'+s.id+'">'+gr+'</span></td></tr>';
   }).join('');
   wrap.innerHTML='<div class="print-header" style="text-align:center; margin-bottom:10px;">'+
     '<div style="font-size:0.85rem;">समता जोगेश्वरी मंडळाचे</div>'+
     '<strong style="font-size:1.1rem;">एकनाथ माध्यमिक विद्यालय, एरंडगाव</strong><br>'+
-    '<span>इयत्ता: '+clsLabel+' | सत्र: '+termLabel+' | विषय: '+emveSubjLabel(cls,subj)+' | शिक्षक: '+emveEsc(emveFullName(tcName))+'</span>'+
+    '<span>इयत्ता: '+clsLabel+' | सत्र: '+termLabel+' | विषय: '+emveSubjLabel(cls,subj)+' | शिक्षक: '+emveEsc(emveMkTc(cls,subj,tcName))+'</span>'+
     '</div>'+
-    '<div class="tw mkw"><table class="mkt"><thead><tr><th rowspan="2">ह.क्र.</th><th rowspan="2">नाव</th>'+thGroup+'<th rowspan="2">एकूण</th><th rowspan="2">श्रेणी</th></tr><tr>'+thExams+'</tr></thead><tbody>'+rows+'</tbody></table></div><div style="margin-top:20px;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="saveallmk" data-cls="'+cls+'" data-subj="'+subj+'">&#x1F4BE; सर्व सेव्ह करा</button><button class="btn no-print" style="margin-left:10px;" data-action="emve-print" data-target="mk-wrap" data-title="गुण नोंदणी">🖨️ प्रिंट करा</button></div>';
+    '<div class="tw mkw"><table class="mkt"><thead><tr><th rowspan="2">ह.क्र.</th><th rowspan="2">नाव</th>'+thGroup+'<th rowspan="2">एकूण</th><th rowspan="2">श्रेणी</th></tr><tr>'+thExams+'</tr></thead><tbody>'+rows+'</tbody></table></div><div style="margin-top:20px;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="saveallmk" data-cls="'+cls+'" data-subj="'+subj+'">&#x1F4BE; सर्व सेव्ह करा</button><button class="btn no-print" style="margin-left:10px;" data-action="emve-print" data-target="mk-wrap" data-title="गुण नोंदणी" data-sign="t">🖨️ प्रिंट करा</button></div>';
+  emveMkCombBtns(cls,subj,wrap);
   emveMkSticky();
 }
 /* ==========================================================
@@ -3883,7 +3884,7 @@ var EMVE_SUBJ_MR={'Marathi':'मराठी','Hindi':'हिंदी','English
   'Art':'कला','Arts':'कला','Karya':'कार्यानुभव','Sports':'शारीरिक शिक्षण'};
 /* 5 वी: वेळापत्रकातील परिसर अभ्यास भाग 1 + भाग 2 = निकालात एकच विषय 'Parisar' (दोन्ही शिक्षक भरू शकतात) */
 EMVE_CAT['Parisar']='परिसर अभ्यास';EMVE_CAT['Samaj']=EMVE_SOC;EMVE_SUBJ_MR['Samaj']='सामाजिक शास्त्रे';EMVE_CAT['Math 1']=EMVE_CAT['Math 2']='गणित';EMVE_SUBJ_MR['Math 1']='गणित भाग 1';EMVE_SUBJ_MR['Math 2']='गणित भाग 2';EMVE_SUBJ_MR['Parisar']='परिसर अभ्यास';
-EMVE_SUBJ_MR['Jalsu']='जलसुरक्षा';
+EMVE_SUBJ_MR['Jalsu']='जलसुरक्षा';EMVE_SUBJ_MR['Defence']='संरक्षणशास्त्र';EMVE_SUBJ_MR['MCC']='एम.सी.सी.';
 var emveWorkload=null;
 function emveParseWorkload(rows){
   emveWorkload=[];
@@ -3897,6 +3898,8 @@ function emveParseWorkload(rows){
     if(t&&sb&&c)emveWorkload.push({teacher:t,subject:sb,cls:c});
   });
 }
+/* teacher name(s) for a marks list: timetable first, else every teacher of that subject in Workload (8 वी सामाजिक शास्त्रे = इतिहास + भूगोल) */
+function emveMkTc(cls,subj,tc){var n=[];if(tc)n.push(tc);else(emveWorkload||[]).forEach(function(w){if(w.cls===cls&&w.subject===subj&&!n.some(function(x){return emveSameName(x,w.teacher);}))n.push(w.teacher);});return n.map(function(x){return emveFullName(x);}).join(', ');}
 function emveSameName(a,b){return String(a||'').replace(/\s+/g,' ').trim().toLowerCase()===String(b||'').replace(/\s+/g,' ').trim().toLowerCase();}
 /* subjects that get marks in a class (only ones that appear on the progress card); teacher = only own */
 function emveMk8Skip(cls,sb){return cls==='8'&&(sb==='History'||sb==='Geography');}
@@ -4011,9 +4014,44 @@ function emveMkSticky(){
   setTimeout(function(){var y=w.getBoundingClientRect().top+(window.pageYOffset||0)-hh-8;window.scrollTo(0,Math.max(0,y));},50);
 }
 window.addEventListener('resize',function(){var t=document.querySelector('#mk-wrap table.mkt');if(!t)return;var r=t.querySelector('thead tr');if(r)t.style.setProperty('--mkh1',r.offsetHeight+'px');});
-function updateRowTotal(sId,cls,subj){var t=calcSubjTotal(sId,cls,subj);var totEl=document.getElementById('tot-'+sId);var grdEl=document.getElementById('grd-'+sId);if(totEl)totEl.textContent=t.total!==''?t.total:'-';if(grdEl){var gr=t.total!==''?grade(t.pct,cls):'-';grdEl.textContent=gr;grdEl.className='bdg '+gradeColor(gr);}}
+/* 9-10 subject list: a term counts only when all its boxes are filled; a started but unfinished term leaves total and grade blank */
+function emveMkDone(sId,cls,subj){
+  var ex=getExams(cls,subj),tot=0,mx=0,bad=false;
+  ['1','2'].forEach(function(t){var e2=ex.filter(function(e){return e.key.charAt(1)===t;}),n=0;
+    e2.forEach(function(e){if(getMk(sId,cls,subj,e.key)!=='')n++;});
+    if(!n)return;if(n<e2.length){bad=true;return;}
+    e2.forEach(function(e){tot+=parseFloat(getMk(sId,cls,subj,e.key))||0;mx+=e.max;});});
+  if(bad||!mx)return{total:'',gr:''};
+  return{total:Math.round(tot*10)/10,gr:grade910(Math.round(tot/mx*100))};
+}
+function updateRowTotal(sId,cls,subj){var t=emveMkDone(sId,cls,subj);var totEl=document.getElementById('tot-'+sId);var grdEl=document.getElementById('grd-'+sId);if(totEl)totEl.textContent=t.total;if(grdEl){grdEl.textContent=t.gr;grdEl.className='bdg '+gradeColor(t.gr);}}
 function saveAllMk(cls,subj,auto){if(settings.marksLocked && curRole==='shik'){ if(!auto)toast('गुण नोंदणी बंद आहे!','err'); return; }var stds2=getStds(cls);var exams=getExams(cls,subj);var count=0;stds2.forEach(function(s){exams.forEach(function(e){var inp=document.querySelector('[data-sid="'+s.id+'"][data-exam="'+e.key+'"][data-cls="'+cls+'"]');if(inp){setMk(s.id,cls,subj,e.key,inp.value);if(inp.value!=='')count++;}});});if(!auto)toast('\u0917\u0941\u0923 \u0938\u0947\u0935\u094D\u0939! ('+count+') &#x2705;');syncMks(cls,subj,auto);}
 
+/* 9-10 गणित / विज्ञान: marks are entered as भाग 1 and भाग 2; the term mark list prints one subject:
+   लेखी = भाग 1 + भाग 2, तोंडी = भाग 1 + भाग 2 (one column), then total and grade */
+function emveMkCombBtns(cls,subj,wrap){
+  var m=/^(Math|Science) [12]$/.exec(subj);if(!m||(cls!=='9'&&cls!=='10'))return;
+  var nm=m[1]==='Math'?'गणित':'विज्ञान',d=document.createElement('div');
+  d.className='no-print';d.style.cssText='margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;';
+  d.innerHTML=['1','2'].map(function(t){return '<button class="btn bo" data-action="mkcomb" data-cls="'+cls+'" data-base="'+m[1]+'" data-term="'+t+'">🖨️ '+nm+' एकत्र यादी — '+(t==='1'?'प्रथम':'द्वितीय')+' सत्र</button>';}).join('');
+  wrap.appendChild(d);
+}
+function emveMkComb(cls,base,term){
+  var parts=[base+' 1',base+' 2'],nm=base==='Math'?'गणित':'विज्ञान',lk='s'+term+'l',tk='s'+term+'t';
+  emveWithWorkload(function(){emveLoadMarks(cls,parts,function(){
+    var lm=0,tm=0;getExams(cls,parts[0]).forEach(function(e){if(e.key===lk)lm=e.max;if(e.key===tk)tm=e.max;});lm*=2;tm*=2;
+    var rows=getStds(cls).map(function(s){
+      var L=parts.map(function(p){return getMk(s.id,cls,p,lk);}),T=parts.map(function(p){return getMk(s.id,cls,p,tk);});
+      function sum(a){return a[0]!==''&&a[1]!==''?Math.round(((parseFloat(a[0])||0)+(parseFloat(a[1])||0))*10)/10:'';}
+      var l=sum(L),t=sum(T),tot=l!==''&&t!==''?Math.round((l+t)*10)/10:'';
+      return '<tr><td>'+s.roll+'</td><td style="text-align:left;">'+emveEsc(s.name)+'</td><td>'+l+'</td><td>'+t+'</td><td><b>'+tot+'</b></td><td>'+(tot!==''?grade910(Math.round(tot/(lm+tm)*100)):'')+'</td></tr>';
+    }).join('');
+    var tcs=[];parts.forEach(function(p){emveMkTc(cls,p,'').split(', ').forEach(function(x){if(x&&tcs.indexOf(x)<0)tcs.push(x);});});
+    var html='<table class="mkt" style="width:100%;text-align:center;"><thead><tr><th>ह.क्र.</th><th style="text-align:left;">नाव</th><th>लेखी<br>(भाग 1 + भाग 2)<br>/'+lm+'</th><th>तोंडी<br>/'+tm+'</th><th>एकूण<br>/'+(lm+tm)+'</th><th>श्रेणी</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    var dn=new Date();
+    emvePrint(html,{title:'गुण यादी — '+nm,sub:'इयत्ता: '+getCls(cls).label+'  |  सत्र: '+(term==='2'?'द्वितीय सत्र':'प्रथम सत्र')+'  |  विषय: '+nm+'  |  शिक्षक: '+tcs.join(', ')+'  |  दिनांक: '+('0'+dn.getDate()).slice(-2)+'-'+('0'+(dn.getMonth()+1)).slice(-2)+'-'+dn.getFullYear(),sign:['विषय शिक्षक','मुख्याध्यापक']});
+  });});
+}
 function calc5TotRow(sId,cls,subj,term){
   var pfx='t'+term+'_';
   var fa=0,sa=0,hasFa=false,hasSa=false;
@@ -4021,14 +4059,14 @@ function calc5TotRow(sId,cls,subj,term){
   emveSA(cls,subj,term).forEach(function(f){var v=getMk(sId,cls,subj,pfx+f.key);if(v!==''){hasSa=true;sa+=parseFloat(v)||0;}});
   var hasData=hasFa||hasSa;
   var total=hasData?Math.round((fa+sa)*10)/10:'';
-  return{fa:hasFa?Math.round(fa*10)/10:'',sa:hasSa?Math.round(sa*10)/10:'',total:total,pct100:hasData?Math.round(fa+sa):0,hasData:hasData};
+  return{fa:hasFa?Math.round(fa*10)/10:'',sa:hasSa?Math.round(sa*10)/10:'',total:total,pct100:hasData?Math.round(fa+sa):0,hasData:hasData,complete:hasFa&&(hasSa||!emveSA(cls,subj,term).length)};
 }
 function emveMkGrade(cls,subj,stds,wrap,clsLabel,tcName){
   var rows=stds.map(function(s){var v=getMk(s.id,cls,subj,'gr');
     return '<tr><td><strong>'+s.roll+'</strong></td><td><strong>'+emveEsc(s.name)+'</strong></td><td><select class="mi" style="min-width:90px;" data-action="setmk" data-sid="'+s.id+'" data-cls="'+cls+'" data-subj="'+subj+'" data-exam="gr" data-max="0"><option value="">—</option>'+
       EMVE_GR9.concat(v&&EMVE_GR9.indexOf(v)<0?[v]:[]).map(function(g){return '<option value="'+g+'"'+(g===v?' selected':'')+'>'+g+'</option>';}).join('')+'</select></td></tr>';}).join('');
   wrap.innerHTML='<div class="alert ai" style="margin-bottom:10px;"><div>&#x2139;&#xFE0F;</div><div>'+emveSubjLabel(cls,subj)+': गुण नाहीत. प्रत्येक विद्यार्थ्याची <b>वर्षाची एक श्रेणी</b> निवडा. ही श्रेणी वार्षिक निकाल कार्डावर छापली जाईल.</div></div>'+
-    '<div class="print-header" style="text-align:center;margin-bottom:10px;"><strong>एकनाथ माध्यमिक विद्यालय, एरंडगाव</strong><br><span>इयत्ता: '+clsLabel+' | विषय: '+emveSubjLabel(cls,subj)+' (वार्षिक श्रेणी) | शिक्षक: '+emveEsc(emveFullName(tcName))+'</span></div>'+
+    '<div class="print-header" style="text-align:center;margin-bottom:10px;"><strong>एकनाथ माध्यमिक विद्यालय, एरंडगाव</strong><br><span>इयत्ता: '+clsLabel+' | विषय: '+emveSubjLabel(cls,subj)+' (वार्षिक श्रेणी) | शिक्षक: '+emveEsc(emveMkTc(cls,subj,tcName))+'</span></div>'+
     '<div class="tw mkw"><table class="mkt"><thead><tr><th>ह.क्र.</th><th>नाव</th><th style="text-align:center;">वार्षिक श्रेणी</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<div style="margin-top:20px;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="saveallmk" data-cls="'+cls+'" data-subj="'+subj+'">&#x1F4BE; सर्व सेव्ह करा</button></div>';
 }
@@ -4051,18 +4089,18 @@ function loadMkTable5(cls,subj,term){
     var faCells=emveFA(cls,subj,term).map(function(f){var v=getMk(s.id,cls,subj,pfx+f.key);return '<td><input class="mi" type="number" inputmode="decimal" enterkeyhint="next" min="0" max="'+f.max+'" value="'+v+'" data-action="setmk5" data-sid="'+s.id+'" data-cls="'+cls+'" data-subj="'+subj+'" data-exam="'+pfx+f.key+'" data-max="'+f.max+'" data-term="'+term+'"></td>';}).join('');
     var saCells=emveSA(cls,subj,term).map(function(f){var v=getMk(s.id,cls,subj,pfx+f.key);return '<td><input class="mi" type="number" inputmode="decimal" enterkeyhint="next" min="0" max="'+f.max+'" value="'+v+'" data-action="setmk5" data-sid="'+s.id+'" data-cls="'+cls+'" data-subj="'+subj+'" data-exam="'+pfx+f.key+'" data-max="'+f.max+'" data-term="'+term+'"></td>';}).join('');
     var tot=calc5TotRow(s.id,cls,subj,term);
-    var gr=tot.hasData?grade58(tot.pct100):'-';
+    var gr=tot.complete?grade58(tot.pct100):'';
     return '<tr><td><strong>'+s.roll+'</strong></td><td style="white-space:nowrap;font-size:.9rem;font-weight:700;">'+s.name+'</td>'+
       faCells+(isArt?'':'<td id="fa5-'+s.id+'" style="font-weight:900;text-align:center;color:var(--b);font-size:1rem;">'+(tot.fa!==''?tot.fa:'-')+'</td>')+
       (hasSA?saCells+'<td id="sa5-'+s.id+'" style="font-weight:900;text-align:center;color:var(--g);font-size:1rem;">'+(tot.sa!==''?tot.sa:'-')+'</td>':'')+
-      '<td id="tot5-'+s.id+'" style="font-weight:900;text-align:center;font-size:1.1rem;">'+(tot.total!==''?tot.total:'-')+'</td>'+
+      '<td id="tot5-'+s.id+'" style="font-weight:900;text-align:center;font-size:1.1rem;">'+(tot.complete?tot.total:'')+'</td>'+
       '<td><span class="bdg '+gradeColor(gr)+'" id="grd5-'+s.id+'">'+gr+'</span></td>'+
       '<td id="warn5-'+s.id+'-'+term+'" class="no-print" style="min-width:160px;vertical-align:middle;"></td></tr>';
   }).join('');
   wrap.innerHTML='<div class="print-header" style="text-align:center; margin-bottom:10px;">'+
     '<div style="font-size:0.85rem;">समता जोगेश्वरी मंडळाचे</div>'+
     '<strong style="font-size:1.1rem;">एकनाथ माध्यमिक विद्यालय, एरंडगाव</strong><br>'+
-    '<span>इयत्ता: '+clsLabel+' | सत्र: '+termLabel+' | विषय: '+emveSubjLabel(cls,subj)+' | शिक्षक: '+emveEsc(emveFullName(tcName))+'</span>'+
+    '<span>इयत्ता: '+clsLabel+' | सत्र: '+termLabel+' | विषय: '+emveSubjLabel(cls,subj)+' | शिक्षक: '+emveEsc(emveMkTc(cls,subj,tcName))+'</span>'+
     '</div>'+
     '<div class="tw mkw"><table class="mkt">'+
     '<thead><tr>'+
@@ -4076,7 +4114,7 @@ function loadMkTable5(cls,subj,term){
     '<th rowspan="2" class="no-print" style="min-width:160px;background:#475569;color:white;">⚠️ सूचना</th>'+
     '</tr><tr>'+faHdr+saHdr+'</tr></thead>'+
     '<tbody>'+rows+'</tbody></table></div>'+
-    '<div style="margin-top:20px;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="save5mk" data-cls="'+cls+'" data-subj="'+subj+'" data-term="'+term+'">&#x1F4BE; सर्व सेव्ह करा</button><button class="btn no-print" style="margin-left:10px;" data-action="emve-print" data-target="mk-wrap" data-title="गुण नोंदणी">🖨️ प्रिंट करा</button></div>';
+    '<div style="margin-top:20px;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="save5mk" data-cls="'+cls+'" data-subj="'+subj+'" data-term="'+term+'">&#x1F4BE; सर्व सेव्ह करा</button><button class="btn no-print" style="margin-left:10px;" data-action="emve-print" data-target="mk-wrap" data-title="गुण नोंदणी" data-sign="t">🖨️ प्रिंट करा</button></div>';
   stds2.forEach(function(s){validate5Row(s.id,cls,subj,term);});
   emveMkSticky();
 }
@@ -4104,8 +4142,8 @@ function update5TotRow(sId,cls,subj,term){
   var tot5=document.getElementById('tot5-'+sId);var grd5=document.getElementById('grd5-'+sId);
   if(fa5)fa5.textContent=tot.fa!==''?tot.fa:'-';
   if(sa5)sa5.textContent=tot.sa!==''?tot.sa:'-';
-  if(tot5)tot5.textContent=tot.total!==''?tot.total:'-';
-  if(grd5){var gr=tot.hasData?grade58(tot.pct100):'-';grd5.textContent=gr;grd5.className='bdg '+gradeColor(gr);}
+  if(tot5)tot5.textContent=tot.complete?tot.total:'';
+  if(grd5){var gr=tot.complete?grade58(tot.pct100):'';grd5.textContent=gr;grd5.className='bdg '+gradeColor(gr);}
   validate5Row(sId,cls,subj,term);
 }
 function save5Marks(cls,subj,term,auto){
@@ -5077,7 +5115,7 @@ function renderNikal(cls,term){term=term||'1';
       var vf=getMk(sId,cls,subj,faK);if(vf!==''){hasFa=true;fa+=parseFloat(vf)||0;}
       var vs=getMk(sId,cls,subj,saK);if(vs!==''){hasSa=true;sa+=parseFloat(vs)||0;}
     }
-    var has=hasFa||hasSa;
+    var has=isPrimary?(hasFa&&(hasSa||!emveSA(cls,subj,term).length)):(hasFa&&hasSa);
     var tot=has?Math.round((fa+sa)*10)/10:'';
     var pct=has?Math.round((fa+sa)/subjMax(subj)*100):0;
     return{fa:hasFa?Math.round(fa*10)/10:'',sa:hasSa?Math.round(sa*10)/10:'',tot:tot,pct:pct,has:has};
@@ -5086,7 +5124,7 @@ function renderNikal(cls,term){term=term||'1';
     var results=subjs.map(function(subj){return getSubjResult(s.id,subj);});
     var gTotal=0,hasAny=false;
     results.forEach(function(r){if(r.has){hasAny=true;gTotal+=parseFloat(r.tot)||0;}});
-    var grandMax=0;subjs.forEach(function(sb){grandMax+=subjMax(sb);});
+    hasAny=hasAny&&results.every(function(r){return r.has;});var grandMax=0;subjs.forEach(function(sb){grandMax+=subjMax(sb);});
     var pct=hasAny&&grandMax>0?Math.round(gTotal/grandMax*100):0;
     return{s:s,results:results,gTotal:hasAny?Math.round(gTotal*10)/10:'',pct:pct,hasAny:hasAny};
   });
@@ -5099,21 +5137,21 @@ function renderNikal(cls,term){term=term||'1';
   var thCols=subjs.map(function(sb){var c1=col1,c2=col2;if((cls==='10'||cls==='9')&&sb===EMVE_SOC){c1='इतिहास';c2='भूगोल';}return '<th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">'+c1+'</th><th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">'+c2+'</th><th style="text-align:center;font-size:.65rem;background:#FFFDE7;padding:6px 4px;">\u090F\u0915\u0942\u0923</th><th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">\u0936\u094D\u0930\u0947\u0923\u0940</th>';}).join('');
   var rows=stdData.map(function(d){
     var cells=d.results.map(function(r){
-      var gr=r.has?(isHigh?grade910(r.pct):grade58(r.pct)):'-';
+      var gr=r.has?(isHigh?grade910(r.pct):grade58(r.pct)):'';
       return '<td style="text-align:center;font-size:.8rem;padding:6px 4px;font-weight:600;">'+(r.fa!==''?r.fa:'-')+'</td>'+
              '<td style="text-align:center;font-size:.8rem;padding:6px 4px;font-weight:600;">'+(r.sa!==''?r.sa:'-')+'</td>'+
-             '<td style="text-align:center;font-size:.85rem;padding:6px 4px;font-weight:800;background:#FFFFF0;">'+(r.tot!==''?r.tot:'-')+'</td>'+
+             '<td style="text-align:center;font-size:.85rem;padding:6px 4px;font-weight:800;background:#FFFFF0;">'+(r.has?r.tot:'')+'</td>'+
              '<td style="text-align:center;padding:6px 4px;"><span class="bdg '+gradeColor(gr)+'" style="font-size:.65rem;padding:3px 6px;">'+gr+'</span></td>';
     }).join('');
-    var totGr=d.hasAny?(isHigh?grade910(d.pct):grade58(d.pct)):'-';
+    var totGr=d.hasAny?(isHigh?grade910(d.pct):grade58(d.pct)):'';
     return '<tr>'+
       '<td style="text-align:center;font-size:.85rem;font-weight:700;padding:8px 6px;">'+d.s.roll+'</td>'+
       '<td style="white-space:nowrap;font-size:.85rem;font-weight:600;padding:8px 6px;">'+d.s.name+'</td>'+
       cells+
-      '<td style="text-align:center;font-weight:900;font-size:.9rem;padding:8px 6px;background:#E8F5E9;color:var(--g);">'+(d.gTotal!==''?d.gTotal:'-')+'</td>'+
-      '<td style="text-align:center;font-size:.9rem;font-weight:800;padding:8px 6px;color:var(--b);">'+(d.hasAny?d.pct+'%':'-')+'</td>'+
+      '<td style="text-align:center;font-weight:900;font-size:.9rem;padding:8px 6px;background:#E8F5E9;color:var(--g);">'+(d.hasAny?d.gTotal:'')+'</td>'+
+      '<td style="text-align:center;font-size:.9rem;font-weight:800;padding:8px 6px;color:var(--b);">'+(d.hasAny?d.pct+'%':'')+'</td>'+
       '<td style="text-align:center;padding:8px 6px;"><span class="bdg '+gradeColor(totGr)+'" style="font-size:.7rem;padding:4px 8px;">'+totGr+'</span></td>'+
-      '<td style="text-align:center;font-weight:900;font-size:.95rem;padding:8px 6px;color:var(--s);">'+(d.hasAny?(rankMap[d.s.id]||'-'):'-')+'</td>'+
+      '<td style="text-align:center;font-weight:900;font-size:.95rem;padding:8px 6px;color:var(--s);">'+(d.hasAny?(rankMap[d.s.id]||''):'')+'</td>'+
       '</tr>';
   }).join('');
   el.innerHTML='<div class="tw" style="margin-top:16px;"><table style="border-collapse:collapse;font-size:.85rem;">'+
@@ -6510,8 +6548,10 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='emve-pdf-close')emvePdfClose();
         else if(act==='emve-print'){
           var pf=[];(el.getAttribute('data-filters')||'').split(',').forEach(function(fid){var fe=document.getElementById(fid);if(fe&&fe.tagName==='SELECT'&&fe.value&&fe.options[fe.selectedIndex]){var lb=fe.parentNode&&fe.parentNode.querySelector('label');pf.push((lb?emvePrintText(lb.textContent)+': ':'')+fe.options[fe.selectedIndex].text);}});
-          emvePrint(el.getAttribute('data-target'),{title:el.getAttribute('data-title')||'',sub:pf.join('  |  '),orient:el.getAttribute('data-orient')||'',raw:el.getAttribute('data-raw')==='1',onePage:el.getAttribute('data-onepage')==='1',sign:el.getAttribute('data-sign')==='1'?['वर्गशिक्षक','मुख्याध्यापक']:null});
+          var sgA=el.getAttribute('data-sign');if(sgA==='t'){var dn=new Date();pf.push('दिनांक: '+('0'+dn.getDate()).slice(-2)+'-'+('0'+(dn.getMonth()+1)).slice(-2)+'-'+dn.getFullYear());}
+          emvePrint(el.getAttribute('data-target'),{title:el.getAttribute('data-title')||'',sub:pf.join('  |  '),orient:el.getAttribute('data-orient')||'',raw:el.getAttribute('data-raw')==='1',onePage:el.getAttribute('data-onepage')==='1',sign:sgA==='1'?['वर्गशिक्षक','मुख्याध्यापक']:(sgA==='t'?['विषय शिक्षक','मुख्याध्यापक']:null)});
         }
+        else if(act==='mkcomb')emveMkComb(el.getAttribute('data-cls'),el.getAttribute('data-base'),el.getAttribute('data-term'));
         else if(act==='loadnikal')loadAndRenderNikal();
         else if(act==='savett')saveTimetable();
         else if(act.indexOf('sp-')===0){spAct(act,el);break;}
