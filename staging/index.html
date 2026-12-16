@@ -3528,7 +3528,12 @@ function emveImpVal(k,v){var ty=emveInfoTy(k);v=String(v||'').replace(/\s+/g,' '
   if(ty==='dec'){var x=parseFloat(v);return isNaN(x)||x<=0||x>250||!/^\d+(\.\d+)?$/.test(v)?['','फक्त आकडा हवा']:[v,''];}
   if(ty==='blood'){var b=v.toUpperCase().replace(/\s/g,'').replace('VE','');return /^(A|B|AB|O)[+-]$/.test(b)?[b,'']:['','रक्तगट उदा. B+'];}
   if(ty==='email')return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)?[v,'']:['','ई-मेल चुकीचा'];
-  v=emveInfoNorm(ty,emveImpNum(v));var e=emveInfoErrOf(ty,v);return e?['',e]:[v,''];}
+  v=emveImpNum(v);
+  /* number boxes: drop separators a sheet may add (commas, spaces, dots, dashes, apostrophe, hidden marks) */
+  if(/^(aadhaar|d12|d11|bank)$/.test(ty))v=v.replace(/[\s,.\-'\u2019\u200B-\u200D\uFEFF\u00A0]/g,'');
+  v=emveInfoNorm(ty,v);var e=emveInfoErrOf(ty,v);
+  if(e&&/^(aadhaar|d12|d11|bank)$/.test(ty)){var n=v.replace(/\D/g,'').length;e+=/\D/.test(v)?' (अंकांशिवाय इतर अक्षर आहे)':' (आले: '+n+' अंक)';}
+  return e?['',e]:[v,''];}
 function emveImpNm(x){return String(x||'').replace(/[\s.]+/g,'').toLowerCase();}
 function emveImpOpen(){var w=document.getElementById('info-wrap');if(!w||!emveAttIsAdm())return;
   var cls=(document.getElementById('info-cls')||{}).value||'';emveImp={cls:cls};
