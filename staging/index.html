@@ -3551,18 +3551,23 @@ function emveImpOpen(){var w=document.getElementById('info-wrap');if(!w||!emveAt
     '<textarea id="imp-txt" rows="8" style="width:100%;font-size:.85rem;" placeholder="येथे paste करा"></textarea>'+
     '<div style="margin-top:8px;display:flex;gap:8px;"><button class="btn bp" data-action="infoimpchk">🔍 तपासा</button><button class="btn bo" data-action="infoimpx">रद्द</button></div><div id="imp-out"></div>';}
 function emveImpCheck(){var o=document.getElementById('imp-out'),t=(document.getElementById('imp-txt')||{}).value||'';if(!o||!emveImp)return;
-  var cls=emveImp.cls,lines=t.replace(/\r/g,'').split('\n').map(function(l){return l.split('\t');}),hi=-1,keys=[];
-  for(var i=0;i<lines.length&&hi<0;i++){var ks=lines[i].map(emveImpKey);if(ks.indexOf('#reg')>=0||(ks.indexOf('#name')>=0&&ks.indexOf('#dob')>=0)){hi=i;keys=ks;}}
-  if(hi<0){o.innerHTML='<div class="alert ae"><div>❌ शीर्षकाची ओळ सापडली नाही. वरची शीर्षक ओळ copy करा. त्यात नोंदणी क्र., किंवा नाव व जन्मतारीख दोन्ही हवेत.</div></div>';emveImp.ch=null;return;}
-  var cols=[],skip=[],seenK={};keys.forEach(function(k,j){var h=String(lines[hi][j]||'').trim();
-    if(k&&k.charAt(0)!=='#'&&!seenK[k]){seenK[k]=1;cols.push({k:k,j:j});}else if(h&&!k)skip.push(h);});
+  /* several blocks may be pasted (e.g. 7 अ and 7 ब), each with its own heading row and column order:
+     every data row is read by the heading above it and laid out on one shared column list */
+  var cls=emveImp.cls,raw=t.replace(/\r/g,'').split('\n').map(function(l){return l.split('\t');}),keys=[],skip=[],data=[],curH=null;
+  var isH=function(ks){return ks.indexOf('#reg')>=0||(ks.indexOf('#name')>=0&&ks.indexOf('#dob')>=0);};
+  raw.forEach(function(c){var ks=c.map(emveImpKey);
+    if(isH(ks)){curH=ks;ks.forEach(function(k,j){var h=String(c[j]||'').trim();if(k){if(keys.indexOf(k)<0)keys.push(k);}else if(h&&skip.indexOf(h)<0)skip.push(h);});return;}
+    if(!curH||!c.join('').trim())return;
+    var row=[];curH.forEach(function(k,j){if(!k)return;var u=keys.indexOf(k);if(row[u]==null||!String(row[u]).trim())row[u]=c[j];});data.push(row);});
+  if(!curH){o.innerHTML='<div class="alert ae"><div>❌ शीर्षकाची ओळ सापडली नाही. वरची शीर्षक ओळ copy करा. त्यात नोंदणी क्र., किंवा नाव व जन्मतारीख दोन्ही हवेत.</div></div>';emveImp.ch=null;return;}
+  var cols=[];keys.forEach(function(k,j){if(k.charAt(0)!=='#')cols.push({k:k,j:j});});
   var rg=keys.indexOf('#reg'),nmI=keys.indexOf('#name'),dbI=keys.indexOf('#dob'),st=getStds(cls),byReg={},dup={};
   var dv=emveImpDob,cmpN=function(a,b){return a&&b&&/[\u0900-\u097F]/.test(a)===/[\u0900-\u097F]/.test(b);};
   /* the student whose name and birth date both match (only when exactly one does) */
   var byNmDob=function(nm,db){var f=st.filter(function(x){return cmpN(nm,x.name)&&emveImpNm(nm)===emveImpNm(x.name)&&db&&dv(x.dob)===db;});return f.length===1?f[0]:null;};
   st.forEach(function(x){var r=emveImpNum(x.regNo);if(!r)return;if(byReg[r])dup[r]=1;byReg[r]=x;});
   var seenR={},ch=[],rows=[],nNew=0,nBad=0,nDiff=0,nMiss=0;
-  lines.slice(hi+1).forEach(function(c){if(!c.join('').trim())return;var r=rg>=0?emveImpNum(c[rg]):'',nm=nmI>=0?String(c[nmI]||'').trim():'',db=dbI>=0?dv(c[dbI]):'';
+  data.forEach(function(c){var r=rg>=0?emveImpNum(c[rg]):'',nm=nmI>=0?String(c[nmI]||'').trim():'',db=dbI>=0?dv(c[dbI]):'';
     var alt=byNmDob(nm,db),s=null,why='';
     if(rg<0){s=alt;why=s?'':'नाव व जन्मतारीख दोन्ही जुळणारा विद्यार्थी सापडला नाही';if(s)r=emveImpNum(s.regNo)||'#'+s.id;}
     else{s=r&&!dup[r]?byReg[r]:null;why=!r?'नोंदणी क्र. नाही':dup[r]?'हा नोंदणी क्र. वर्गात दोनदा':!s?'या वर्गात हा नोंदणी क्र. नाही':'';
