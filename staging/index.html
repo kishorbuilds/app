@@ -3515,6 +3515,7 @@ function emveImpKey(h){h=String(h||'').replace(/\s+/g,' ').trim();if(!h)return '
   if(/आईचा\s*आधार/.test(h))return '';
   for(var i=0;i<EMVE_INFO_F.length;i++)if(h===EMVE_INFO_F[i][1]||h===EMVE_INFO_F[i][0])return EMVE_INFO_F[i][0];
   if(/नोंदणी|रजिस्टर|^gr\b|reg/i.test(h))return '#reg';
+  if(/जन्म|dob|birth/i.test(h))return '#dob';
   for(var j=0;j<EMVE_IMP_AL.length;j++)if(EMVE_IMP_AL[j][1].test(h))return EMVE_IMP_AL[j][0];
   if(/नाव|name/i.test(h))return '#name';
   return '';}
@@ -3537,16 +3538,26 @@ function emveImpOpen(){var w=document.getElementById('info-wrap');if(!w||!emveAt
     '<div style="margin-top:8px;display:flex;gap:8px;"><button class="btn bp" data-action="infoimpchk">🔍 तपासा</button><button class="btn bo" data-action="infoimpx">रद्द</button></div><div id="imp-out"></div>';}
 function emveImpCheck(){var o=document.getElementById('imp-out'),t=(document.getElementById('imp-txt')||{}).value||'';if(!o||!emveImp)return;
   var cls=emveImp.cls,lines=t.replace(/\r/g,'').split('\n').map(function(l){return l.split('\t');}),hi=-1,keys=[];
-  for(var i=0;i<lines.length&&hi<0;i++){var ks=lines[i].map(emveImpKey);if(ks.indexOf('#reg')>=0){hi=i;keys=ks;}}
-  if(hi<0){o.innerHTML='<div class="alert ae"><div>❌ शीर्षकाची ओळ सापडली नाही. वरची शीर्षक ओळ (नोंदणी क्र. सह) copy करा.</div></div>';emveImp.ch=null;return;}
+  for(var i=0;i<lines.length&&hi<0;i++){var ks=lines[i].map(emveImpKey);if(ks.indexOf('#reg')>=0||(ks.indexOf('#name')>=0&&ks.indexOf('#dob')>=0)){hi=i;keys=ks;}}
+  if(hi<0){o.innerHTML='<div class="alert ae"><div>❌ शीर्षकाची ओळ सापडली नाही. वरची शीर्षक ओळ copy करा. त्यात नोंदणी क्र., किंवा नाव व जन्मतारीख दोन्ही हवेत.</div></div>';emveImp.ch=null;return;}
   var cols=[],skip=[],seenK={};keys.forEach(function(k,j){var h=String(lines[hi][j]||'').trim();
     if(k&&k.charAt(0)!=='#'&&!seenK[k]){seenK[k]=1;cols.push({k:k,j:j});}else if(h&&!k)skip.push(h);});
-  var rg=keys.indexOf('#reg'),nmI=keys.indexOf('#name'),st=getStds(cls),byReg={},dup={};
+  var rg=keys.indexOf('#reg'),nmI=keys.indexOf('#name'),dbI=keys.indexOf('#dob'),st=getStds(cls),byReg={},dup={};
+  var dv=function(x){x=String(x||'').trim();return x?emveDobTxt(x):'';},cmpN=function(a,b){return a&&b&&/[\u0900-\u097F]/.test(a)===/[\u0900-\u097F]/.test(b);};
+  /* the student whose name and birth date both match (only when exactly one does) */
+  var byNmDob=function(nm,db){var f=st.filter(function(x){return cmpN(nm,x.name)&&emveImpNm(nm)===emveImpNm(x.name)&&db&&dv(x.dob)===db;});return f.length===1?f[0]:null;};
   st.forEach(function(x){var r=emveImpNum(x.regNo);if(!r)return;if(byReg[r])dup[r]=1;byReg[r]=x;});
   var seenR={},ch=[],rows=[],nNew=0,nBad=0,nDiff=0,nMiss=0;
-  lines.slice(hi+1).forEach(function(c){if(!c.join('').trim())return;var r=emveImpNum(c[rg]),nm=nmI>=0?String(c[nmI]||'').trim():'';
-    var s=r&&!dup[r]?byReg[r]:null,why=!r?'नोंदणी क्र. नाही':dup[r]?'हा नोंदणी क्र. वर्गात दोनदा':seenR[r]?'ही ओळ दोनदा आली':!s?'या वर्गात हा नोंदणी क्र. नाही':'';
-    if(s&&nm&&/[ऀ-ॿ]/.test(nm)===/[ऀ-ॿ]/.test(s.name)&&emveImpNm(nm)!==emveImpNm(s.name))why='नाव जुळत नाही (यादीत: '+s.name+')';
+  lines.slice(hi+1).forEach(function(c){if(!c.join('').trim())return;var r=rg>=0?emveImpNum(c[rg]):'',nm=nmI>=0?String(c[nmI]||'').trim():'',db=dbI>=0?dv(c[dbI]):'';
+    var alt=byNmDob(nm,db),s=null,why='';
+    if(rg<0){s=alt;why=s?'':'नाव व जन्मतारीख दोन्ही जुळणारा विद्यार्थी सापडला नाही';if(s)r=emveImpNum(s.regNo)||'#'+s.id;}
+    else{s=r&&!dup[r]?byReg[r]:null;why=!r?'नोंदणी क्र. नाही':dup[r]?'हा नोंदणी क्र. वर्गात दोनदा':!s?'या वर्गात हा नोंदणी क्र. नाही':'';
+      if(s){var nBad=cmpN(nm,s.name)&&emveImpNm(nm)!==emveImpNm(s.name),dBad=db&&s.dob&&dv(s.dob)!==db,nOk=cmpN(nm,s.name)&&!nBad,dOk=db&&s.dob&&!dBad;
+        if(nBad||dBad)why=(nBad?'नाव':'')+(nBad&&dBad?' व ':'')+(dBad?'जन्मतारीख':'')+' जुळत नाही (यादीत: '+s.name+(s.dob?', '+dv(s.dob):'')+')';
+        else if(!nOk&&!dOk)why='नोंदणी क्र.ची दुसरी खात्री नाही (नाव किंवा जन्मतारीख copy करा)';
+        if(why)s=null;}
+      if(!s&&alt&&alt.regNo&&emveImpNum(alt.regNo)!==r)why+=' — नाव व जन्मतारखेवरून हा '+alt.name+' (नोंदणी क्र. '+alt.regNo+') दिसतो. नोंदणी क्र. तपासा';}
+    if(r&&seenR[r]){why='ही ओळ दोनदा आली';s=null;}
     if(r)seenR[r]=1;
     if(why){nMiss++;rows.push('<tr style="background:#fdecec;"><td>'+emveEsc(r||'')+'</td><td>'+emveEsc(nm)+'</td><td colspan="'+cols.length+'">❌ '+emveEsc(why)+' — भरणार नाही</td></tr>');return;}
     var cur=emveInfoOf(cls,s),tds=cols.map(function(cl){var res=emveImpVal(cl.k,c[cl.j]),v=res[0],ty=emveInfoTy(cl.k),old=String(cur[cl.k]==null?'':cur[cl.k]).trim();
