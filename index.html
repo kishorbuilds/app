@@ -3608,7 +3608,7 @@ function emveImpSave(){if(!emveImp||!emveImp.ch||!emveImp.ch.length||!emveAttIsA
 function emveInfoView(cls,s,st){
   var w=document.getElementById('info-wrap');if(!w)return;
   var can=emveAttCanCls(cls),m=emveInfoOf(cls,s),ix=st.indexOf(s);
-  if(!emveInfoCtx||emveInfoCtx.id!==s.id)emveInfoShow={};
+  if(emveInfoShow._id!==s.id)emveInfoShow={_id:s.id};
   emveInfoCtx={cls:cls,id:s.id};
   var html='<div class="info-g">जनरल रजिस्टर नोंद</div>',grp='';
   var cell=function(k,lbl,v,ty,note){
