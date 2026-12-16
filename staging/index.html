@@ -3566,7 +3566,7 @@ function emveImpCheck(){var o=document.getElementById('imp-out'),t=(document.get
     var alt=byNmDob(nm,db),s=null,why='';
     if(rg<0){s=alt;why=s?'':'नाव व जन्मतारीख दोन्ही जुळणारा विद्यार्थी सापडला नाही';if(s)r=emveImpNum(s.regNo)||'#'+s.id;}
     else{s=r&&!dup[r]?byReg[r]:null;why=!r?'नोंदणी क्र. नाही':dup[r]?'हा नोंदणी क्र. वर्गात दोनदा':!s?'या वर्गात हा नोंदणी क्र. नाही':'';
-      if(s){var nBad=cmpN(nm,s.name)&&emveImpNm(nm)!==emveImpNm(s.name),dBad=db&&s.dob&&dv(s.dob)!==db,nOk=cmpN(nm,s.name)&&!nBad,dOk=db&&s.dob&&!dBad;
+      if(s){var nBad=cmpN(nm,s.name)&&emveImpNm(nm)!==emveImpNm(s.name),sw=function(x){var q=String(x).match(/^(\d\d)-(\d\d)-(\d{4})$/);return q?q[2]+'-'+q[1]+'-'+q[3]:x;},dSw=db&&s.dob&&dv(s.dob)!==db&&sw(db)===dv(s.dob)&&cmpN(nm,s.name)&&emveImpNm(nm)===emveImpNm(s.name),dBad=db&&s.dob&&dv(s.dob)!==db&&!dSw,nOk=cmpN(nm,s.name)&&!nBad,dOk=db&&s.dob&&!dBad;
         if(nBad||dBad)why=(nBad?'नाव':'')+(nBad&&dBad?' व ':'')+(dBad?'जन्मतारीख':'')+' जुळत नाही (शीटमध्ये: '+(dBad?db:nm)+' · यादीत: '+(dBad?dv(s.dob):s.name)+')';
         else if(!nOk&&!dOk)why='नोंदणी क्र.ची दुसरी खात्री नाही (नाव किंवा जन्मतारीख copy करा)';
         if(why)s=null;}
