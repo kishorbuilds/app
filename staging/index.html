@@ -1680,6 +1680,7 @@ function buildTabs(){
     {id:'rprg',i:'&#x1F4C9;',l:'कामाची प्रगती',h:!(curRole==='super'||curRole==='mukh')},
     {id:'rprg',i:'&#x2705;',l:'माझे काम',h:!(curRole==='shik'&&curTc)},
     {id:'rm',i:'&#x270F;&#xFE0F;',l:'\u0917\u0941\u0923 \u0928\u094B\u0902\u0926\u0923\u0940',h:(curRole==='clerk')},
+    {id:'rctn',i:'&#x1F4DD;',l:'वर्गशिक्षक नोंदी',h:!emveCtnClasses().length},
     {id:'rnote',i:'&#x1F4DC;',l:'वर्णनात्मक नोंदी',h:(curRole==='clerk')},
     {id:'rbook',i:'&#x1F4C3;',l:'\u0928\u093F\u0915\u093E\u0932\u092A\u0924\u094D\u0930\u0915',h:(!isA && curRole!=='clerk')},
     {id:'rgos',i:'&#x1F4CB;',l:'श्रेणी गोषवारा',h:!(isA||curRole==='clerk'||(curRole==='shik'&&curTc&&curTc.classOf))},
@@ -1715,6 +1716,7 @@ function renderSec(id){
     else if(id==='lc')html=secLC();else if(id==='lrp')html=secLRP();
     else if(id==='rm')html=secRM();
     else if(id==='rnote')html=secRNote();
+    else if(id==='rctn')html=secRCtNote();
     else if(id==='ratt')html=secRAtt();
     else if(id==='rinfo')html=secRInfo();
     else if(id==='rprg')html=secRPrg();
@@ -4597,8 +4599,23 @@ function secRNote(){
     '<div class="fg"><label>विषय</label><select id="nt-subj"><option value="">निवडा</option></select></div>'+
     '</div><div id="nt-wrap"></div></div>';
 }
+/* वर्गशिक्षक नोंदी tab: same boxes and same saved data as the class-teacher choice inside वर्णनात्मक नोंदी */
+function emveCtnClasses(){return CLASSES.filter(function(c){return c.type!=='high'&&emveIsCT(c.id);});}
+function secRCtNote(){
+  var av=emveCtnClasses();if(!av.length)return noAccess();
+  if(settings.marksLocked&&curRole==='shik')return '<div class="alert aw"><div>&#x1F512;</div><div><strong>गुण नोंदणी बंद आहे</strong></div></div>';
+  var one=av.length===1;
+  var clsOpts=(one?'':'<option value="">निवडा</option>')+av.map(function(c){return '<option value="'+c.id+'">'+c.label+'</option>';}).join('');
+  return '<div class="card"><div class="ct">&#x1F4DD; वर्गशिक्षक नोंदी</div>'+
+    '<div class="fg2">'+
+    '<div class="fg"><label>वर्ग</label><select id="nt-cls">'+clsOpts+'</select></div>'+
+    '<div class="fg"><label>सत्र</label><select id="nt-term"><option value="">निवडा</option><option value="1">सत्र-1 (प्रथम)</option><option value="2">सत्र-2 (द्वितीय)</option></select></div>'+
+    '<select id="nt-subj" data-ct="1" style="display:none;"><option value="'+EMVE_CT+'" selected>वर्गशिक्षक नोंदी</option></select>'+
+    '</div><div id="nt-wrap"></div></div>';
+}
 function onNtCls(){
   var cls=(document.getElementById('nt-cls')||{}).value||'';var sel=document.getElementById('nt-subj');if(!sel)return;
+  if(sel.getAttribute('data-ct')){loadNoteTable();return;}
   var subjs=cls?emveNoteSubjects(cls,(curRole==='shik'&&curTc)?(curTc.ttName||curTc.name):''):[];
   sel.innerHTML='<option value="">निवडा</option>'+(cls&&emveIsCT(cls)?'<option value="'+EMVE_CT+'">वर्गशिक्षक नोंदी (४ रकाने)</option>':'')+subjs.map(function(s){return '<option value="'+s+'">'+emveSubjLabel(cls,s)+'</option>';}).join('');
   var w=document.getElementById('nt-wrap');if(w)w.innerHTML='';
