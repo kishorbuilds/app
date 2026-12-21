@@ -1737,6 +1737,7 @@ function renderSec(id){
   if(id==='lrp')buildLibReport();
   if(id==='rnik')loadAndRenderNikal();
   if(id==='rgos')loadGosawara();
+  if(id==='rctn')loadNoteTable();
   if(id==='ratt')renderRAtt();
   if(id==='rinfo'){emveInfoCur=0;renderInfoList();}
   if(id==='rprg')emvePgStart(false);
@@ -4610,7 +4611,7 @@ function secRCtNote(){
   return '<div class="card"><div class="ct">&#x1F4DD; वर्गशिक्षक नोंदी</div>'+
     '<div class="fg2">'+
     '<div class="fg"><label>वर्ग</label><select id="nt-cls">'+clsOpts+'</select></div>'+
-    '<div class="fg"><label>सत्र</label><select id="nt-term"><option value="">निवडा</option><option value="1">सत्र-1 (प्रथम)</option><option value="2">सत्र-2 (द्वितीय)</option></select></div>'+
+    '<select id="nt-term" style="display:none;"><option value="1" selected>1</option></select>'+
     '<select id="nt-subj" data-ct="1" style="display:none;"><option value="'+EMVE_CT+'" selected>वर्गशिक्षक नोंदी</option></select>'+
     '</div><div id="nt-wrap"></div></div>';
 }
@@ -4637,16 +4638,16 @@ function loadNoteTable(){
   if(!stds2.length){wrap.innerHTML='<div class="alert aw"><div>&#x1F50D;</div><div>विद्यार्थी नाहीत</div></div>';return;}
   var t='t'+term;
   var isCT=subj===EMVE_CT;
-  var box=function(s,f,ph,n,val){var key=f?t+'_'+f:t;return '<div class="ntr">'+(n?'<span class="ntn">'+n+'</span>':'')+'<input class="nti" maxlength="300" autocomplete="off" enterkeyhint="next" data-sid="'+s.id+'"'+(f?' data-f="'+f+'"':'')+(n?' data-n="'+n+'"':'')+' value="'+emveAttr(n?val:emveNote(cls,subj,s.id,key))+'" placeholder="'+ph+'" style="width:0;padding:10px;font-size:.95rem;border:1.5px solid var(--bdr);border-radius:8px;"><button type="button" class="ntb no-print" data-action="ntpick" data-sid="'+s.id+'"'+(f?' data-f="'+f+'"':'')+(n?' data-n="'+n+'"':'')+'>यादी ▾</button></div>';};
+  var box=function(s,f,ph,n,val){var key=f?t+'_'+f:t;return '<div class="ntr">'+(n?'<span class="ntn">'+n+'</span>':'')+'<input class="nti" maxlength="300" autocomplete="off" enterkeyhint="next" data-sid="'+s.id+'"'+(f?' data-f="'+f+'"':'')+(n?' data-n="'+n+'"':'')+' value="'+emveAttr(n?val:(emveNote(cls,subj,s.id,key)||(isCT?emveNote(cls,subj,s.id,(term==='1'?'t2':'t1')+'_'+f):'')))+'" placeholder="'+ph+'" style="width:0;padding:10px;font-size:.95rem;border:1.5px solid var(--bdr);border-radius:8px;"><button type="button" class="ntb no-print" data-action="ntpick" data-sid="'+s.id+'"'+(f?' data-f="'+f+'"':'')+(n?' data-n="'+n+'"':'')+'>यादी ▾</button></div>';};
   var rows=stds2.map(function(s){
     var two=isCT?null:emveNtSplit(subj,emveNote(cls,subj,s.id,t));
     var body=isCT?EMVE_CT_F.map(function(f){return '<div class="ntl">'+f[1]+'</div>'+box(s,f[0],f[1]+'…');}).join(''):box(s,'','नोंद 1 — विशेष प्रगती…','1',two[0])+box(s,'','नोंद 2 — सुधारणा आवश्यक…','2',two[1]);
     return '<tr><td style="vertical-align:top;"><strong>'+s.roll+'</strong></td><td style="width:100%;"><div style="font-weight:700;font-size:.92rem;margin-bottom:6px;">'+s.name+'</div>'+body+'</td></tr>';
   }).join('');
-  var filled=stds2.filter(function(s){return isCT?EMVE_CT_F.some(function(f){return emveNote(cls,subj,s.id,t+'_'+f[0]);}):emveNote(cls,subj,s.id,t);}).length;
+  var filled=stds2.filter(function(s){return isCT?EMVE_CT_F.some(function(f){return emveNote(cls,subj,s.id,'t1_'+f[0])||emveNote(cls,subj,s.id,'t2_'+f[0]);}):emveNote(cls,subj,s.id,t);}).length;
   emveNtCtx={cls:cls,subj:subj,term:term};
   wrap.innerHTML='<div class="alert ai no-print"><div>&#x2139;&#xFE0F;</div><div>'+(isCT?'<strong>"यादी ▾"</strong> दाबा: तयार वाक्ये दिसतील, एक निवडा. किंवा चौकटीत स्वतः लिहा.':'प्रत्येक विद्यार्थ्याला दोन नोंदी: <strong>1 = विशेष प्रगती</strong>, <strong>2 = सुधारणा आवश्यक</strong>. "यादी ▾" दाबून वाक्य निवडा किंवा स्वतः लिहा.')+'<br>आधी भरलेल्या नोंदी चौकटीतच दिसतात. भरलेल्या: <strong>'+filled+' / '+stds2.length+'</strong></div></div>'+
-    '<div class="print-header" style="text-align:center;margin-bottom:10px;"><strong>वर्णनात्मक नोंदी</strong><br><span>इयत्ता: '+getCls(cls).label+' | सत्र: '+(term==='2'?'द्वितीय':'प्रथम')+' | '+(isCT?'':'विषय: ')+emveNtLabel(cls,subj)+'</span></div>'+
+    '<div class="print-header" style="text-align:center;margin-bottom:10px;"><strong>वर्णनात्मक नोंदी</strong><br><span>इयत्ता: '+getCls(cls).label+(isCT?'':' | सत्र: '+(term==='2'?'द्वितीय':'प्रथम'))+' | '+(isCT?'':'विषय: ')+emveNtLabel(cls,subj)+'</span></div>'+
     '<div class="tw"><table class="ntt"><thead><tr><th>ह.क्र.</th><th>नाव व नोंद</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<div style="margin-top:20px;"><button class="btn bp" style="font-size:1rem;padding:12px 24px;" data-action="savenotes">&#x1F4BE; सर्व सेव्ह करा</button><button class="btn no-print" style="margin-left:10px;" data-action="emve-print" data-target="nt-wrap" data-title="वर्णनात्मक नोंदी">🖨️ प्रिंट करा</button></div>';
 }
@@ -4667,6 +4668,7 @@ function saveNotes(silent){
     var f=ins[i].getAttribute('data-f')||'',fk=f?t+'_'+f:t;
     var key=cls+'|'+subj+'|'+id;if(!emveNotes[key])emveNotes[key]={};
     emveNotes[key][fk]=String(ins[i].value||'').replace(/\s+/g,' ').trim();
+    if(subj===EMVE_CT&&f)emveNotes[key]['t1_'+f]=emveNotes[key]['t2_'+f]=emveNotes[key][fk];
     if(emveNotes[key][fk]&&!seen[id]){seen[id]=1;count++;}
   }
   Object.keys(pair).forEach(function(id){
@@ -4956,7 +4958,7 @@ function emveFoldCard(cls,s){
     var n=subjs.length,b1=Math.ceil(n/3),b2=Math.ceil((n-b1)/2),blocks=[[0,b1,'vp','विशेष प्रगती'],[b1,b2,'av','आवड / छंद'],[b1+b2,n-b1-b2,'su','आवश्यक सुधारणा']];
     var rows=subjs.map(function(sb,i){
       var r=is9?null:calc5TotRow(s.id,cls,sb,t),g=is9?'':(r.hasData?grade(r.pct100,cls):''),m9=is9?t9(sb,t):'';
-      var note='';blocks.forEach(function(bk){if(bk[0]===i&&bk[1]>0){var tx=emveNote(cls,EMVE_CT,s.id,'t'+t+'_'+bk[2]);note='<td class="fc-nt fc-nt-'+bk[2]+'" rowspan="'+bk[1]+'"><span>'+bk[3]+' :-</span><p>'+(tx?E(tx):'')+'</p></td>';}});
+      var note='';blocks.forEach(function(bk){if(bk[0]===i&&bk[1]>0){var tx=emveNote(cls,EMVE_CT,s.id,'t'+t+'_'+bk[2])||emveNote(cls,EMVE_CT,s.id,'t'+(String(t)==='1'?2:1)+'_'+bk[2]);note='<td class="fc-nt fc-nt-'+bk[2]+'" rowspan="'+bk[1]+'"><span>'+bk[3]+' :-</span><p>'+(tx?E(tx):'')+'</p></td>';}});
       return '<tr><td class="c"><span class="fc-sn">'+(i+1)+'</span></td><td>'+E(subjName(sb))+'</td><td class="c">'+(is9?(m9===''?'':'<b>'+m9+'</b>'):(g?'<b class="fc-g '+gc(g)+'">'+g+'</b>':''))+'</td>'+note+'</tr>';
     }).join('');
     return '<div class="fc-page fc-term">'+
