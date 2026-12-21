@@ -4004,7 +4004,7 @@ function emveParseWorkload(rows){
     /* 9 वी, 10 वी गणित: वेळापत्रकातील 'Math' = गणित भाग 1 + भाग 2 (गुण वेगवेगळे) */
     if(t&&sb&&(c==='9'||c==='10')&&/^Maths?$/.test(sb)){['Math 1','Math 2'].forEach(function(m){if(!emveWorkload.some(function(w){return w.cls===c&&w.subject===m&&emveSameName(w.teacher,t);}))emveWorkload.push({teacher:t,subject:m,cls:c});});return;}
     /* 8 वी: इतिहास + भूगोल = एकच पेपर 'सामाजिक शास्त्रे' (Samaj) — दोन्ही शिक्षक गुण भरू शकतात; नोंदी इतिहास/भूगोल वेगळ्याच */
-    if(t&&sb&&c==='8'&&/^(History|Geography)$/.test(sb)&&!emveWorkload.some(function(w){return w.cls===c&&w.subject==='Samaj'&&emveSameName(w.teacher,t);}))emveWorkload.push({teacher:t,subject:'Samaj',cls:c});
+    if(t&&sb&&/^(8|7a|7b)$/.test(c)&&/^(History|Geography)$/.test(sb)&&!emveWorkload.some(function(w){return w.cls===c&&w.subject==='Samaj'&&emveSameName(w.teacher,t);}))emveWorkload.push({teacher:t,subject:'Samaj',cls:c});
     if(t&&sb&&c)emveWorkload.push({teacher:t,subject:sb,cls:c});
   });
 }
@@ -4012,7 +4012,9 @@ function emveParseWorkload(rows){
 function emveMkTc(cls,subj,tc){var n=[];if(tc)n.push(tc);else(emveWorkload||[]).forEach(function(w){if(w.cls===cls&&w.subject===subj&&!n.some(function(x){return emveSameName(x,w.teacher);}))n.push(w.teacher);});return n.map(function(x){return emveFullName(x);}).join(', ');}
 function emveSameName(a,b){return String(a||'').replace(/\s+/g,' ').trim().toLowerCase()===String(b||'').replace(/\s+/g,' ').trim().toLowerCase();}
 /* subjects that get marks in a class (only ones that appear on the progress card); teacher = only own */
-function emveMk8Skip(cls,sb){return cls==='8'&&(sb==='History'||sb==='Geography');}
+function emveMk8Skip(cls,sb){return /^(8|7a|7b)$/.test(cls)&&(sb==='History'||sb==='Geography');}
+/* 7 वी सामाजिक शास्त्रे: marks stay in the History tab (already filled there before the subjects were joined) */
+function emveMk5Sb(cls,sb){return (cls==='7a'||cls==='7b')&&sb==='Samaj'?'History':sb;}
 function emveClassSubjects(cls,teacher,all){
   var out=[];
   (emveWorkload||[]).forEach(function(w){
@@ -4048,7 +4050,7 @@ getMk=function(sId,cls,subj,exam){
 };
 function emveMarksTabs(cls,sb){
   if(getCtype(cls)==='high')return ['marks_'+cls+'_'+sb.replace(/\s+/g,'_').replace(/[^a-zA-Z0-9_]/g,'X')];
-  return ['mk5_t1_'+cls+'_'+sb.replace(/[^a-zA-Z0-9]/g,'X'),'mk5_t2_'+cls+'_'+sb.replace(/[^a-zA-Z0-9]/g,'X')];
+  var sb5=emveMk5Sb(cls,sb).replace(/[^a-zA-Z0-9]/g,'X');return ['mk5_t1_'+cls+'_'+sb5,'mk5_t2_'+cls+'_'+sb5];
 }
 /* 5 वी परिसर अभ्यास: marks saved earlier in the old part lists (भाग 1 / भाग 2) show in the joint subject.
    A box empty in the joint list takes the part mark (both parts filled = average). Old part lists are never changed. */
@@ -4276,7 +4278,7 @@ function save5Marks(cls,subj,term,auto){
   var header=['sId','cls','subj'].concat(allFields.map(function(f){return pfx+f.key;})).concat(['ह.क्र.','नाव']);
   var rows=[header];
   getStds(cls).forEach(function(s){var row=[s.id,cls,subj];allFields.forEach(function(f){row.push(getMk(s.id,cls,subj,pfx+f.key));});row.push(s.roll||'',s.name||'');rows.push(row);});
-  emveAsPost('mk5_t'+term+'_'+cls+'_'+subj.replace(/[^a-zA-Z0-9]/g,'X'),rows,'#mk-wrap',!auto,null);
+  emveAsPost('mk5_t'+term+'_'+cls+'_'+emveMk5Sb(cls,subj).replace(/[^a-zA-Z0-9]/g,'X'),rows,'#mk-wrap',!auto,null);
 }
 function secRProg(){
   var isA=(curRole==='super'||curRole==='mukh');
@@ -4439,7 +4441,7 @@ function emveNtParisarFill(cls,have,cb){
 var emvePg={term:1,view:'tc',items:null,loading:false,open:{},at:'',done:0,total:0,fterm:0};
 var EMVE_PG_K=[['mk','गुण'],['nt','विषय नोंदी'],['vs','वर्गशिक्षक नोंदी'],['att','हजेरी'],['info','परिचय']];
 function emvePg58(cls){return getCtype(cls)!=='high';}
-function emvePgMkTab(cls,sb,t){return emvePg58(cls)?'mk5_t'+t+'_'+cls+'_'+sb.replace(/[^a-zA-Z0-9]/g,'X'):emveMarksTabs(cls,sb)[0];}
+function emvePgMkTab(cls,sb,t){return emvePg58(cls)?'mk5_t'+t+'_'+cls+'_'+emveMk5Sb(cls,sb).replace(/[^a-zA-Z0-9]/g,'X'):emveMarksTabs(cls,sb)[0];}
 function emvePgNtPar(cls,sb){return sb==='Parisar'&&/^5/.test(cls);}
 function emvePgAddNt(add,cls,sb){add(emveNotesTab(cls,sb));if(emvePgNtPar(cls,sb)){add(emveNotesTab(cls,'Parisar 1'));add(emveNotesTab(cls,'Parisar 2'));}}
 /* joint 5 वी परिसर notes: a student not yet in the joint list counts with the old part note (भाग 1, else भाग 2) */
