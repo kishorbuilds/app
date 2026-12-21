@@ -3309,7 +3309,7 @@ function renderAttList(){
       '<span class="att-in"><small>हजर</small><input type="number" inputmode="numeric" min="0" max="31" step="1" class="atti" data-action="attin" data-sid="'+s.id+'" value="'+(v===''||!hasWd?'':v)+'" placeholder="'+(hasWd?nwd:'')+'"'+(can&&hasWd?'':' disabled')+'><small class="att-p" data-sid="'+s.id+'">गैरहजर <b>'+(hasWd?(v===''?0:nwd-v):'?')+'</b></small></span></div>';}).join('');
   w.innerHTML=(wd===''||wd==null?'<div class="alert aw"><div>⚠️ '+ml+' महिन्याचे कामाचे दिवस अजून भरलेले नाहीत (वर भरा).</div></div>':'')+
     '<div class="att-top"><span><b>'+ml+'</b> · कामाचे दिवस <b>'+(hasWd?wd:'—')+'</b> · जतन '+filled+' / '+st.length+'</span></div>'+
-    '<div style="font-size:.82rem;color:var(--mt);margin:4px 0 8px;"><b>हजर दिवस</b> लिहा. रिकामी चौकट = पूर्ण हजर ('+(hasWd?wd:'…')+'). गैरहजर दिवस app मोजते. Enter = पुढचा विद्यार्थी.'+(can&&hasWd?'<br><button type="button" class="btn" data-action="attswap" style="margin-top:6px;padding:5px 10px;font-size:.8rem;">⇄ आधी गैरहजरच्या जागी हजर दिवस भरले होते? आकडे उलटे करा</button>':'')+'</div>'+
+    '<div style="font-size:.82rem;color:var(--mt);margin:4px 0 8px;"><b>हजर दिवस</b> लिहा. रिकामी चौकट = पूर्ण हजर ('+(hasWd?wd:'…')+'). गैरहजर दिवस app मोजते. Enter = पुढचा विद्यार्थी.'+'</div>'+
     '<div class="fee-rows">'+rows+'</div>'+
     (can&&hasWd?'<button class="btn bp" data-action="attsave" style="margin-top:12px;width:100%;">हजेरी जतन करा</button>':'');
   emveAttCheck();
@@ -3319,12 +3319,6 @@ function emveAttCheck(){
   [].slice.call(document.querySelectorAll('input.atti')).forEach(function(x){var v=String(x.value).trim();var over=v!==''&&(!/^\d+$/.test(v)||+v>wd);x.classList.toggle('bad',over);if(over)bad++;
     var p=document.querySelector('.att-p[data-sid="'+x.getAttribute('data-sid')+'"] b');if(p)p.textContent=over?'✗':(v===''?0:wd-(+v));});
   return bad;
-}
-function emveAttSwap(){
-  var m=(emveAttCtx&&emveAttCtx.m)||'',wd=emveWD[m];if(wd===''||wd==null)return;wd=emveNum(wd);
-  if(!confirm('या महिन्याचे सर्व आकडे उलटे होतील: हजर = '+wd+' − आताचा आकडा. नंतर तपासून "हजेरी जतन करा" दाबा. करायचे?'))return;
-  [].slice.call(document.querySelectorAll('input.atti')).forEach(function(x){var v=String(x.value).trim();var n=v===''?0:+v;if(!/^\d+$/.test(String(n))||n>wd)return;x.value=wd-n;emveAsTouch(x);});
-  emveAttCheck();emveAsSoon(800);
 }
 function emveAttFull(){
   var m=(document.getElementById('att-m')||{}).value,wd=emveWD[m];if(!wd)return;
@@ -6740,7 +6734,6 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='feecreate'){emveFeeCreate();break;}
         else if(act==='attwdsave'){emveAttWDSave();break;}
         else if(act==='attfull'){emveAttFull();break;}
-        else if(act==='attswap'){emveAttSwap();break;}
         else if(act==='attsave'){emveAttSave(false);break;}
         else if(act==='pgterm'){emvePg.term=parseInt(el.getAttribute('data-t'),10)||1;emvePgStart(false);break;}
         else if(act==='pgview'){emvePg.view=el.getAttribute('data-v')||'tc';emvePg.open={};emvePgRender();break;}
