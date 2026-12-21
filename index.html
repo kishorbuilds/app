@@ -4506,7 +4506,7 @@ function emvePgBuild(t,data){
   var months=mk.filter(function(k,i){return (t===1?i<5:i>=5)&&i<cur&&wd[k];});
   CLASSES.forEach(function(c){
     var ct=emvePgCT(c.id)||{k:'_none',n:'वर्गशिक्षक नेमलेले नाहीत'},r;
-    if(emvePg58(c.id)){r=cnt(c.id,data[emveNotesTab(c.id,EMVE_CT)],function(o){var x=0;EMVE_CT_F.forEach(function(f){if(v(o,'t'+t+'_'+f[0]))x++;});return x===EMVE_CT_F.length?1:0;});items.push({cls:c.id,kind:'vs',sb:'',tc:ct,d:r.d,n:r.n,err:r.err});}
+    if(emvePg58(c.id)){r=cnt(c.id,data[emveNotesTab(c.id,EMVE_CT)],function(o){var x=0;EMVE_CT_F.forEach(function(f){if(v(o,'t1_'+f[0])||v(o,'t2_'+f[0]))x++;});return x===EMVE_CT_F.length?1:0;});items.push({cls:c.id,kind:'vs',sb:'',tc:ct,d:r.d,n:r.n,err:r.err});}
     if(months.length){r=cnt(c.id,data['att_'+c.id],function(o){var x=0;months.forEach(function(k){if(v(o,k))x++;});return x;},months.length);items.push({cls:c.id,kind:'att',sb:'',tc:ct,d:r.d,n:r.n,err:r.err});}
     r=cnt(c.id,data['info_'+c.id],function(o){var x=0;EMVE_INFO_F.forEach(function(f){if(v(o,f[0]))x++;});return x;},EMVE_INFO_F.length,emveInfoKeyOf);
     items.push({cls:c.id,kind:'info',sb:'',tc:ct,d:r.d,n:r.n,err:r.err});
