@@ -114,10 +114,11 @@ nav::-webkit-scrollbar{display:none;}
 nav.mnav{display:flex;align-items:center;}
 .nav-home{position:sticky;left:0;z-index:2;flex:none;margin:6px 2px 6px 8px;padding:8px 12px;border-radius:12px;border:1.5px solid #c7d2fe;background:#eef2ff;color:#3730a3;font-weight:800;font-size:.88rem;font-family:inherit;display:inline-flex;align-items:center;gap:6px;cursor:pointer;box-shadow:6px 0 10px rgba(255,255,255,.95);}
 .nav-home:active{transform:scale(.97);}
-.ni{display:flex;max-width:1400px;margin:0 auto;padding:0 10px;}
-.tab{padding:16px 20px;cursor:pointer;white-space:nowrap;font-size:1rem;font-weight:800;color:var(--mt);border-bottom:4px solid transparent;transition:all .2s;display:flex;align-items:center;gap:8px;}
-.tab:hover{color:var(--b);}
-.tab.on{color:var(--b);border-bottom-color:var(--b);}
+.ni{display:flex;align-items:center;gap:8px;max-width:1400px;margin:0 auto;padding:8px 10px;}
+.tab{flex:none;padding:9px 16px;cursor:pointer;white-space:nowrap;font-size:.95rem;font-weight:800;color:#334155;background:#f8fafc;border:1.5px solid var(--bdr);border-radius:999px;transition:all .2s;display:flex;align-items:center;gap:6px;}
+.tab:hover{color:var(--b);border-color:var(--b);}
+.tab.on{color:#fff;background:var(--b);border-color:var(--b);box-shadow:0 3px 10px rgba(37,99,235,.25);}
+@media(max-width:600px){.ni{gap:6px;padding:7px 8px;}.tab{padding:8px 13px;font-size:.88rem;}}
 
 main{max-width:1400px;margin:0 auto;padding:20px;}
 .card{background:rgba(255, 255, 255, 0.95);backdrop-filter:blur(10px);border-radius:24px;padding:28px;box-shadow:var(--sh);margin-bottom:24px;border:1px solid rgba(255,255,255,0.5);}
@@ -1678,7 +1679,7 @@ function buildTabs(){
     {id:'rprg',i:'&#x1F4C9;',l:'कामाची प्रगती',h:!(curRole==='super'||curRole==='mukh')},
     {id:'rprg',i:'&#x2705;',l:'माझे काम',h:!(curRole==='shik'&&curTc)},
     {id:'rm',i:'&#x270F;&#xFE0F;',l:'\u0917\u0941\u0923 \u0928\u094B\u0902\u0926\u0923\u0940',h:(curRole==='clerk')},
-    {id:'rctn',i:'&#x1F4DD;',l:'वर्गशिक्षक नोंदी',h:!emveCtnClasses().length},
+    {id:'rctn',i:'',l:'वर्गशिक्षक नोंदी',h:!emveCtnClasses().length},
     {id:'rnote',i:'&#x1F4DC;',l:'वर्णनात्मक नोंदी',h:(curRole==='clerk')},
     {id:'rbook',i:'&#x1F4C3;',l:'\u0928\u093F\u0915\u093E\u0932\u092A\u0924\u094D\u0930\u0915',h:(!isA && curRole!=='clerk')},
     {id:'rgos',i:'&#x1F4CB;',l:'श्रेणी गोषवारा',h:!(isA||curRole==='clerk'||(curRole==='shik'&&curTc&&curTc.classOf))},
@@ -1700,7 +1701,7 @@ function buildTabs(){
   if(first)showTab(first);
 }
 
-function showTab(id){document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on');});var tb=document.getElementById('tab-'+id);if(tb)tb.classList.add('on');curTab=id;var el=document.getElementById('mod-secs');if(!el)return;el.innerHTML='<div style="padding:30px;text-align:center;color:var(--mt);font-weight:700;font-size:1.1rem;">&#x23F3; \u0932\u094B\u0921...</div>';setTimeout(function(){renderSec(id);},60);}
+function showTab(id){document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on');});var tb=document.getElementById('tab-'+id);if(tb){tb.classList.add('on');try{tb.scrollIntoView({block:'nearest',inline:'center'});}catch(e){}}curTab=id;var el=document.getElementById('mod-secs');if(!el)return;el.innerHTML='<div style="padding:30px;text-align:center;color:var(--mt);font-weight:700;font-size:1.1rem;">&#x23F3; \u0932\u094B\u0921...</div>';setTimeout(function(){renderSec(id);},60);}
 
 function renderSec(id){
   var el=document.getElementById('mod-secs');if(!el)return;
@@ -4587,7 +4588,7 @@ function secRNote(){
   if(settings.marksLocked&&curRole==='shik')return '<div class="alert aw"><div>&#x1F512;</div><div><strong>गुण नोंदणी बंद आहे</strong></div></div>';
   if(!emveWorkload){emveWithWorkload(function(){var el=document.getElementById('mod-secs');if(el&&curTab==='rnote')el.innerHTML=secRNote();});return '<div style="padding:30px;text-align:center;color:var(--mt);font-weight:700;">⏳ लोड होत आहे…</div>';}
   var tCls=isA?null:emveTeacherClasses(curTc.ttName||curTc.name);
-  var avail=CLASSES.filter(function(c){return c.type!=='high'&&(isA||tCls.indexOf(c.id)>=0||emveIsCT(c.id));});
+  var avail=CLASSES.filter(function(c){return c.type!=='high'&&(isA||tCls.indexOf(c.id)>=0);});
   if(!avail.length)return '<div class="alert ai"><div>&#x2139;&#xFE0F;</div><div>वर्णनात्मक नोंदी फक्त 5 ते 8 वी साठी आहेत. तुमचे या वर्गांचे विषय नाहीत.</div></div>';
   var clsOpts=avail.map(function(c){return '<option value="'+c.id+'">'+c.label+'</option>';}).join('');
   return '<div class="card"><div class="ct">&#x1F4DC; वर्णनात्मक नोंदी</div>'+
@@ -4615,7 +4616,7 @@ function onNtCls(){
   var cls=(document.getElementById('nt-cls')||{}).value||'';var sel=document.getElementById('nt-subj');if(!sel)return;
   if(sel.getAttribute('data-ct')){loadNoteTable();return;}
   var subjs=cls?emveNoteSubjects(cls,(curRole==='shik'&&curTc)?(curTc.ttName||curTc.name):''):[];
-  sel.innerHTML='<option value="">निवडा</option>'+(cls&&emveIsCT(cls)?'<option value="'+EMVE_CT+'">वर्गशिक्षक नोंदी (४ रकाने)</option>':'')+subjs.map(function(s){return '<option value="'+s+'">'+emveSubjLabel(cls,s)+'</option>';}).join('');
+  sel.innerHTML='<option value="">निवडा</option>'+(cls&&emveIsCT(cls)?'':'')+subjs.map(function(s){return '<option value="'+s+'">'+emveSubjLabel(cls,s)+'</option>';}).join('');
   var w=document.getElementById('nt-wrap');if(w)w.innerHTML='';
 }
 function loadNoteTable(){
