@@ -958,6 +958,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .cat-st th,.cat-st td{border:1px solid #d1d5db;padding:6px 8px;}
 .cat-st th{background:#eef2ff;font-weight:800;}
 .cat-st tr.b td{font-weight:800;background:#f8fafc;}
+#cat-view{position:fixed;inset:0;z-index:9000;background:#4b5563;display:flex;flex-direction:column;}
+#cat-view .cv-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:#fff;}
+#cat-view #cat-root.cv-in{position:static;z-index:auto;background:transparent;flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px;}
+#cat-view .cv-w{margin:0 auto 10px;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);}
+#cat-view .cv-p{transform-origin:0 0;width:210mm;}
+@media print{#cat-view{display:none!important;}}
 #emve-print-root{display:none;}
 #emve-print-root.ep-measure{display:block;position:absolute;left:-99999px;top:0;visibility:hidden;}
 #emve-print-root{font-family:'Noto Sans Devanagari','Mukta',Arial,sans-serif;color:#000;background:#fff;}
@@ -3317,7 +3323,7 @@ function emveAttEnsure(cls,done){
   if(emveAttLoaded[cls])fin(true);else emveAttLoadCls(cls,fin);
 }
 function secRAtt(){
-  var isA=emveAttIsAdm(),mine=curTc?normalizeClass(curTc.classOf):'',cat=emveCatCan()?secCatCard():'';
+  var isA=emveAttIsAdm(),mine=curTc?normalizeClass(curTc.classOf):'',cat=emveCatCan()?secCatCard():secCatViewCard();
   if(!isA&&!mine)return cat||noAccess();
   var cl=isA?CLASSES:CLASSES.filter(function(c){return c.id===mine;});
   var cur=emveAttCurMonth();
@@ -3418,6 +3424,9 @@ var EMVE_CAT_ROWS=25,EMVE_CAT_TOP=2.5,EMVE_CAT_HD=45.5,EMVE_CAT_RH=9.62; /* list
 function emveCatW(lines){var w=[];for(var i=1;i<lines.length;i++)w.push(+(lines[i]-lines[i-1]).toFixed(2));return w;}
 function emveCatKey(t){return String(t||'').toLowerCase().replace(/^(mr|mrs|ms|shri|shrimati)\.?\s+/,'').replace(/\s+/g,' ').trim();}
 function emveCatUsers(){var v=String(settings.cat_users==null?'':settings.cat_users).trim();return (v||'gorde').split(',').map(emveCatKey).filter(function(x){return x;});}
+/* class teachers see their own class catalogue on screen (no PDF); the catalogue people see all classes and print */
+function emveCatOwn(){return curRole==='shik'&&curTc?normalizeClass(curTc.classOf):'';}
+function emveCatCanView(cls){return emveCatCan()||(!!cls&&emveCatOwn()===cls);}
 function emveCatCan(){
   if(curRole!=='shik'||!curTc)return false;
   var a=emveCatKey(curTc.ttName),b=emveCatKey(curTc.name),L=emveCatUsers();
@@ -3460,7 +3469,7 @@ function emveCatSumData(cls,k){
 }
 function emveCatSum(){
   var cls=(document.getElementById('cat-cls')||{}).value,k=(document.getElementById('cat-m')||{}).value,w=document.getElementById('cat-sum');
-  if(!cls||!k||!w||!emveCatCan())return;
+  if(!cls||!k||!w||!emveCatCanView(cls))return;
   w.innerHTML='<div style="padding:10px;color:var(--mt);">⏳ हजेरी आणत आहे…</div>';
   emveAttLoadWD(function(ok0){emveAttLoadCls(cls,function(ok1){
     if(!ok0||!ok1){w.innerHTML='<div class="alert" style="background:#fef2f2;border:2px solid #fca5a5;color:#991b1b;margin-top:6px;" style="margin-top:10px;"><div>❌</div><div>हजेरी आणता आली नाही (Internet?).</div></div>';return;}
@@ -3476,6 +3485,39 @@ function emveCatSum(){
       '</tbody></table></div>'+
       '<div style="font-size:.78rem;color:var(--mt);margin-top:6px;">मुले '+R.n[0]+', मुली '+R.n[1]+'. सरासरी = एकूण ÷ '+wd+' कामाचे दिवस (दोन दशांशांपर्यंत, पूर्ण न करता). आजारी ॲपमध्ये नोंदत नाही. फक्त पाहण्यासाठी, प्रिंट होत नाही.</div>';
   });});
+}
+/* view-only card for a class teacher (own class, no PDF button) */
+function secCatViewCard(){
+  var own=emveCatOwn(),cur=emveCatDefMonth();if(!own)return '';
+  return '<div class="card"><div class="ct">📄 माझ्या वर्गाचा मासिक कॅटलॉग</div>'+
+    '<div style="font-size:.82rem;color:var(--mt);margin-bottom:8px;">ऑफिसच्या नमुन्याप्रमाणे सर्व पाने फक्त पाहण्यासाठी. प्रिंट ऑफिसकडून होते.</div>'+
+    '<div class="fg2"><div class="fg"><label>वर्ग</label><select id="cat-cls"><option value="'+own+'">'+emveEsc(emveClsLabel(own))+'</option></select></div>'+
+    '<div class="fg"><label>कोणत्या महिन्यासाठी</label><select id="cat-m">'+EMVE_ATT_M.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===cur?' selected':'')+'>'+m[1]+' '+emveCatYear(m[0])+'</option>';}).join('')+'</select></div></div>'+
+    '<button class="btn bp" data-action="catview" style="width:100%;margin-top:6px;">👁 कॅटलॉग पहा</button>'+
+    '<button class="btn bo" data-action="catsum" style="width:100%;margin-top:8px;">📊 महिन्याचा हजेरी गोषवारा पहा</button>'+
+    '<div id="cat-sum"></div><div id="cat-msg"></div></div>';
+}
+function emveCatViewClose(){var v=document.getElementById('cat-view');if(v)v.parentNode.removeChild(v);document.body.style.overflow='';}
+function emveCatView(){
+  var cls=(document.getElementById('cat-cls')||{}).value,k=(document.getElementById('cat-m')||{}).value,msg=document.getElementById('cat-msg');
+  if(!cls||!k||!emveCatCanView(cls))return;
+  emveShowLoader('कॅटलॉग तयार होत आहे…');
+  var fail=function(t){emveHideLoader();toast(t||'कॅटलॉग उघडला नाही. Internet तपासा.','err');};
+  emveWithWorkload(function(){emveAttLoadCls(cls,function(ok1){emveInfoLoad(cls,function(){
+    if(!ok1){fail('हजेरी आणता आली नाही (Internet?).');return;}
+    var D=emveCatData(cls,k);
+    if(!D.st.length){fail('या वर्गात विद्यार्थी नाहीत.');return;}
+    if(msg)msg.innerHTML=D.warn.length?'<div class="alert aw" style="margin-top:10px;"><div>⚠️</div><div>'+D.warn.map(emveEsc).join('<br>')+'</div></div>':'';
+    emveCatFont(function(){emveCatLogo(function(){
+      emveHideLoader();emveCatViewClose();
+      var v=document.createElement('div');v.id='cat-view';
+      v.innerHTML='<div class="cv-bar"><b>'+emveEsc(emveClsLabel(cls)+' · '+D.mon)+'</b><button class="btn bo bsm" data-action="catviewclose">✕ बंद करा</button></div><div id="cat-root" class="cv-in"></div>';
+      document.body.appendChild(v);document.body.style.overflow='hidden';
+      var root=document.getElementById('cat-root'),W=Math.min(root.clientWidth-16,900),sc=W/793.7;
+      root.innerHTML=emveCatPages(D).map(function(h){return '<div class="cv-w" style="width:'+W+'px;height:'+Math.ceil(1122.5*sc)+'px;"><div class="cv-p" style="transform:scale('+sc+');">'+h+'</div></div>';}).join('');
+      var pg=root.querySelectorAll('.cpg');for(var i=0;i<pg.length;i++)emveCatFit(pg[i]);
+    });});
+  });});});
 }
 function emveCatUsersOpen(){
   var w=document.getElementById('cat-msg');if(!w)return;
@@ -7163,6 +7205,8 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='attsave'){emveAttSave(false);break;}
         else if(act==='catprint'){emveCatPrint();break;}
         else if(act==='catsum'){emveCatSum();break;}
+        else if(act==='catview'){emveCatView();break;}
+        else if(act==='catviewclose'){emveCatViewClose();break;}
         else if(act==='catusers'){emveCatUsersOpen();break;}
         else if(act==='catuserssave'){emveCatUsersSave();break;}
         else if(act==='pgterm'){emvePg.term=parseInt(el.getAttribute('data-t'),10)||1;emvePgStart(false);break;}
