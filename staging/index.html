@@ -907,6 +907,53 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #emve-upd .emve-upd-go{flex:none;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;font-size:.92rem;padding:9px 14px;font-family:inherit;}
 #emve-upd .emve-upd-x{flex:none;border:0;background:none;color:#cbd5e1;font-size:1.1rem;padding:4px 6px;font-family:inherit;}
 @media print{#emve-upd{display:none!important;}}
+/* मासिक कॅटलॉग pages (rendered to PDF, millimetre layout as in the office file) */
+#cat-root{position:fixed;left:0;top:0;z-index:-5;background:#fff;}
+#cat-root .cpg{position:relative;width:210mm;height:297mm;background:#fff;overflow:hidden;font-family:'Mukta','Noto Sans Devanagari',sans-serif;color:#111;font-weight:700;line-height:1.2;letter-spacing:0;}
+#cat-root .cpg *{box-sizing:border-box;}
+#cat-root table{position:absolute;border-collapse:separate;border-spacing:0;table-layout:fixed;border-top:1.2px solid #111;border-left:1.2px solid #111;}
+#cat-root td{border:0;border-right:1.2px solid #111;border-bottom:1.2px solid #111;padding:.7mm .4mm 0;text-align:center;vertical-align:middle;overflow:hidden;font-size:11pt;line-height:1.35;font-weight:700;}
+#cat-root .cg td,#cat-root td.cg{background:#f0f1f3;}
+#cat-root .ch td{background:#eceef0;}
+#cat-root .c-abs{position:absolute;white-space:nowrap;margin-top:.7mm;}
+#cat-root .c-ctr{position:absolute;left:27.5mm;width:174mm;text-align:center;white-space:nowrap;margin-top:.7mm;}
+#cat-root .c-box{position:absolute;border:1.2px solid #111;}
+#cat-root .c-logo{position:absolute;left:24mm;top:10.8mm;width:23.5mm;height:31.5mm;object-fit:contain;}
+#cat-root .c-shadow{position:absolute;left:9mm;top:37.5mm;width:54mm;height:9mm;}
+#cat-root .c-t1{font-size:16pt;font-weight:800;}
+#cat-root .cl{font-size:11pt;white-space:nowrap;letter-spacing:-.1pt;}
+#cat-root .cft{text-align:left;padding-left:1.5mm;font-size:12.5pt;}
+#cat-root .cv{font-size:12pt;}
+#cat-root .c-list td{font-size:13.5pt;}
+#cat-root .c-list .ch td{font-size:17pt;line-height:1.3;}
+#cat-root .c-list td.cs{font-size:12pt;}
+#cat-root .c-list td.cn{text-align:left;padding-left:1mm;white-space:nowrap;font-size:13pt;}
+#cat-root .c-att td{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:400;font-size:11pt;padding:0;}
+#cat-root .c-att td.c-rn{text-align:left;padding-left:.3mm;}
+#cat-root .c-att td.c-ys{font-weight:700;}
+#cat-root .c-att td.c-utt{font-family:'Mukta','Noto Sans Devanagari',sans-serif;font-size:34pt;font-weight:800;color:#0a0a35;}
+#cat-root td.c-rotc{position:relative;}
+#cat-root .c-rot{position:absolute;left:50%;top:34.2mm;width:34mm;height:5mm;line-height:5mm;transform-origin:0 0;transform:rotate(-90deg) translateY(-50%);text-align:left;white-space:nowrap;font-family:'Mukta','Noto Sans Devanagari',sans-serif;font-weight:700;font-size:10.5pt;}
+#cat-root .c-t2{font-size:25pt;font-weight:800;padding-left:25mm;}
+#cat-root .c-mahe{text-align:left;vertical-align:top;padding:2.2mm 1.5mm;font-size:12pt;}
+#cat-root .c-sh td{font-size:12pt;}
+#cat-root td.c-small{font-size:9.5pt;}
+#cat-root td.c-sb{font-size:15pt;}
+#cat-root td.c-tc{text-align:left;padding-left:1.6mm;font-size:13.5pt;}
+#cat-root .c-t3{font-size:15pt;font-weight:800;}
+#cat-root .c-tiny td{font-size:6pt;}
+#cat-root .c-sm td{font-size:10.5pt;}
+#cat-root .c-daily td{font-size:10pt;padding:0;}
+#cat-root .c-daily td.c-dl{font-size:9pt;}
+#cat-root .c-su{font-size:15pt;text-decoration:underline;letter-spacing:.4pt;}
+#cat-root .c-sul{position:absolute;left:18mm;top:0;width:184mm;height:210mm;font-size:12.6pt;}
+#cat-root .c-ln{position:absolute;left:0;white-space:nowrap;line-height:6mm;}
+#cat-root .c-t2h tr:first-child td{font-size:10.5pt;line-height:1.3;}
+#cat-root .c-p7h td{font-size:11pt;}
+#cat-root td.c-half{padding:0;vertical-align:top;}
+#cat-root td.c-half div{background:#f0f1f3;border-bottom:1.2px solid #111;}
+#cat-root td.nb{border-bottom:0;position:relative;overflow:visible;vertical-align:top;padding:0;}
+#cat-root .c-span{position:absolute;left:0;top:0;right:0;z-index:1;display:flex;align-items:center;justify-content:center;text-align:center;padding-top:.7mm;}
 #emve-print-root{display:none;}
 #emve-print-root.ep-measure{display:block;position:absolute;left:-99999px;top:0;visibility:hidden;}
 #emve-print-root{font-family:'Noto Sans Devanagari','Mukta',Arial,sans-serif;color:#000;background:#fff;}
@@ -3266,11 +3313,11 @@ function emveAttEnsure(cls,done){
   if(emveAttLoaded[cls])fin(true);else emveAttLoadCls(cls,fin);
 }
 function secRAtt(){
-  var isA=emveAttIsAdm(),mine=curTc?normalizeClass(curTc.classOf):'';
-  if(!isA&&!mine)return noAccess();
+  var isA=emveAttIsAdm(),mine=curTc?normalizeClass(curTc.classOf):'',cat=emveCatCan()?secCatCard():'';
+  if(!isA&&!mine)return cat||noAccess();
   var cl=isA?CLASSES:CLASSES.filter(function(c){return c.id===mine;});
   var cur=emveAttCurMonth();
-  return '<div class="card"><div class="ct">🗓️ कामाचे दिवस (सर्व वर्गांना सारखे)</div><div id="att-wd">⏳</div></div>'+
+  return cat+'<div class="card"><div class="ct">🗓️ कामाचे दिवस (सर्व वर्गांना सारखे)</div><div id="att-wd">⏳</div></div>'+
     '<div class="card"><div class="ct">✅ विद्यार्थ्यांचे हजर दिवस</div>'+
     '<div class="fg2"><div class="fg"><label>वर्ग</label><select id="att-cls">'+cl.map(function(c){return '<option value="'+c.id+'"'+(c.id===mine?' selected':'')+'>'+c.label+'</option>';}).join('')+'</select></div>'+
     '<div class="fg"><label>महिना</label><select id="att-m">'+EMVE_ATT_M.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===cur?' selected':'')+'>'+m[1]+'</option>';}).join('')+'<option value="all">संपूर्ण वर्ष (फक्त पाहणे)</option></select></div></div>'+
@@ -3358,6 +3405,317 @@ function emveAttSave(silent){
   var rows=[['sId','नाव'].concat(EMVE_ATT_M.map(function(x){return x[0];}))];
   getStds(cls).forEach(function(s){rows.push([s.id,s.name].concat(EMVE_ATT_M.map(function(x){return emveAttGet(cls,s.id,x[0]);})));});
   emveAsPost('att_'+cls,rows,'#att-wrap',!silent,function(){if(!silent){toast('हजेरी जतन झाली ✅');if(emveAttCtx&&emveAttCtx.cls===cls&&emveAttCtx.m===m)renderAttList();}});
+}
+/* ---------- मासिक कॅटलॉग (मासिक नोंदणी पत्रक) — office format as is, A4 portrait, back to back ----------
+   Pages: 1 नोंदणी पत्रक · then per 25 students: विद्यार्थी यादी + उपस्थिती (rows on the same level) · अभ्यासक्रम · ई.बी.सी./वयोगट/अल्पसंख्याक · सूचना.
+   Fixed millimetre layout (no fit/zoom) so the list row and its attendance row meet when printed at Actual size.
+   Only the teachers in settings cat_users (default Gorde) see it; they can change that list. */
+var EMVE_CAT_ROWS=25,EMVE_CAT_TOP=2.5,EMVE_CAT_HD=45.5,EMVE_CAT_RH=9.62; /* list page and attendance page share these, so row N sits at the same height on both */
+function emveCatW(lines){var w=[];for(var i=1;i<lines.length;i++)w.push(+(lines[i]-lines[i-1]).toFixed(2));return w;}
+function emveCatKey(t){return String(t||'').toLowerCase().replace(/^(mr|mrs|ms|shri|shrimati)\.?\s+/,'').replace(/\s+/g,' ').trim();}
+function emveCatUsers(){var v=String(settings.cat_users==null?'':settings.cat_users).trim();return (v||'gorde').split(',').map(emveCatKey).filter(function(x){return x;});}
+function emveCatCan(){
+  if(curRole!=='shik'||!curTc)return false;
+  var a=emveCatKey(curTc.ttName),b=emveCatKey(curTc.name),L=emveCatUsers();
+  return L.some(function(x){return x===a||x===b;});
+}
+function emveCatDefMonth(){var d=new Date(),i=d.getMonth();if(d.getDate()>=20)i=(i+1)%12;var k=['jan','feb','mar','apr','jun','jun','jul','aug','sep','oct','nov','dec'][i];return k;}
+function emveCatYear(k){var d=new Date(),ay=d.getMonth()>=4?d.getFullYear():d.getFullYear()-1;return /^(jan|feb|mar|apr)$/.test(k)?ay+1:ay;}
+function emveCatMonNo(k){return {jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12,jan:1,feb:2,mar:3,apr:4}[k]||0;}
+function secCatCard(){
+  var cur=emveCatDefMonth();
+  return '<div class="card"><div class="ct">📄 मासिक कॅटलॉग (प्रिंट)</div>'+
+    '<div style="font-size:.82rem;color:var(--mt);margin-bottom:8px;">ऑफिसच्या नमुन्याप्रमाणे सर्व पाने एका PDF मध्ये. विद्यार्थ्यांची माहिती, विषय शिक्षक व वर्षारंभापासूनचे हजर दिवस ॲप भरते. रोजची हजेरी पेनने.</div>'+
+    '<div class="fg2"><div class="fg"><label>वर्ग</label><select id="cat-cls">'+CLASSES.map(function(c){var own=curTc&&normalizeClass(curTc.classOf)===c.id;return '<option value="'+c.id+'"'+(own?' selected':'')+'>'+c.label+'</option>';}).join('')+'</select></div>'+
+    '<div class="fg"><label>कोणत्या महिन्यासाठी</label><select id="cat-m">'+EMVE_ATT_M.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===cur?' selected':'')+'>'+m[1]+' '+emveCatYear(m[0])+'</option>';}).join('')+'</select></div></div>'+
+    '<button class="btn bp" data-action="catprint" style="width:100%;margin-top:6px;">📄 कॅटलॉग PDF बनवा</button>'+
+    '<div style="font-size:.78rem;color:#92400e;margin-top:6px;">प्रिंट करताना <b>Actual size / 100%</b> निवडा (Fit to page नको) आणि दोन्ही बाजूंनी (back to back) छापा.</div>'+
+    '<button class="btn bo bsm" data-action="catusers" style="margin-top:8px;">👤 कॅटलॉग कोणाला दिसावा</button>'+
+    '<div id="cat-msg"></div></div>';
+}
+function emveCatUsersOpen(){
+  var w=document.getElementById('cat-msg');if(!w)return;
+  var L=emveCatUsers();
+  w.innerHTML='<div class="fee-fl" style="margin-top:10px;"><div style="font-weight:800;margin-bottom:6px;">👤 कॅटलॉग प्रिंट कोणाला दिसावा</div>'+
+    (TEACHERS||[]).filter(function(t){return !t.isMukh;}).map(function(t){var k=emveCatKey(t.ttName||t.name),on=L.indexOf(k)>=0||L.indexOf(emveCatKey(t.name))>=0;
+      return '<label style="display:flex;gap:8px;align-items:center;padding:4px 0;"><input type="checkbox" class="cat-u" data-k="'+emveAttr(k)+'"'+(on?' checked':'')+'> '+emveEsc(emveCatTc(t.ttName||t.name))+'</label>';}).join('')+
+    '<button class="btn bp bsm" data-action="catuserssave" style="margin-top:8px;">जतन करा</button></div>';
+}
+function emveCatUsersSave(){
+  var L=[].slice.call(document.querySelectorAll('.cat-u')).filter(function(x){return x.checked;}).map(function(x){return x.getAttribute('data-k');});
+  if(!L.length){toast('किमान एक शिक्षक निवडा.','err');return;}
+  var me=emveCatKey(curTc&&(curTc.ttName||curTc.name));
+  if(L.indexOf(me)<0&&!confirm('तुमचे नाव काढले तर तुम्हाला कॅटलॉग दिसणार नाही. पुढे जायचे?'))return;
+  settings.cat_users=L.join(',');syncSettings();toast('जतन झाले ✅');
+  var w=document.getElementById('cat-msg');if(w)w.innerHTML='';
+  if(L.indexOf(me)<0&&curMod)setTimeout(function(){location.reload();},800);
+}
+/* ---- data ---- */
+function emveCatDob(s){var t=emveDobTxt(s.dob),m=String(t).match(/^(\d{2})-(\d{2})-(\d{4})$/);return m?{d:+m[1],m:+m[2],y:+m[3],txt:m[1]+'/'+m[2]+'/'+m[3]}:null;}
+function emveCatAge(dob,k){if(!dob)return '';var Y=emveCatYear(k),M=emveCatMonNo(k),a=Y-dob.y;if(M<dob.m||(M===dob.m&&1<dob.d))a--;return a>0&&a<40?a:'';}
+function emveCatGender(s){var g=emveGenNorm(s.gender);return g==='मुलगा'?0:g==='मुलगी'?1:-1;}
+/* मागासवर्गीय तक्ता column: 1 बिगर, 2 SC, 3 ST, 4 VJ(A), 5 NT(B), 6 NT(C), 7 NT(D), 8 OBC, 9 SBC; -1 = cannot tell */
+function emveCatCatCol(s){
+  var raw=String(s.category||''),c=emveCatNorm(raw),x=raw.toUpperCase().replace(/[\s.()\-]/g,'');
+  if(!c&&/^VJNTA?$/.test(x))c='VJ(A)';
+  var map={'खुला':1,'EWS':1,'SC':2,'ST':3,'VJ(A)':4,'NT(B)':5,'NT(C)':6,'NT(D)':7,'OBC':8,'SBC':9};
+  return map[c]||-1;
+}
+/* अल्पसंख्याक column: 0 मुस्लीम 1 ख्रिश्चन 2 पारशी 3 शीख 4 इतर/बौद्ध; 9 = हिंदू (not counted); -1 = cannot tell */
+function emveCatRelCol(s){
+  var r=emveRelNorm(s.religion);if(!r)return -1;
+  if(r==='हिंदू')return 9;if(r==='मुस्लिम')return 0;
+  if(/ख्रि|christ/i.test(r))return 1;if(/पार|parsi/i.test(r))return 2;if(/शीख|sikh/i.test(r))return 3;if(/बौद्ध|बुद्ध|buddh|जैन|jain|इतर|other/i.test(r))return 4;
+  return -1;
+}
+/* subjects for अभ्यासक्रम: Workload rows of the class, office names, office order */
+var EMVE_CAT_SB=[['Marathi','मराठी'],['Hindi','हिंदी'],['English','इंग्रजी'],['Math','गणित'],['Maths','गणित'],['Math 1','गणित १'],['Math 2','गणित २'],
+  ['Science','विज्ञान'],['Science 1','विज्ञान'],['Science 2','विज्ञान'],['Parisar 1','परिसर १'],['Parisar 2','परिसर २'],['History','इतिहास'],['Geography','भूगोल'],
+  ['Samaj A','सामाजिक शास्त्रे'],['Art','कला'],['Arts','कला'],['Karya','कार्या.'],['Sports','शा. शि.'],['Jalsu','जलसुरक्षा'],['Defence','संरक्षणशास्त्र'],['MCC','एम.सी.सी.']];
+function emveCatSubjects(cls){
+  var out=[];
+  (emveWorkloadRaw||[]).forEach(function(r){
+    var t=String(r[0]||'').trim(),sb=String(r[1]||'').trim(),c=normalizeClass(r[2]);if(!t||!sb||c!==cls)return;
+    var ix=-1;for(var i=0;i<EMVE_CAT_SB.length;i++)if(EMVE_CAT_SB[i][0]===sb){ix=i;break;}if(ix<0)return;
+    var lb=EMVE_CAT_SB[ix][1],tn=emveCatTc(t);
+    var same=out.filter(function(o){return o.lb===lb;})[0];
+    if(same){if(same.tc.indexOf(tn)<0){
+      /* same office name, another teacher (9-10 विज्ञान भाग 1 / 2): keep apart */
+      if(/^Science [12]$/.test(sb)){same.lb=lb+' '+(same.sb==='Science 2'?'२':'१');out.push({sb:sb,ix:ix,lb:lb+' '+(sb==='Science 2'?'२':'१'),tc:[tn]});}
+      else same.tc.push(tn);}return;}
+    out.push({sb:sb,ix:ix,lb:lb,tc:[tn]});
+  });
+  out.sort(function(a,b){return a.ix-b.ix;});
+  return out;
+}
+/* print name: पूर्ण नाव from the teachers list, else the school's known print name, else as written */
+function emveCatTc(n){n=String(n||'').trim();if(!n)return '';var t=(TEACHERS||[]).filter(function(x){return emveSameName(x.name,n)||emveSameName(x.ttName,n);})[0];
+  if(t&&t.full)return t.full;return (t&&emveFullSug(t))||emveFullSug({ttName:n})||n;}
+function emveCatCT(cls){var t=(TEACHERS||[]).filter(function(x){return normalizeClass(x.classOf)===cls;})[0];return t?emveCatTc(t.ttName||t.name):'';}
+/* ---- pages (sizes in mm, measured from the office PDF) ---- */
+function emveCatE(v){return emveEsc(String(v==null?'':v));}
+function emveCatCols(ws){return '<colgroup>'+ws.map(function(w){return '<col style="width:'+w+'mm">';}).join('')+'</colgroup>';}
+function emveCatPage1(D){
+  var lbl=function(t){return t.split('|').join('<br>');};
+  var grp=[['मोफत|शिक्षण',7.3,7.31],['प्राथमिक|शिक्षक',7.3,7.31],['माध्यमिक|शिक्षक',7.3,7.31],['आजी/माजी|शिक्षक',7.24,9.54],['बी.सी.',7.3,7.31]];
+  /* a label over two rows without rowspan (the PDF renderer paints rowspan cells wrongly) */
+  var span=function(h,t){return '<div class="c-span" style="height:'+h+'mm">'+t+'</div>';};
+  var blank=function(n,g){var s='';for(var i=0;i<n;i++)s+='<td'+(g?' class="cg"':'')+'></td>';return s;};
+  var rows='';
+  grp.forEach(function(g){
+    rows+='<tr style="height:'+g[1]+'mm"><td class="cg cl nb">'+span(g[1]+g[2],lbl(g[0]))+'</td><td class="cl">मुले</td>'+blank(10,true)+'</tr>'+
+      '<tr style="height:'+g[2]+'mm"><td class="cg"></td><td class="cl">मुली</td>'+blank(10,false)+'</tr>';
+  });
+  rows+='<tr style="height:7.3mm"><td class="cg cl">एकूण</td><td class="cl">मुले</td><td class="cg nb"></td>'+blank(9,true)+'</tr>'+
+    '<tr style="height:8.36mm"><td></td><td class="cl">मुली</td><td class="cg"></td>'+blank(9,false)+'</tr>'+
+    '<tr style="height:8.55mm"><td colspan="6" class="cg cft">पटावरील संख्या :</td><td colspan="6" class="cg cft">सरासरी हजेरी:</td></tr>';
+  var t1='<table style="left:21.42mm;top:61.11mm;width:176.38mm;">'+emveCatCols([17.09,12.32,15.6,13.81,14.67,14.73,14.68,14.73,14.67,14.68,13.37,16.03])+
+    '<tr style="height:8.79mm"><td colspan="12" class="c-t1">विद्यार्थी संख्या</td></tr>'+
+    '<tr style="height:8.48mm"><td colspan="2" class="cg nb">'+span(23.34,'शुल्काप्रमाणे<br>विद्यार्थ्यांची वर्गवारीने<br>संख्या')+'</td><td class="nb">'+span(23.34,'महिन्याच्या<br>पहिल्या<br>दिवशीची<br>संख्या')+'</td><td colspan="4" class="cg">दाखल झाले</td><td colspan="4" class="cg">सोडून गेले</td><td class="cg nb">'+span(23.34,'महिन्याच्या<br>शेवटची<br>संख्या')+'</td></tr>'+
+    '<tr style="height:14.86mm"><td colspan="2" class="cg"></td><td></td><td>नवीन</td><td>इयत्ता<br>बदलुन</td><td>तुकडी<br>बदलून</td><td>शुल्क<br>बदलून</td><td>शुल्क<br>देऊन</td><td>इयत्ता<br>बदलुन</td><td>तुकडी<br>बदलून</td><td>शुल्क<br>बदलून</td><td class="cg"></td></tr>'+rows+'</table>';
+  var heads=['एकूण|विद्यार्थी','बिगर|मागासवर्ग','अनु.जाती|नवबौद्धांस|ह','अनु.जमा|ती S.T.','विमुक्त|जाती|V.J.A.','भटक्या|जमाती|N.T.B.','भटक्या|जमाती|N.T.C.','भटक्या|जमाती|N.T.D.','इतर मागास|वर्ग OBC','विशेष|मागास|प्रवर्ग','एकूण|मागास'];
+  var cl2=[21.17,28.91,37.08,45.19,54.48,61.48,70.27,77.76,86.06,94.1,101.84,108.78,116.89,124.75,132.86,140.04,149.08,157.62,165.86,173.66,182.7,190.5,198.86],cw=emveCatW(cl2);
+  var mv=D.mag;
+  var t2='<table class="c-t2h" style="left:21.17mm;top:205.91mm;width:177.69mm;">'+emveCatCols(cw)+
+    '<tr style="height:23.84mm">'+heads.map(function(h){return '<td colspan="2">'+lbl(h)+'</td>';}).join('')+'</tr>'+
+    '<tr style="height:16.84mm" class="cg">'+heads.map(function(){return '<td>मुले</td><td>मुली</td>';}).join('')+'</tr>'+
+    '<tr style="height:12.38mm">'+heads.map(function(h,i){return '<td class="cv">'+(mv?mv[i][0]:'')+'</td><td class="cv">'+(mv?mv[i][1]:'')+'</td>';}).join('')+'</tr></table>';
+  return '<div class="cpg">'+
+    (emveCatShadowUrl?'<img class="c-shadow" src="'+emveCatShadowUrl+'" alt="">':'')+'<img class="c-logo" src="'+(emveCatLogoUrl||'../Saraswati Logo.jpg')+'" alt="">'+
+    '<div class="c-ctr" style="top:11.6mm;font-size:12.5pt;">समता जोगेश्वरी मंडळाचे,</div>'+
+    '<div class="c-ctr" style="top:20.2mm;font-size:27pt;font-weight:800;">एकनाथ माध्यमिक विद्यालय, एरंडगाव</div>'+
+    '<div class="c-ctr" style="top:33.6mm;font-size:12.5pt;">ता. शेवगाव जि. अहिल्यानगर</div>'+
+    '<div class="c-abs" style="left:98.3mm;top:42.2mm;font-size:13.5pt;">मासिक नोंदणी पत्रक</div>'+
+    '<div class="c-abs" style="left:149.4mm;top:42.2mm;font-size:13.5pt;">माहे: '+emveCatE(D.mon)+'</div>'+
+    '<div class="c-box" style="left:21.42mm;top:49.47mm;width:176.38mm;height:8.17mm;"></div>'+
+    '<div class="c-abs" style="left:53mm;top:50.6mm;font-size:14pt;">इयत्ता: '+emveCatE(D.std)+'</div>'+
+    '<div class="c-abs" style="left:81.8mm;top:50.6mm;font-size:14pt;">तुकडी : '+emveCatE(D.div)+'</div>'+
+    '<div class="c-abs" style="left:141mm;top:50.6mm;font-size:14pt;">वर्गशिक्षक: '+emveCatE(D.ct)+'</div>'+
+    t1+
+    '<div class="c-ctr" style="top:195.2mm;font-size:21pt;font-weight:800;">मागासवर्गीय विद्यार्थी माहिती तक्ता</div>'+
+    t2+
+    '<div class="c-abs" style="left:40.4mm;top:276.5mm;font-size:16pt;">वर्गशिक्षक</div>'+
+    '<div class="c-abs" style="left:165mm;top:276.5mm;font-size:16pt;">शाळाप्रमुख</div></div>';
+}
+function emveCatList(D,part){
+  var ws=emveCatW([18.7,35.04,53.86,71.01,85.93,114.53,124.69,131.75,181.09,203.75]),rows='';
+  for(var i=0;i<EMVE_CAT_ROWS;i++){var s=D.st[part*EMVE_CAT_ROWS+i];
+    rows+='<tr style="height:'+EMVE_CAT_RH+'mm"'+(i%2?' class="cg"':'')+'>'+(s?
+      '<td>'+emveCatE(s.regNo)+'</td><td class="cb">'+emveCatE(s.religion)+'</td><td class="cb">'+emveCatE(s.caste)+'</td><td class="cs">'+emveCatE(s.category)+'</td><td>'+emveCatE(s.dobTxt)+'</td><td>'+emveCatE(s.age)+'</td><td class="cb">'+emveCatE(s.roll)+'</td><td class="cn">'+emveCatE(s.name)+'</td><td class="cb">'+emveCatE(s.mother)+'</td>'
+      :'<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>')+'</tr>';}
+  return '<div class="cpg"><table class="c-list" style="left:18.7mm;top:'+EMVE_CAT_TOP+'mm;width:185.05mm;">'+emveCatCols(ws)+
+    '<tr style="height:'+EMVE_CAT_HD+'mm" class="ch"><td>नोंदणी<br>क्र.</td><td>धर्म</td><td>जात</td><td>प्रवर्ग</td><td>जन्मतारीख</td><td>वय</td><td>अ<br>क्र</td><td>विद्यार्थ्यांचे नाव</td><td>आईचे<br>नाव</td></tr>'+rows+'</table></div>';
+}
+function emveCatAtt(D,part){
+  var ws=emveCatW([14.8,19.94,25.01,30.15,35.23,40.37,45.5,50.58,55.72,60.86,65.93,71.07,76.21,81.29,86.43,91.5,96.64,101.78,106.86,112,117.13,122.21,127.35,132.49,137.56,142.7,147.84,152.92,158.06,163.2,168.27,173.41,178.55,183.63,191.06,199.41,205.36]),i,d;
+  var rot=function(t){return '<td class="c-rotc"><div class="c-rot">'+t+'</div></td>';};
+  var days='';for(d=1;d<=31;d++)days+='<td>'+d+'</td>';
+  var rows='';
+  for(i=0;i<EMVE_CAT_ROWS;i++){var s=D.st[part*EMVE_CAT_ROWS+i],cells='';for(d=0;d<31;d++)cells+='<td></td>';
+    rows+='<tr style="height:'+EMVE_CAT_RH+'mm"'+(i%2?' class="cg"':'')+'><td class="c-rn">'+(s?emveCatE(s.roll):'')+'</td>'+cells+'<td></td><td class="c-ys">'+(s&&s.ys!==''?s.ys:'')+'</td><td></td><td></td></tr>';}
+  return '<div class="cpg"><table class="c-att" style="left:14.8mm;top:'+EMVE_CAT_TOP+'mm;width:190.56mm;">'+emveCatCols(ws)+
+    '<tr style="height:'+(EMVE_CAT_HD-9.59).toFixed(2)+'mm"><td colspan="32" class="c-utt">उपस्थिती</td>'+rot('महिन्यातील ह.')+rot('वर्षारंभापासून ह.')+rot('एकूण ह. दि.')+rot('शेरा')+'</tr>'+
+    '<tr style="height:9.59mm" class="cg c-days"><td></td>'+days+'<td></td><td></td><td></td><td></td></tr>'+rows+'</table></div>';
+}
+function emveCatSyl(D){
+  var L=D.sb.slice(),n=Math.max(12,L.length),hs=[];
+  var H12=[21.86,21.91,20.8,20.13,21.91,21.86,21.91,21.86,21.85,18.39,18.7,18.32],tot=249.5,i;for(i=0;i<n;i++)hs.push(n===12?H12[i]:tot/n);
+  var rows='';
+  for(i=0;i<n;i++){var o=L[i],h=hs[i];
+    /* no rowspan here (the PDF renderer paints merged cells wrongly): the course cell holds its own upper half */
+    rows+='<tr style="height:'+h+'mm"><td class="c-sb">'+(o?emveCatE(o.lb):'')+'</td><td class="cg c-tc">'+(o?o.tc.map(emveCatE).join('<br>'):'')+'</td><td class="c-half"><div style="height:'+(h/2).toFixed(2)+'mm"></div></td><td class="cg"></td><td class="cg"></td></tr>';}
+  return '<div class="cpg"><table style="left:19.87mm;top:4.27mm;width:184.25mm;">'+emveCatCols([23.84,42.47,48.54,24.88,44.52])+
+    '<tr style="height:16.97mm"><td colspan="4" class="c-t2">अभ्यासक्रम</td><td class="c-mahe">माहे: '+emveCatE(D.mon)+'</td></tr>'+
+    '<tr style="height:18.69mm" class="c-sh"><td>विषय</td><td>विषय शिक्षक</td><td>ठरवलेला व पूर्ण केलेला<br>अभ्यासक्रम</td><td class="c-small">गृहपाठ, निबंध ,<br>प्रात्यक्षिक</td><td>सही</td></tr>'+rows+'</table></div>';
+}
+function emveCatP7(D){
+  var i,d,dash=function(v){return v==null?'':v;};
+  var ebc='<table class="c-p7" style="left:11.64mm;top:8.92mm;width:190.19mm;">'+emveCatCols([31.7,31.7,31.7,31.7,31.7,31.7])+
+    '<tr style="height:10.33mm"><td colspan="6" class="c-t3">इ. बी. सी. गैरहजेरीमुळे नामंजूर झालेली रक्कम</td></tr>'+
+    '<tr style="height:14.37mm" class="cg c-sh c-p7h"><td>अ. क्र.</td><td>विद्यार्थ्यांचे नाव</td><td>फी येणे</td><td>कोणत्या तिमाहीसाठी</td><td>ऑफिसमध्ये वसूल<br>झाल्याची तारीख</td><td>पुढील महिन्यात<br>ओढलेली बाकी</td></tr>'+
+    '<tr style="height:6.37mm" class="c-tiny"><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr><tr style="height:6.44mm" class="cg"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr style="height:6.38mm"><td></td><td></td><td></td><td></td><td></td><td></td></tr></table>';
+  var aw=[];for(i=0;i<18;i++)aw.push(10.566);
+  var ages='';for(i=10;i<=18;i++)ages+='<td colspan="2">'+i+' वर्षे</td>';
+  var mf='';for(i=0;i<9;i++)mf+='<td>मुले</td><td>मुली</td>';
+  var av='';for(i=0;i<9;i++)av+='<td class="cv">'+(D.age?D.age[i][0]:'-')+'</td><td class="cv">'+(D.age?D.age[i][1]:'-')+'</td>';
+  var age='<table class="c-sm" style="left:11.64mm;top:65.07mm;width:190.19mm;">'+emveCatCols(aw)+'<tr style="height:7.3mm">'+ages+'</tr><tr style="height:7.31mm">'+mf+'</tr><tr style="height:7.3mm">'+av+'</tr></table>';
+  var mg=['मुस्लीम','ख्रिश्चन','पारशी','शीख','इतर/बौद्ध','एकूण'],mh='',mm='',mvv='';
+  mg.forEach(function(g,j){mh+='<td colspan="3">'+g+'</td>';mm+='<td>मुले</td><td>मुली</td><td>एकूण</td>';
+    var r=D.min?D.min[j]:null;mvv+='<td class="cv">'+(r?r[0]:'-')+'</td><td class="cv">'+(r?r[1]:'-')+'</td><td class="cv">'+(r?r[2]:'-')+'</td>';});
+  var min='<table class="c-sm" style="left:11.64mm;top:98.87mm;width:190.19mm;">'+emveCatCols(aw)+'<tr style="height:6.56mm">'+mh+'</tr><tr style="height:6.57mm">'+mm+'</tr><tr style="height:6.56mm">'+mvv+'</tr></table>';
+  var dw=emveCatW([11.64,23.59,28.85,33.62,38.57,43.71,47.92,52.13,57.64,62.47,67.36,72.99,77.88,83.08,88.28,93.3,98.31,103.51,108.84,114.47,119.61,124.69,129.83,133.79,138.49,143.38,147.97,152.55,157.25,162.08,166.91,172.05,177.44,187.03,201.77]);
+  var lab=[['',7.87],['उपस्थित',14.85],['मुले',8.24],['मुली',11.45],['आजारी',13.62],['मुले',8.17],['मुली',11.52],['गैरहजर',15.17],['मुले',8.17],['मुली',11.51],['एकूण',11.52],['मुले',8.23],['मुली',11.46]];
+  var hd='<td></td>';for(d=1;d<=31;d++)hd+='<td>'+d+'</td>';hd+='<td>एकूण</td><td>सरासरी<br>उपस्थिती</td>';
+  var dr='';lab.forEach(function(l,j){var c='';for(d=0;d<33;d++)c+='<td></td>';dr+='<tr style="height:'+l[1]+'mm"'+(j%2===0?' class="cg"':'')+'><td class="c-dl">'+l[0]+'</td>'+c+'</tr>';});
+  var daily='<table class="c-daily" style="left:11.64mm;top:123.82mm;width:190.13mm;">'+emveCatCols(dw)+'<tr style="height:13.68mm">'+hd+'</tr>'+dr+'</table>';
+  return '<div class="cpg">'+ebc+
+    '<div class="c-ctr" style="top:55.4mm;font-size:17.5pt;font-weight:800;">वयोगटानुसार विद्यार्थ्यांची वर्गवारी</div>'+age+
+    '<div class="c-ctr" style="top:89.3mm;font-size:17.5pt;font-weight:800;">अल्पसंख्यांक विद्यार्थ्यांची संख्या--</div>'+min+daily+
+    '<div class="c-abs" style="left:170.5mm;top:284.6mm;font-size:15pt;">वर्गशिक्षक</div></div>';
+}
+var EMVE_CAT_SUCHANA=['१. या नोंदणी पत्रकातील प्रत्येक नोंद काळजीपूर्वक व बिनचूक करणे आवश्यक आहे. दुरुस्ती करणे गरजेचे असेल तर ती तांबड्या शाईने\nकरून शिक्षणांनी स्वाक्षरी करावी.',
+  '२. पेन्सिलने कोणतीही नोंद करू नये. नोंदी शिक्षकांनी स्वतः कराव्यात.',
+  '३. ठरलेल्या फी हाफत्याच्या दिवसापर्यंत जमलेल्या सर्व शुल्काचा भरणा शिक्षकांनी कार्यालयात केला पाहिजे. त्यापैकी काही भाग\nकोणत्याही कारणास्तव स्वतः जवळ ठेऊ नये. भरणा केलेली रक्कम वसुलीपेक्षा जास्त किंवा कमी होत काम नये.',
+  '४. फी हाफत्याच्या दिवशी दीड वाजण्यापूर्वी कचेरीत भरणा करावी.',
+  '५. भरणा स्वतः न करता इतरांकसून केल्यास त्याची जबाबदारी शिक्षकांवरच राहील.',
+  '६. शुल्क वसुलीची नोंद या पत्रकात करताच विद्यार्थ्यास छापील पावती द्यावी.',
+  '७. महिन्याच्या प्रारंभी पाटावरील विद्यार्थ्यांची संख्या मागील महिना अखेरच्या संख्येशी तंतोतंत जमली पाहिजे.',
+  '८. षन्मासिक शुल्क ज्या महिन्यात घ्यावयाचे असेल त्याच महिन्यात त्याची वसुली केली पाहिजे. न केल्यास मासिक शुल्कातून प्रथम\nकाढून घ्यावे. बाकी पूर्ण वसुली झाल्याखेरीज मासिक शुल्क जमा करू नये.',
+  '९. विशेष परवानगीशिवाय दोन महिन्यांची फी बाकी असणारास वर्गात बसू देऊ नये व पालकास लेखी कळवावे.',
+  '१०. उपस्थितीबद्दल ‘उ’, रजा ‘र’, गैरहजर ‘गै’, आजारी ‘आ’ अशी संक्षिप्त रूपे लिहावीत. तसेच E.B.C., B.C., P.T.W., F.F., S.T.W. या\nसंक्षिप्त रूपांचा जरूर तेथे उपयोग करावा.',
+  '११. वर्षारंभापासून हजर दिवस व महिन्यातील हजर दिवस यांची बेरीज पुढील महिन्याच्या हजेरीपटात मांडून ठेवावी. तसेच महिना अखेर\nयेणे बाकी असलेल्या विद्यार्थांच्या नावापुढे नवीन हजेरीपटात ती मांडून ठेवावी.',
+  '१२. विद्यार्थ्यांचे नोंदणी क्रमांक व वय हे वर्षातून दोनदा तरी तपासावीत.',
+  '१३. परवानगीशिवाय फार दिवस गैरहजर असणाऱ्या विद्यार्थ्यांच्या पालकास पत्रे पाठवावीत. सर्व विद्यार्थ्यांच्या पालकांचे पत्ते गुणपत्रकात\nउतरवून ठेवावेत. विद्यार्थ्यांची प्रगती व वर्तणूक याबाबत वेळोवेळी पालकास समक्ष अथवा पत्राद्वारे कळवीत जावे.',
+  '१४. महिना अखेरच्या दिवशी नोंदणी पत्रकाचे सर्व काम अभ्यासाचे वेळात वर्गात न करता, नेमून दिलेल्या वेळेतच केले पाहिजे. नवे नोंद\nपत्रक तयार करून पहिल्या तारखेस जुने कचेरीत परत दिले पाहिजे. प्रगती पुस्तके तीन तारखेपर्यंत पूर्ण करून मुख्याध्यापकांकडे\nपाठवावीत व पाच तारखेपर्यंत पालकांकडे पाठवावीत.',
+  '१५. हे नोंद पत्रक सुरक्षित जागी ठेवावे.'];
+/* line tops (mm) of the 23 printed lines in the office file */
+var EMVE_CAT_SUY=[16.3,23,32.2,41.4,48.2,57.3,67.1,75.7,84.8,94.1,100.7,109.8,119,125.9,135.1,141.7,150.8,160,166.7,175.8,182.6,189.3,198.5];
+function emveCatSuLines(){var L=[];EMVE_CAT_SUCHANA.forEach(function(x){x.split('\n').forEach(function(l){L.push(l);});});
+  return L.map(function(l,i){return '<div class="c-ln" style="top:'+(EMVE_CAT_SUY[i]-0.4).toFixed(1)+'mm">'+emveCatE(l)+'</div>';}).join('');}
+/* one font size for all lines so the widest line fits like in the office file */
+function emveCatFit(pg){var b=pg.querySelectorAll('.c-fitw');for(var i=0;i<b.length;i++){var box=b[i],ln=box.querySelectorAll('.c-ln'),mx=0,k;
+  for(k=0;k<ln.length;k++)mx=Math.max(mx,ln[k].scrollWidth);if(mx>box.clientWidth){var fs=parseFloat(getComputedStyle(box).fontSize);box.style.fontSize=(fs*box.clientWidth/mx*0.995)+'px';}}}
+function emveCatP8(){
+  var t='<table style="left:16.78mm;top:219.84mm;width:186.91mm;">'+emveCatCols(emveCatW([16.78,56.83,69.96,123.2,154.96,180.78,203.69]))+
+    '<tr style="height:18.02mm" class="c-sh c-p7h"><td>कॅटलॉग मधील विद्यार्थ्याचा<br>अनुक्रमांक</td><td>नोंदणी<br>क्रमांक</td><td>विद्यार्थ्यांचे नाव</td><td>नाव कमी केल्याची<br>तारीख</td><td>अभ्यास</td><td>शेरा</td></tr>'+
+    '<tr style="height:7.74mm" class="cg"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr style="height:7.74mm"><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr style="height:7.74mm" class="cg"><td></td><td></td><td></td><td></td><td></td><td></td></tr></table>';
+  return '<div class="cpg"><div class="c-ctr c-su" style="top:5.6mm;">वर्ग शिक्षकांसाठी सूचना</div>'+
+    '<div class="c-sul c-fitw">'+emveCatSuLines()+'</div>'+
+    '<div class="c-ctr" style="top:211.3mm;font-size:13pt;">शाळा सोडून गेलेल्या विद्यार्थ्यांची माहिती</div>'+t+
+    '<div class="c-abs" style="left:32mm;top:276.5mm;font-size:16pt;">वर्गशिक्षक</div>'+
+    '<div class="c-abs" style="left:163.3mm;top:276.5mm;font-size:16pt;">शाळाप्रमुख</div></div>';
+}
+/* everything the pages need; warn = reasons a calculated table is left blank */
+function emveCatData(cls,k){
+  var D={warn:[]},m=String(cls).match(/^(\d+)([ab])?$/);
+  D.std=m?m[1]+' वी':emveClsLabel(cls);D.div=m&&m[2]?(m[2]==='a'?'अ':'ब'):'';
+  D.ct=emveCatCT(cls);D.mon=((EMVE_ATT_M.filter(function(x){return x[0]===k;})[0]||[])[1]||'')+' '+emveCatYear(k);
+  var before=[];for(var i=0;i<EMVE_ATT_M.length&&EMVE_ATT_M[i][0]!==k;i++)before.push(EMVE_ATT_M[i][0]);
+  var noYs=0,noG=[],noC=[],noR=[],noD=[],outAge=[];
+  D.st=getStds(cls).map(function(s){
+    var dob=emveCatDob(s),o={id:s.id,roll:s.roll,name:s.name,regNo:s.regNo,religion:String(s.religion||'').trim(),caste:String(s.caste||'').trim(),category:String(s.category||'').trim(),
+      dobTxt:dob?dob.txt:String(s.dob||''),age:emveCatAge(dob,k),mother:String(emveInfoOf(cls,s).mother||s.mother||'').trim()};
+    var ys=0,ok=before.length>0;before.forEach(function(b){var v=emveAttGet(cls,s.id,b);if(v==='')ok=false;else ys+=v;});
+    o.ys=ok?ys:'';if(before.length&&!ok)noYs++;
+    o.g=emveCatGender(s);o.c=emveCatCatCol(s);o.r=emveCatRelCol(s);
+    if(o.g<0)noG.push(s.name);if(o.c<0)noC.push(s.name);if(o.r<0)noR.push(s.name);if(!dob)noD.push(s.name);else if(o.age===''||o.age<10||o.age>18)outAge.push(s.name+' ('+o.age+')');
+    return o;});
+  D.sb=emveCatSubjects(cls);
+  var dash=function(n){return n?n:'-';};
+  var names=function(a){return a.slice(0,6).join(', ')+(a.length>6?' … (+'+(a.length-6)+')':'');};
+  if(noYs)D.warn.push(noYs+' विद्यार्थ्यांचे मागील महिन्यांचे हजर दिवस ॲपमध्ये जतन नाहीत — त्यांचा "वर्षारंभापासून ह." रकाना कोरा राहील.');
+  if(noG.length)D.warn.push('लिंग नोंद नाही: '+names(noG));
+  if(!noG.length&&!noC.length){
+    var t=[];for(var j=0;j<11;j++)t.push([0,0]);
+    D.st.forEach(function(o){t[0][o.g]++;t[o.c][o.g]++;if(o.c>1)t[10][o.g]++;});
+    D.mag=t.map(function(r){return [dash(r[0]),dash(r[1])];});
+  }else if(noC.length)D.warn.push('प्रवर्ग ओळखता आला नाही: '+names(noC)+' — मागासवर्गीय तक्ता कोरा राहील.');
+  if(!noG.length&&!noD.length&&!outAge.length){
+    var a=[];for(var q=0;q<9;q++)a.push([0,0]);D.st.forEach(function(o){a[o.age-10][o.g]++;});D.age=a.map(function(r){return [dash(r[0]),dash(r[1])];});
+  }else if(noD.length)D.warn.push('जन्मतारीख नाही: '+names(noD)+' — वयोगट तक्ता कोरा राहील.');
+  else if(outAge.length)D.warn.push('वय 10 ते 18 बाहेर: '+names(outAge)+' — नमुन्यात तो रकाना नाही, म्हणून वयोगट तक्ता कोरा राहील.');
+  if(!noG.length&&!noR.length){
+    var r=[];for(var w=0;w<6;w++)r.push([0,0]);D.st.forEach(function(o){if(o.r<5){r[o.r][o.g]++;r[5][o.g]++;}});
+    D.min=r.map(function(x){return [dash(x[0]),dash(x[1]),dash(x[0]+x[1])];});
+  }else if(noR.length)D.warn.push('धर्म ओळखता आला नाही: '+names(noR)+' — अल्पसंख्याक तक्ता कोरा राहील.');
+  if(!D.sb.length)D.warn.push('या वर्गाचे विषय शिक्षक वर्कलोडमध्ये सापडले नाहीत.');
+  if(!D.ct)D.warn.push('वर्गशिक्षकाचे नाव सापडले नाही.');
+  return D;
+}
+function emveCatPages(D){
+  var parts=Math.max(1,Math.ceil(D.st.length/EMVE_CAT_ROWS)),out=[emveCatPage1(D)];
+  for(var p=0;p<parts;p++){out.push(emveCatList(D,p));out.push(emveCatAtt(D,p));}
+  out.push(emveCatSyl(D),emveCatP7(D),emveCatP8());
+  return out;
+}
+function emveCatFont(done){
+  if(!document.getElementById('cat-font')){var l=document.createElement('link');l.id='cat-font';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Mukta:wght@500;700;800&display=swap';document.head.appendChild(l);}
+  var fin=false,go=function(){if(!fin){fin=true;done();}};setTimeout(go,5000);
+  try{setTimeout(function(){Promise.all([document.fonts.load('700 16px Mukta','अ'),document.fonts.load('800 16px Mukta','अ'),document.fonts.load('500 16px Mukta','अ')]).then(go,go);},150);}catch(e){go();}
+}
+/* the office file has a grey logo: make a grey copy once (html2canvas cannot draw CSS filters) */
+var emveCatLogoUrl='',emveCatShadowUrl='';
+function emveCatLogo(done){
+  if(!emveCatShadowUrl){try{var sc=document.createElement('canvas');sc.width=540;sc.height=90;var sg=sc.getContext('2d');sg.setTransform(1,0,0,90/540,0,0);var gr=sg.createRadialGradient(270,270,0,270,270,270);gr.addColorStop(0,'rgba(0,0,0,.30)');gr.addColorStop(.45,'rgba(0,0,0,.09)');gr.addColorStop(1,'rgba(0,0,0,0)');sg.fillStyle=gr;sg.fillRect(0,0,540,540);emveCatShadowUrl=sc.toDataURL('image/png');}catch(e){}}
+  if(emveCatLogoUrl){done();return;}
+  var im=new Image();im.onload=function(){try{var c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;var g=c.getContext('2d');g.drawImage(im,0,0);
+    var d=g.getImageData(0,0,c.width,c.height),a=d.data;for(var i=0;i<a.length;i+=4){var y=Math.round(.299*a[i]+.587*a[i+1]+.114*a[i+2]);a[i]=a[i+1]=a[i+2]=y;}g.putImageData(d,0,0);emveCatLogoUrl=c.toDataURL('image/png');}catch(e){}done();};
+  im.onerror=function(){done();};im.src='../Saraswati Logo.jpg';
+}
+function emveCatPrint(){
+  var cls=(document.getElementById('cat-cls')||{}).value,k=(document.getElementById('cat-m')||{}).value,msg=document.getElementById('cat-msg');
+  if(!cls||!k||!emveCatCan())return;
+  emveShowLoader('कॅटलॉग तयार होत आहे…');
+  var fail=function(t){emveHideLoader();toast(t||'कॅटलॉग बनला नाही. Internet तपासा.','err');};
+  emveWithWorkload(function(){emveAttLoadCls(cls,function(ok1){emveInfoLoad(cls,function(ok2){
+    if(!ok1){fail('हजेरी आणता आली नाही (Internet?).');return;}
+    var D=emveCatData(cls,k);
+    if(!D.st.length){fail('या वर्गात विद्यार्थी नाहीत.');return;}
+    if(msg)msg.innerHTML=D.warn.length?'<div class="alert aw" style="margin-top:10px;"><div>⚠️</div><div>'+D.warn.map(emveEsc).join('<br>')+'</div></div>':'';
+    emveCatFont(function(){emveCatLogo(function(){var pages=emveCatPages(D);emveLoadLibs(EMVE_PDF_LIBS,function(){emveCatPdf(pages,'कॅटलॉग '+emveClsLabel(cls)+' '+D.mon,fail);},function(){fail();});});});
+  });});});
+}
+function emveCatPdf(pages,fname,fail){
+  var old=document.getElementById('cat-root');if(old)old.parentNode.removeChild(old);
+  var root=document.createElement('div');root.id='cat-root';document.body.appendChild(root);
+  var sy=window.pageYOffset||0;window.scrollTo(0,0);
+  var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'}),i=0;
+  var end=function(){if(root.parentNode)root.parentNode.removeChild(root);window.scrollTo(0,sy);};
+  var next=function(){
+    if(i>=pages.length){
+      try{var blob=pdf.output('blob');end();emveHideLoader();
+        if(emveIsIOS())emvePdfReady(blob,fname);
+        else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname+'.pdf';document.body.appendChild(a);a.click();setTimeout(function(){a.parentNode.removeChild(a);},1000);toast('कॅटलॉग PDF download झाली ✅ (Actual size / 100% वर प्रिंट करा)');}
+      }catch(e){end();fail();}return;}
+    root.innerHTML=pages[i];
+    var pg=root.firstChild;emveCatFit(pg);var imgs=pg.querySelectorAll('img'),wait=0,k;for(k=0;k<imgs.length;k++)if(!imgs[k].complete)wait++;
+    setTimeout(function(){
+      window.html2canvas(pg,{scale:2.5,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:900,width:pg.offsetWidth,height:pg.offsetHeight}).then(function(cv){
+        try{if(i>0)pdf.addPage('a4','portrait');pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297);i++;next();}catch(e){end();fail();}
+      },function(){end();fail();});
+    },wait?500:30);
+  };
+  next();
 }
 /* ---------- विद्यार्थी परिचय: parent, contact, health info (class teacher fills own class) ----------
    Sheet tab info_<cls>: [sId, नाव, <field labels...>]; extra columns added later in the Sheet are kept.
@@ -3930,7 +4288,7 @@ function renderSecRM(){
 function secRM(){
   sheetGet('settings', function(sr){
     if(sr && sr.length>1) sr.slice(1).forEach(function(r){
-      if(r[0]==='marksLocked') settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs|pc)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);
+      if(r[0]==='marksLocked') settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs|pc|cat)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);
     });
     var mkWrap = document.getElementById('mod-secs');
     if(mkWrap) mkWrap.innerHTML = renderSecRM();
@@ -4015,9 +4373,9 @@ var EMVE_SUBJ_MR={'Marathi':'मराठी','Hindi':'हिंदी','English
 /* 5 वी: वेळापत्रकातील परिसर अभ्यास भाग 1 + भाग 2 = निकालात एकच विषय 'Parisar' (दोन्ही शिक्षक भरू शकतात) */
 EMVE_CAT['Parisar']='परिसर अभ्यास';EMVE_CAT['Samaj']=EMVE_SOC;EMVE_SUBJ_MR['Samaj']='सामाजिक शास्त्रे';EMVE_CAT['Math 1']=EMVE_CAT['Math 2']='गणित';EMVE_SUBJ_MR['Math 1']='गणित भाग 1';EMVE_SUBJ_MR['Math 2']='गणित भाग 2';EMVE_SUBJ_MR['Parisar']='परिसर अभ्यास';
 EMVE_SUBJ_MR['Jalsu']='जलसुरक्षा';EMVE_SUBJ_MR['Defence']='संरक्षणशास्त्र';EMVE_SUBJ_MR['MCC']='एम.सी.सी.';
-var emveWorkload=null;
+var emveWorkload=null,emveWorkloadRaw=null;
 function emveParseWorkload(rows){
-  emveWorkload=[];
+  emveWorkload=[];emveWorkloadRaw=(rows||[]).slice(1);
   (rows||[]).slice(1).forEach(function(r){
     var t=String(r[0]||'').trim(),sb=String(r[1]||'').trim(),c=normalizeClass(r[2]);
     if(t&&sb&&c&&/^5/.test(c)&&/^Parisar [12]$/.test(sb)){sb='Parisar';if(emveWorkload.some(function(w){return w.cls===c&&w.subject===sb&&emveSameName(w.teacher,t);}))return;}
@@ -6393,7 +6751,7 @@ function syncMks(cls,subj,auto){
   emveAsPost(shName,rows,'#mk-wrap',!auto,null);
 }
 
-function syncSettings(){var rows=[['key','value'],['marksLocked',settings.marksLocked?'1':'0']];Object.keys(settings).forEach(function(k){if(/^(tt|rs|pc)_/.test(k))rows.push([k,String(settings[k])]);});sheetPost('settings',rows,null);}
+function syncSettings(){var rows=[['key','value'],['marksLocked',settings.marksLocked?'1':'0']];Object.keys(settings).forEach(function(k){if(/^(tt|rs|pc|cat)_/.test(k))rows.push([k,String(settings[k])]);});sheetPost('settings',rows,null);}
 
 var emveStdHeader=null;
 function parseAndLoadStudents(sR){
@@ -6444,7 +6802,7 @@ function loadTransactionsAndSettings(){
     sheetGet('passwords',function(pwR){
       if(pwR.length>1)pwR.slice(1).forEach(function(r){if(r[0]&&r[1])PW[String(r[0])]=String(r[1]);});
       sheetGet('settings',function(sr){
-        if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs|pc)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);});
+        if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs|pc|cat)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);});
         sheetGet(TT_SHEET,function(ttR){
           ttLiveParse(ttR);
           loadTTMasterData(function(){
@@ -6516,7 +6874,7 @@ function loadAll(){
     }
   }));
   sheetGet('settings',step(function(sr){
-    if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs|pc)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);});
+    if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs|pc|cat)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);});
   }));
   sheetGet(TT_SHEET,step(ttLiveParse));
   sheetGet(TT_WORKLOAD_SHEET,step(emveParseWorkload));
@@ -6759,6 +7117,9 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='attwdsave'){emveAttWDSave();break;}
         else if(act==='attfull'){emveAttFull();break;}
         else if(act==='attsave'){emveAttSave(false);break;}
+        else if(act==='catprint'){emveCatPrint();break;}
+        else if(act==='catusers'){emveCatUsersOpen();break;}
+        else if(act==='catuserssave'){emveCatUsersSave();break;}
         else if(act==='pgterm'){emvePg.term=parseInt(el.getAttribute('data-t'),10)||1;emvePgStart(false);break;}
         else if(act==='pgview'){emvePg.view=el.getAttribute('data-v')||'tc';emvePg.open={};emvePgRender();break;}
         else if(act==='pgload'){emvePgStart(true);break;}
