@@ -7025,6 +7025,7 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
    to the screen and every 30 min; if it changed, a bar at the bottom offers "अपडेट करा".
    Unsaved entries are sent first; the page reloads only when nothing is pending. Works the same on iPhone and Android. */
 var emveUpd={base:'',hid:0,busy:0,at:0};
+/* update-bar test 2026-12-24 */
 function emveUpdTag(cb){
   try{fetch(location.pathname+'?u='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){cb(r.ok?(r.headers.get('ETag')||r.headers.get('Last-Modified')||''):'');}).catch(function(){cb('');});}catch(e){cb('');}
 }
