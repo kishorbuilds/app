@@ -909,14 +909,19 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #emve-print-root .ep-page{width:100%;border-collapse:collapse;border:0;}
 #emve-print-root .ep-page>thead>tr>td,#emve-print-root .ep-page>tfoot>tr>td,#emve-print-root .ep-page>tbody>tr>td{border:0!important;padding:0!important;background:none!important;}
 #emve-print-root .ep-sp{height:9mm;}
-#emve-print-root .ep-head{display:flex;align-items:center;gap:12px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px;}
-#emve-print-root .ep-head img{width:22mm;height:22mm;object-fit:contain;}
-#emve-print-root .ep-ht{flex:1;text-align:center;}
+#emve-print-root .ep-head{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px;}
+#emve-print-root .ep-head img{width:26mm;height:26mm;object-fit:contain;flex:none;}
+#emve-print-root .ep-ht{flex:0 1 auto;text-align:center;}
 #emve-print-root .ep-s1{font-size:10pt;}
 #emve-print-root .ep-s2{font-size:16pt;font-weight:800;line-height:1.25;}
 #emve-print-root .ep-s3{font-size:12pt;font-weight:700;margin-top:2px;}
 #emve-print-root .ep-s4{font-size:10pt;margin-top:2px;}
-#emve-print-root .ep-logo-sp{width:22mm;}
+#emve-print-root .ep-logo-sp{display:none;}
+/* निकालपत्रक: narrow cells, names/subject heads may wrap -> bigger letters on A4 */
+#emve-print-root .ep-body table.nk-tbl:not(.ep-plain) th,#emve-print-root .ep-body table.nk-tbl:not(.ep-plain) td{padding-left:2px!important;padding-right:2px!important;white-space:normal!important;min-width:0!important;}
+#emve-print-root .ep-body table.nk-tbl:not(.ep-plain) thead tr:last-child th{font-size:7.5pt!important;}
+#emve-print-root .ep-body table.nk-tbl:not(.ep-plain) tbody td:nth-child(2){white-space:nowrap!important;}
+#emve-print-root .ep-body table.nk-tbl:not(.ep-plain) tbody td{line-height:1.3!important;}
 #emve-print-root .ep-h{font-size:11.5pt;font-weight:800;margin:10px 0 5px;}
 #emve-print-root .tw{overflow:visible!important;box-shadow:none!important;border-radius:0!important;margin:0 0 8px!important;width:auto!important;max-height:none!important;}
 #emve-print-root .card{box-shadow:none!important;border:0!important;padding:0!important;margin:0 0 8px!important;background:none!important;border-radius:0!important;}
@@ -5242,7 +5247,7 @@ function secRNikal(){
   if(emveNikAdm())return '<div class="card no-print" style="margin-bottom:20px;"><div class="ct">&#x1F4CA; निकालपत्रक</div>'+
     '<div class="fg2" style="margin-bottom:16px;"><div class="fg"><label>वर्ग</label><select id="nikal-cls"><option value="">निवडा</option>'+CLASSES.map(function(c){return '<option value="'+c.id+'">'+c.label+'</option>';}).join('')+'</select></div>'+
     '<div class="fg"><label>सत्र</label><select id="nikal-term"><option value="1">प्रथम सत्र</option><option value="2">द्वितीय सत्र</option></select></div></div>'+
-    '<button class="btn bp no-print" style="font-size:1.05rem;padding:12px 24px;" data-action="emve-print" data-target="nikal-root" data-title="निकालपत्रक" data-filters="nikal-cls,nikal-term" data-orient="landscape" data-sign="1">&#x1F5A8;&#xFE0F; प्रिंट</button></div>'+
+    '<button class="btn bp no-print" style="font-size:1.05rem;padding:12px 24px;" data-action="emve-print" data-target="nikal-root" data-title="निकालपत्रक" data-filters="nikal-cls,nikal-term" data-orient="landscape" data-sign="1" data-fill="1" data-onepage="1">&#x1F5A8;&#xFE0F; प्रिंट</button></div>'+
     '<div id="nikal-root"><div style="padding:30px;text-align:center;color:var(--mt);font-weight:700;font-size:1.1rem;">वर्ग निवडा</div></div>';
   if(curRole!=='shik'||!curTc||!curTc.classOf)return '<div class="alert aw"><div>&#x1F512;</div><div>\u092B\u0915\u094D\u0924 \u0935\u0930\u094D\u0917\u0936\u093F\u0915\u094D\u0937\u0915\u093E\u0902\u0938\u093E\u0920\u0940</div></div>';
   var c=getCls(curTc.classOf);
@@ -5250,7 +5255,7 @@ function secRNikal(){
     '<div class="fg2" style="margin-bottom:16px;"><div class="fg"><label>\u0938\u0924\u094D\u0930</label>'+
     '<select id="nikal-term"><option value="1">\u092A\u094D\u0930\u0925\u092E \u0938\u0924\u094D\u0930</option><option value="2">\u0926\u094D\u0935\u093F\u0924\u0940\u092F \u0938\u0924\u094D\u0930</option></select></div></div>'+
     '<button class="btn bb" style="font-size:1.05rem;padding:12px 24px;" data-action="loadnikal">&#x2B07;&#xFE0F; Sheet \u092E\u0927\u0942\u0928 \u0906\u0923\u093E</button> '+
-    '<button class="btn bp no-print" style="font-size:1.05rem;padding:12px 24px;" data-action="emve-print" data-target="nikal-root" data-title="\u0928\u093F\u0915\u093E\u0932\u092A\u0924\u094D\u0930\u0915 &mdash; '+(c?c.label:'')+'" data-filters="nikal-term" data-orient="landscape" data-sign="1">&#x1F5A8;&#xFE0F; \u092A\u094D\u0930\u093F\u0902\u091F</button></div>'+
+    '<button class="btn bp no-print" style="font-size:1.05rem;padding:12px 24px;" data-action="emve-print" data-target="nikal-root" data-title="\u0928\u093F\u0915\u093E\u0932\u092A\u0924\u094D\u0930\u0915 &mdash; '+(c?c.label:'')+'" data-filters="nikal-term" data-orient="landscape" data-sign="1" data-fill="1" data-onepage="1">&#x1F5A8;&#xFE0F; \u092A\u094D\u0930\u093F\u0902\u091F</button></div>'+
     '<div id="nikal-root"><div style="padding:30px;text-align:center;color:var(--mt);font-weight:700;font-size:1.1rem;">&#x23F3; \u0938\u0924\u094D\u0930 \u0928\u093F\u0935\u0921\u093E \u0935 Sheet \u092E\u0927\u0942\u0928 \u0906\u0923\u093E \u0915\u094D\u0932\u093F\u0915 \u0915\u0930\u093E</div></div>';
 }
 function loadAndRenderNikal(){
@@ -5305,13 +5310,14 @@ function renderNikal(cls,term){term=term||'1';
   hasDat.forEach(function(d,i){if(i===0||(+d.gTotal)!==(+hasDat[i-1].gTotal))rkN++;rankMap[d.s.id]=rkN;});
   var termLabel=term==='1'?'प्रथम सत्र':'द्वितीय सत्र';
   var col1=isHigh?'लेखी':'FA';var col2=isHigh?'तोंडी':'SA';
-  var thSubjs=subjs.map(function(s){return '<th colspan="'+(isHigh?3:4)+'" style="text-align:center;background:var(--d);color:#fff;font-size:.7rem;white-space:nowrap;padding:8px 6px;">'+s+'</th>';}).join('');
-  var thCols=subjs.map(function(sb){var c1=col1,c2=col2;if((cls==='10'||cls==='9')&&sb===EMVE_SOC){c1='इतिहास';c2='भूगोल';}else if(isHigh&&sb==='गणित')c2='स्वाध्याय';else if(isHigh&&sb===EMVE_SCI)c2='प्रात्यक्षिक';return '<th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">'+c1+'</th><th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">'+c2+'</th><th style="text-align:center;font-size:.65rem;background:#FFFDE7;padding:6px 4px;">\u090F\u0915\u0942\u0923</th>'+(isHigh?'':'<th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">\u0936\u094D\u0930\u0947\u0923\u0940</th>');}).join('');
+  var noSA=function(sb){return isPrimary&&!emveSA(cls,sb,term).length;};
+  var thSubjs=subjs.map(function(s){return '<th colspan="'+(isHigh?3:noSA(s)?3:4)+'" style="text-align:center;background:var(--d);color:#fff;font-size:.7rem;white-space:nowrap;padding:8px 6px;">'+s+'</th>';}).join('');
+  var thCols=subjs.map(function(sb){var c1=col1,c2=col2;if((cls==='10'||cls==='9')&&sb===EMVE_SOC){c1='इतिहास';c2='भूगोल';}else if(isHigh&&sb==='गणित')c2='स्वाध्याय';else if(isHigh&&sb===EMVE_SCI)c2='प्रात्यक्षिक';return '<th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">'+c1+'</th>'+(noSA(sb)?'':'<th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">'+c2+'</th>')+'<th style="text-align:center;font-size:.65rem;background:#FFFDE7;padding:6px 4px;">\u090F\u0915\u0942\u0923</th>'+(isHigh?'':'<th style="text-align:center;font-size:.65rem;background:#E8EAF0;padding:6px 4px;">\u0936\u094D\u0930\u0947\u0923\u0940</th>');}).join('');
   var rows=stdData.map(function(d){
-    var cells=d.results.map(function(r){
+    var cells=d.results.map(function(r,ri){
       var gr=r.has?(isHigh?grade910(r.pct):grade58(r.pct)):'';
       return '<td style="text-align:center;font-size:.8rem;padding:6px 4px;font-weight:600;">'+(r.fa!==''?r.fa:'-')+'</td>'+
-             '<td style="text-align:center;font-size:.8rem;padding:6px 4px;font-weight:600;">'+(r.sa!==''?r.sa:'-')+'</td>'+
+             (noSA(subjs[ri])?'':'<td style="text-align:center;font-size:.8rem;padding:6px 4px;font-weight:600;">'+(r.sa!==''?r.sa:'-')+'</td>')+
              '<td style="text-align:center;font-size:.85rem;padding:6px 4px;font-weight:800;background:#FFFFF0;">'+(r.has?r.tot:'')+'</td>'+
              (isHigh?'':'<td style="text-align:center;padding:6px 4px;"><span class="bdg '+gradeColor(gr)+'" style="font-size:.65rem;padding:3px 6px;">'+gr+'</span></td>');
     }).join('');
@@ -5326,7 +5332,7 @@ function renderNikal(cls,term){term=term||'1';
       '<td style="text-align:center;font-weight:900;font-size:.95rem;padding:8px 6px;color:var(--s);">'+(d.hasAny?(rankMap[d.s.id]||''):'')+'</td>'+
       '</tr>';
   }).join('');
-  el.innerHTML='<div class="tw" style="margin-top:16px;"><table style="border-collapse:collapse;font-size:.85rem;">'+
+  el.innerHTML='<div class="tw" style="margin-top:16px;"><table class="nk-tbl" style="border-collapse:collapse;font-size:.85rem;">'+
     '<thead>'+
     '<tr><th rowspan="2" style="padding:10px 8px;text-align:center;min-width:44px;">\u0905.\u0915\u094D\u0930.</th>'+
     '<th rowspan="2" style="padding:10px 8px;text-align:left;min-width:140px;">\u0928\u093E\u0935</th>'+
@@ -6722,7 +6728,7 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='emve-print'){
           var pf=[];(el.getAttribute('data-filters')||'').split(',').forEach(function(fid){var fe=document.getElementById(fid);if(fe&&fe.tagName==='SELECT'&&fe.value&&fe.options[fe.selectedIndex]){var lb=fe.parentNode&&fe.parentNode.querySelector('label');pf.push((lb?emvePrintText(lb.textContent)+': ':'')+fe.options[fe.selectedIndex].text);}});
           var sgA=el.getAttribute('data-sign');if(sgA==='t'){var dn=new Date();pf.push('दिनांक: '+('0'+dn.getDate()).slice(-2)+'-'+('0'+(dn.getMonth()+1)).slice(-2)+'-'+dn.getFullYear());}
-          emvePrint(el.getAttribute('data-target'),{title:el.getAttribute('data-title')||'',sub:pf.join('  |  '),orient:el.getAttribute('data-orient')||'',raw:el.getAttribute('data-raw')==='1',onePage:el.getAttribute('data-onepage')==='1',sign:sgA==='1'?['वर्गशिक्षक','मुख्याध्यापक']:(sgA==='t'?['विषय शिक्षक','मुख्याध्यापक']:null)});
+          emvePrint(el.getAttribute('data-target'),{title:el.getAttribute('data-title')||'',sub:pf.join('  |  '),orient:el.getAttribute('data-orient')||'',raw:el.getAttribute('data-raw')==='1',onePage:el.getAttribute('data-onepage')==='1',fill:el.getAttribute('data-fill')==='1',sign:sgA==='1'?['वर्गशिक्षक','मुख्याध्यापक']:(sgA==='t'?['विषय शिक्षक','मुख्याध्यापक']:null)});
         }
         else if(act==='mkcomb')emveMkComb(el.getAttribute('data-cls'),el.getAttribute('data-base'),el.getAttribute('data-term'));
         else if(act==='loadnikal')loadAndRenderNikal();
@@ -6933,6 +6939,14 @@ function emvePrintDone(){
 }
 /* Safari / iPhone (any WebKit browser) lays out print pages differently from Chrome */
 var emveWebKit=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg|OPR|Android/.test(navigator.userAgent);
+/* rows of the print tables get equal extra height until the page is full (measured twice: height grows in a straight line) */
+function emvePrintFill(root,meas,target){
+  var st=root.querySelector('style.ep-fill');if(!st){st=document.createElement('style');st.className='ep-fill';root.appendChild(st);}
+  var set=function(x){st.textContent='#emve-print-root .ep-body table:not(.ep-plain) tbody td{padding-top:'+x+'px!important;padding-bottom:'+x+'px!important;}';};
+  set(3);var h0=meas();if(!(target>h0+4))return;
+  set(13);var h1=meas();if(h1<=h0){set(3);return;}
+  set(Math.max(3,Math.min(40,Math.floor((3+10*(target-h0)/(h1-h0))*10)/10)));
+}
 function emvePrint(src,opts){
   opts=opts||{};
   if(typeof src==='string')src=document.getElementById(src)||(function(h){var d=document.createElement('div');d.innerHTML=h;return d;})(src);
@@ -6964,6 +6978,11 @@ function emvePrint(src,opts){
     var zz=parseFloat(body.style.zoom)||1,pg1=root.querySelector('.ep-page');
     var hNeed=pg1?pg1.offsetHeight:body.scrollHeight,hHave=root.clientWidth*(orient==='landscape'?190/277:277/190)*0.98;
     if(hNeed>hHave)body.style.zoom=String(Math.max(0.6,Math.floor(100*zz*hHave/hNeed)/100));
+  }
+  if(opts.fill){
+    root.setAttribute('data-fill','1');
+    var pgF=root.querySelector('.ep-page');
+    emvePrintFill(root,function(){return pgF.offsetHeight;},root.clientWidth*(orient==='landscape'?190/277:277/190)*0.96);
   }
   root.className=(opts.raw?'ep-raw ':'')+(orient==='landscape'?'ep-land':'ep-port');
   if(emveWebKit)root.className+=' ep-wk';
@@ -7066,6 +7085,7 @@ function emvePdf(orient,fname){
     var w=Math.max(root.scrollWidth,body.scrollWidth);
     if(w>root.offsetWidth+1)root.style.width=w+'px';
     w=root.offsetWidth;
+    if(root.getAttribute('data-fill')==='1')emvePrintFill(root,function(){return root.scrollHeight;},CH/Math.min(CW/w,1/PX)*0.97);
     var done=function(){var sn=body.querySelectorAll('table,tr');for(var q=0;q<sn.length;q++){sn[q].style.height='';sn[q].style.marginTop='';}root.classList.remove('ep-capture');root.style.width='';body.style.zoom=z;emveHideLoader();window.scrollTo(0,sy);};
     emveSplitRowspan(root);
     /* whole-pixel rows so every table line prints equally thick */
