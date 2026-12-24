@@ -969,6 +969,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .rep-t th{background:#eef2ff;font-weight:800;}
 .rep-t tr.b td{font-weight:800;background:#f8fafc;}
 .rep-note{font-size:.78rem;margin-top:6px;}
+#cat-root td.c-sun,#cat-root .cg td.c-sun{background:#fff;border-bottom:0;position:relative;overflow:visible;padding:0;}
+#cat-root td.c-sun.c-sunl{border-bottom:1.2px solid #111;}
+#cat-root .c-sunt{position:absolute;left:0;top:0;width:100%;z-index:1;display:flex;align-items:center;justify-content:center;}
+#cat-root .c-sunt span{display:block;text-align:center;font-size:11pt;line-height:1.45;font-weight:800;color:#444;}
 #emve-print-root{display:none;}
 #emve-print-root.ep-measure{display:block;position:absolute;left:-99999px;top:0;visibility:hidden;}
 #emve-print-root{font-family:'Noto Sans Devanagari','Mukta',Arial,sans-serif;color:#000;background:#fff;}
@@ -3328,7 +3332,7 @@ function emveAttEnsure(cls,done){
   if(emveAttLoaded[cls])fin(true);else emveAttLoadCls(cls,fin);
 }
 function secRAtt(){
-  var isA=emveAttIsAdm(),mine=curTc?normalizeClass(curTc.classOf):'',cat=(emveCatCan()?secCatCard():secCatViewCard())+(emveRepCan()?secRepCard():'');
+  var isA=emveAttIsAdm(),mine=curTc?normalizeClass(curTc.classOf):'',cat=(emveCatCan()?secCatCard():'')+(emveRepCan()?secRepCard():'');
   if(!isA&&!mine)return cat||noAccess();
   var cl=isA?CLASSES:CLASSES.filter(function(c){return c.id===mine;});
   var cur=emveAttCurMonth();
@@ -3336,7 +3340,8 @@ function secRAtt(){
     '<div class="card"><div class="ct">✅ विद्यार्थ्यांचे हजर दिवस</div>'+
     '<div class="fg2"><div class="fg"><label>वर्ग</label><select id="att-cls">'+cl.map(function(c){return '<option value="'+c.id+'"'+(c.id===mine?' selected':'')+'>'+c.label+'</option>';}).join('')+'</select></div>'+
     '<div class="fg"><label>महिना</label><select id="att-m">'+EMVE_ATT_M.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===cur?' selected':'')+'>'+m[1]+'</option>';}).join('')+'<option value="all">संपूर्ण वर्ष (फक्त पाहणे)</option></select></div></div>'+
-    '<div id="att-wrap"></div></div>';
+    '<div id="att-wrap"></div>'+
+    '<button class="btn bo" data-action="attsum" style="width:100%;margin-top:10px;">📊 या महिन्याचा हजेरी गोषवारा (कॅटलॉग पान 7 साठी)</button><div id="att-sum"></div></div>';
 }
 function renderRAtt(){
   var w=document.getElementById('att-wd');if(!w)return;
@@ -3429,9 +3434,6 @@ var EMVE_CAT_ROWS=25,EMVE_CAT_TOP=2.5,EMVE_CAT_HD=45.5,EMVE_CAT_RH=9.62; /* list
 function emveCatW(lines){var w=[];for(var i=1;i<lines.length;i++)w.push(+(lines[i]-lines[i-1]).toFixed(2));return w;}
 function emveCatKey(t){return String(t||'').toLowerCase().replace(/^(mr|mrs|ms|shri|shrimati)\.?\s+/,'').replace(/\s+/g,' ').trim();}
 function emveCatUsers(){var v=String(settings.cat_users==null?'':settings.cat_users).trim();return (v||'gorde').split(',').map(emveCatKey).filter(function(x){return x;});}
-/* class teachers see their own class catalogue on screen (no PDF); the catalogue people see all classes and print */
-function emveCatOwn(){return curRole==='shik'&&curTc?normalizeClass(curTc.classOf):'';}
-function emveCatCanView(cls){return emveCatCan()||(!!cls&&emveCatOwn()===cls);}
 function emveCatCan(){
   if(curRole!=='shik'||!curTc)return false;
   var a=emveCatKey(curTc.ttName),b=emveCatKey(curTc.name),L=emveCatUsers();
@@ -3472,9 +3474,15 @@ function emveCatSumData(cls,k){
   if(noG.length)R.err.push('लिंग (मुलगा/मुलगी) नोंदलेले नाही: '+noG.join(', '));
   return R;
 }
-function emveCatSum(){
-  var cls=(document.getElementById('cat-cls')||{}).value,k=(document.getElementById('cat-m')||{}).value,w=document.getElementById('cat-sum');
-  if(!cls||!k||!w||!emveCatCanView(cls))return;
+function emveCatSum(){emveCatSumIn('cat-cls','cat-m','cat-sum');}
+/* हजेरी card: class teacher (own class) and admin (any class) see the month summary of the class they are filling */
+function emveAttSum(){
+  var k=(document.getElementById('att-m')||{}).value,w=document.getElementById('att-sum');
+  if(k==='all'){if(w)w.innerHTML='<div style="padding:8px;color:#991b1b;">एक महिना निवडा.</div>';return;}
+  emveCatSumIn('att-cls','att-m','att-sum');}
+function emveCatSumIn(ci,mi,wi){
+  var cls=(document.getElementById(ci)||{}).value,k=(document.getElementById(mi)||{}).value,w=document.getElementById(wi);
+  if(!cls||!k||!w||!(emveCatCan()||emveAttCanCls(cls)))return;
   w.innerHTML='<div style="padding:10px;color:var(--mt);">⏳ हजेरी आणत आहे…</div>';
   emveAttLoadWD(function(ok0){emveAttLoadCls(cls,function(ok1){
     if(!ok0||!ok1){w.innerHTML='<div class="alert" style="background:#fef2f2;border:2px solid #fca5a5;color:#991b1b;margin-top:6px;" style="margin-top:10px;"><div>❌</div><div>हजेरी आणता आली नाही (Internet?).</div></div>';return;}
@@ -3490,39 +3498,6 @@ function emveCatSum(){
       '</tbody></table></div>'+
       '<div style="font-size:.78rem;color:var(--mt);margin-top:6px;">मुले '+R.n[0]+', मुली '+R.n[1]+'. सरासरी = एकूण ÷ '+wd+' कामाचे दिवस (दोन दशांशांपर्यंत, पूर्ण न करता). आजारी ॲपमध्ये नोंदत नाही. फक्त पाहण्यासाठी, प्रिंट होत नाही.</div>';
   });});
-}
-/* view-only card for a class teacher (own class, no PDF button) */
-function secCatViewCard(){
-  var own=emveCatOwn(),cur=emveCatDefMonth();if(!own)return '';
-  return '<div class="card"><div class="ct">📄 माझ्या वर्गाचा मासिक कॅटलॉग</div>'+
-    '<div style="font-size:.82rem;color:var(--mt);margin-bottom:8px;">ऑफिसच्या नमुन्याप्रमाणे सर्व पाने फक्त पाहण्यासाठी. प्रिंट ऑफिसकडून होते.</div>'+
-    '<div class="fg2"><div class="fg"><label>वर्ग</label><select id="cat-cls"><option value="'+own+'">'+emveEsc(emveClsLabel(own))+'</option></select></div>'+
-    '<div class="fg"><label>कोणत्या महिन्यासाठी</label><select id="cat-m">'+EMVE_ATT_M.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===cur?' selected':'')+'>'+m[1]+' '+emveCatYear(m[0])+'</option>';}).join('')+'</select></div></div>'+
-    '<button class="btn bp" data-action="catview" style="width:100%;margin-top:6px;">👁 कॅटलॉग पहा</button>'+
-    '<button class="btn bo" data-action="catsum" style="width:100%;margin-top:8px;">📊 महिन्याचा हजेरी गोषवारा पहा</button>'+
-    '<div id="cat-sum"></div><div id="cat-msg"></div></div>';
-}
-function emveCatViewClose(){var v=document.getElementById('cat-view');if(v)v.parentNode.removeChild(v);document.body.style.overflow='';}
-function emveCatView(){
-  var cls=(document.getElementById('cat-cls')||{}).value,k=(document.getElementById('cat-m')||{}).value,msg=document.getElementById('cat-msg');
-  if(!cls||!k||!emveCatCanView(cls))return;
-  emveShowLoader('कॅटलॉग तयार होत आहे…');
-  var fail=function(t){emveHideLoader();toast(t||'कॅटलॉग उघडला नाही. Internet तपासा.','err');};
-  emveWithWorkload(function(){emveAttLoadCls(cls,function(ok1){emveInfoLoad(cls,function(){
-    if(!ok1){fail('हजेरी आणता आली नाही (Internet?).');return;}
-    var D=emveCatData(cls,k);
-    if(!D.st.length){fail('या वर्गात विद्यार्थी नाहीत.');return;}
-    if(msg)msg.innerHTML=D.warn.length?'<div class="alert aw" style="margin-top:10px;"><div>⚠️</div><div>'+D.warn.map(emveEsc).join('<br>')+'</div></div>':'';
-    emveCatFont(function(){emveCatLogo(function(){
-      emveHideLoader();emveCatViewClose();
-      var v=document.createElement('div');v.id='cat-view';
-      v.innerHTML='<div class="cv-bar"><b>'+emveEsc(emveClsLabel(cls)+' · '+D.mon)+'</b><button class="btn bo bsm" data-action="catviewclose">✕ बंद करा</button></div><div id="cat-root" class="cv-in"></div>';
-      document.body.appendChild(v);document.body.style.overflow='hidden';
-      var root=document.getElementById('cat-root'),W=Math.min(root.clientWidth-16,900),sc=W/793.7;
-      root.innerHTML=emveCatPages(D).map(function(h){return '<div class="cv-w" style="width:'+W+'px;height:'+Math.ceil(1122.5*sc)+'px;"><div class="cv-p" style="transform:scale('+sc+');">'+h+'</div></div>';}).join('');
-      var pg=root.querySelectorAll('.cpg');for(var i=0;i<pg.length;i++)emveCatFit(pg[i]);
-    });});
-  });});});
 }
 /* ---------- शाळेचा मासिक अहवाल (विद्यार्थी पट व उपस्थिती) — office sheet as is, one table for the school.
    Rows = standards (divisions together) + एकूण. Each student is counted in exactly ONE group (the office sheet adds up to the पट):
@@ -3724,12 +3699,17 @@ function emveCatList(D,part){
   return '<div class="cpg"><table class="c-list" style="left:18.7mm;top:'+EMVE_CAT_TOP+'mm;width:185.05mm;">'+emveCatCols(ws)+
     '<tr style="height:'+EMVE_CAT_HD+'mm" class="ch"><td>नोंदणी<br>क्र.</td><td>धर्म</td><td>जात</td><td>प्रवर्ग</td><td>जन्मतारीख</td><td>वय</td><td>अ<br>क्र</td><td>विद्यार्थ्यांचे नाव</td><td>आईचे<br>नाव</td></tr>'+rows+'</table></div>';
 }
+function emveCatSunTd(D,day,row,nRows,hMm){
+  if(!D.sun||!D.sun[day])return '<td></td>';
+  return '<td class="c-sun'+(row===nRows-1?' c-sunl':'')+'">'+(row===0?'<div class="c-sunt" style="height:'+hMm.toFixed(2)+'mm;"><span>र<br>वि<br>वा<br>र</span></div>':'')+'</td>';
+}
 function emveCatAtt(D,part){
   var ws=emveCatW([14.8,19.94,25.01,30.15,35.23,40.37,45.5,50.58,55.72,60.86,65.93,71.07,76.21,81.29,86.43,91.5,96.64,101.78,106.86,112,117.13,122.21,127.35,132.49,137.56,142.7,147.84,152.92,158.06,163.2,168.27,173.41,178.55,183.63,191.06,199.41,205.36]),i,d;
   var rot=function(t){return '<td class="c-rotc"><div class="c-rot">'+t+'</div></td>';};
   var days='';for(d=1;d<=31;d++)days+='<td>'+d+'</td>';
   var rows='';
-  for(i=0;i<EMVE_CAT_ROWS;i++){var s=D.st[part*EMVE_CAT_ROWS+i],cells='';for(d=0;d<31;d++)cells+='<td></td>';
+  /* Sunday columns: no row lines, nothing to write in, the word रविवार down the column */
+  for(i=0;i<EMVE_CAT_ROWS;i++){var s=D.st[part*EMVE_CAT_ROWS+i],cells='';for(d=0;d<31;d++)cells+=emveCatSunTd(D,d+1,i,EMVE_CAT_ROWS,EMVE_CAT_ROWS*EMVE_CAT_RH);
     rows+='<tr style="height:'+EMVE_CAT_RH+'mm"'+(i%2?' class="cg"':'')+'><td class="c-rn">'+(s?emveCatE(s.roll):'')+'</td>'+cells+'<td></td><td class="c-ys">'+(s&&s.ys!==''?s.ys:'')+'</td><td></td><td></td></tr>';}
   return '<div class="cpg"><table class="c-att" style="left:14.8mm;top:'+EMVE_CAT_TOP+'mm;width:190.56mm;">'+emveCatCols(ws)+
     '<tr style="height:'+(EMVE_CAT_HD-9.59).toFixed(2)+'mm"><td colspan="32" class="c-utt">उपस्थिती</td>'+rot('महिन्यातील ह.')+rot('वर्षारंभापासून ह.')+rot('एकूण ह. दि.')+rot('शेरा')+'</tr>'+
@@ -3764,7 +3744,8 @@ function emveCatP7(D){
   var dw=emveCatW([11.64,23.59,28.85,33.62,38.57,43.71,47.92,52.13,57.64,62.47,67.36,72.99,77.88,83.08,88.28,93.3,98.31,103.51,108.84,114.47,119.61,124.69,129.83,133.79,138.49,143.38,147.97,152.55,157.25,162.08,166.91,172.05,177.44,187.03,201.77]);
   var lab=[['',7.87],['उपस्थित',14.85],['मुले',8.24],['मुली',11.45],['आजारी',13.62],['मुले',8.17],['मुली',11.52],['गैरहजर',15.17],['मुले',8.17],['मुली',11.51],['एकूण',11.52],['मुले',8.23],['मुली',11.46]];
   var hd='<td></td>';for(d=1;d<=31;d++)hd+='<td>'+d+'</td>';hd+='<td>एकूण</td><td>सरासरी<br>उपस्थिती</td>';
-  var dr='';lab.forEach(function(l,j){var c='';for(d=0;d<33;d++)c+='<td></td>';dr+='<tr style="height:'+l[1]+'mm"'+(j%2===0?' class="cg"':'')+'><td class="c-dl">'+l[0]+'</td>'+c+'</tr>';});
+  var lh=0;lab.forEach(function(l){lh+=l[1];});
+  var dr='';lab.forEach(function(l,j){var c='';for(d=0;d<33;d++)c+=d<31?emveCatSunTd(D,d+1,j,lab.length,lh):'<td></td>';dr+='<tr style="height:'+l[1]+'mm"'+(j%2===0?' class="cg"':'')+'><td class="c-dl">'+l[0]+'</td>'+c+'</tr>';});
   var daily='<table class="c-daily" style="left:11.64mm;top:123.82mm;width:190.13mm;">'+emveCatCols(dw)+'<tr style="height:13.68mm">'+hd+'</tr>'+dr+'</table>';
   return '<div class="cpg">'+ebc+
     '<div class="c-ctr" style="top:55.4mm;font-size:17.5pt;font-weight:800;">वयोगटानुसार विद्यार्थ्यांची वर्गवारी</div>'+age+
@@ -3807,6 +3788,7 @@ function emveCatP8(){
 function emveCatData(cls,k){
   var D={warn:[]},m=String(cls).match(/^(\d+)([ab])?$/);
   D.std=m?m[1]+' वी':emveClsLabel(cls);D.div=m&&m[2]?(m[2]==='a'?'अ':'ब'):'';
+  D.sun={};(function(){var y=emveCatYear(k),mo=emveCatMonNo(k)-1;for(var d=1;d<=31;d++){var dt=new Date(y,mo,d);if(dt.getMonth()===mo&&dt.getDay()===0)D.sun[d]=1;}})();
   D.ct=emveCatCT(cls);D.mon=((EMVE_ATT_M.filter(function(x){return x[0]===k;})[0]||[])[1]||'')+' '+emveCatYear(k);
   var before=[];for(var i=0;i<EMVE_ATT_M.length&&EMVE_ATT_M[i][0]!==k;i++)before.push(EMVE_ATT_M[i][0]);
   var noYs=0,noG=[],noC=[],noR=[],noD=[],outAge=[];
@@ -7299,8 +7281,7 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='catsum'){emveCatSum();break;}
         else if(act==='repshow'){emveRepShow();break;}
         else if(act==='repprint'){emveRepPrint();break;}
-        else if(act==='catview'){emveCatView();break;}
-        else if(act==='catviewclose'){emveCatViewClose();break;}
+        else if(act==='attsum'){emveAttSum();break;}
         else if(act==='catusers'){emveCatUsersOpen();break;}
         else if(act==='catuserssave'){emveCatUsersSave();break;}
         else if(act==='pgterm'){emvePg.term=parseInt(el.getAttribute('data-t'),10)||1;emvePgStart(false);break;}
