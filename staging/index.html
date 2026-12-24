@@ -954,6 +954,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #cat-root td.c-half div{background:#f0f1f3;border-bottom:1.2px solid #111;}
 #cat-root td.nb{border-bottom:0;position:relative;overflow:visible;vertical-align:top;padding:0;}
 #cat-root .c-span{position:absolute;left:0;top:0;right:0;z-index:1;display:flex;align-items:center;justify-content:center;text-align:center;padding-top:.7mm;}
+.cat-st{width:100%;border-collapse:collapse;text-align:center;font-size:.95rem;}
+.cat-st th,.cat-st td{border:1px solid #d1d5db;padding:6px 8px;}
+.cat-st th{background:#eef2ff;font-weight:800;}
+.cat-st tr.b td{font-weight:800;background:#f8fafc;}
 #emve-print-root{display:none;}
 #emve-print-root.ep-measure{display:block;position:absolute;left:-99999px;top:0;visibility:hidden;}
 #emve-print-root{font-family:'Noto Sans Devanagari','Mukta',Arial,sans-serif;color:#000;background:#fff;}
@@ -3430,8 +3434,48 @@ function secCatCard(){
     '<div class="fg"><label>कोणत्या महिन्यासाठी</label><select id="cat-m">'+EMVE_ATT_M.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===cur?' selected':'')+'>'+m[1]+' '+emveCatYear(m[0])+'</option>';}).join('')+'</select></div></div>'+
     '<button class="btn bp" data-action="catprint" style="width:100%;margin-top:6px;">📄 कॅटलॉग PDF बनवा</button>'+
     '<div style="font-size:.78rem;color:#92400e;margin-top:6px;">प्रिंट करताना <b>Actual size / 100%</b> निवडा (Fit to page नको) आणि दोन्ही बाजूंनी (back to back) छापा.</div>'+
+    '<button class="btn bo" data-action="catsum" style="width:100%;margin-top:8px;">📊 महिन्याचा हजेरी गोषवारा पहा</button>'+
+    '<div id="cat-sum"></div>'+
     '<button class="btn bo bsm" data-action="catusers" style="margin-top:8px;">👤 कॅटलॉग कोणाला दिसावा</button>'+
     '<div id="cat-msg"></div></div>';
+}
+/* महिन्याचा हजेरी गोषवारा (catalogue page 7, bottom table: एकूण / सरासरी columns) — on screen only, not printed.
+   उपस्थित = sum of saved present days; एकूण = students × work days; गैरहजर = एकूण − उपस्थित; सरासरी = ÷ work days,
+   cut (not rounded) to 2 decimals like the office does (1.357 → 1.35). आजारी is not recorded in the app → "–". */
+function emveCatCut(x){var v=Math.floor(x*100+1e-9)/100;return v===Math.floor(v)?String(v):v.toFixed(2);}
+function emveCatSumData(cls,k){
+  var wd=emveWD[k],R={wd:wd,err:[],n:[0,0],p:[0,0]};
+  if(wd===''||wd==null||!(+wd>0)){R.err.push('या महिन्याचे कामाचे दिवस अजून भरलेले नाहीत (हजेरी → कामाचे दिवस).');return R;}
+  wd=+wd;R.wd=wd;
+  var st=getStds(cls),noG=[],noP=[];
+  if(!st.length)R.err.push('या वर्गात विद्यार्थी नाहीत.');
+  st.forEach(function(s){var g=emveCatGender(s),v=emveAttGet(cls,s.id,k);
+    if(g<0){noG.push(s.roll+' '+s.name);return;}
+    if(v===''){noP.push(s.roll+' '+s.name);return;}
+    if(+v>wd){R.err.push(s.roll+' '+s.name+': हजर दिवस ('+v+') कामाच्या दिवसांपेक्षा ('+wd+') जास्त.');return;}
+    R.n[g]++;R.p[g]+=(+v);});
+  if(noP.length)R.err.push('या महिन्याचे हजर दिवस भरलेले नाहीत: '+noP.join(', '));
+  if(noG.length)R.err.push('लिंग (मुलगा/मुलगी) नोंदलेले नाही: '+noG.join(', '));
+  return R;
+}
+function emveCatSum(){
+  var cls=(document.getElementById('cat-cls')||{}).value,k=(document.getElementById('cat-m')||{}).value,w=document.getElementById('cat-sum');
+  if(!cls||!k||!w||!emveCatCan())return;
+  w.innerHTML='<div style="padding:10px;color:var(--mt);">⏳ हजेरी आणत आहे…</div>';
+  emveAttLoadWD(function(ok0){emveAttLoadCls(cls,function(ok1){
+    if(!ok0||!ok1){w.innerHTML='<div class="alert" style="background:#fef2f2;border:2px solid #fca5a5;color:#991b1b;margin-top:6px;" style="margin-top:10px;"><div>❌</div><div>हजेरी आणता आली नाही (Internet?).</div></div>';return;}
+    var R=emveCatSumData(cls,k),mon=(EMVE_ATT_M.filter(function(m){return m[0]===k;})[0]||['',''])[1]+' '+emveCatYear(k);
+    var head='<div style="font-weight:800;margin:12px 0 6px;">📊 '+emveEsc(emveClsLabel(cls))+' · '+emveEsc(mon)+(R.err.length?'':' · कामाचे दिवस '+R.wd)+'</div>';
+    if(R.err.length){w.innerHTML=head+'<div class="alert" style="background:#fef2f2;border:2px solid #fca5a5;color:#991b1b;margin-top:6px;"><div>❌</div><div>गोषवारा काढता येत नाही:<br>'+R.err.map(emveEsc).join('<br>')+'</div></div>';return;}
+    var wd=R.wd,P=R.p,T=[R.n[0]*wd,R.n[1]*wd],A=[T[0]-P[0],T[1]-P[1]];
+    var row=function(lb,v,avg,b){return '<tr'+(b?' class="b"':'')+'><td style="text-align:left;">'+lb+'</td><td>'+v+'</td><td>'+avg+'</td></tr>';};
+    var grp=function(lb,a,showAvg){var t=a[0]+a[1];
+      return row(lb,t,showAvg?emveCatCut(t/wd):'–',true)+row('&nbsp;&nbsp;मुले',a[0],showAvg?emveCatCut(a[0]/wd):'–')+row('&nbsp;&nbsp;मुली',a[1],showAvg?emveCatCut(a[1]/wd):'–');};
+    w.innerHTML=head+'<div style="overflow-x:auto;"><table class="cat-st"><thead><tr><th style="text-align:left;"></th><th>एकूण</th><th>सरासरी उपस्थिती</th></tr></thead><tbody>'+
+      grp('उपस्थित',P,true)+row('आजारी','–','–',true)+grp('गैरहजर',A,true)+grp('एकूण',T,false)+
+      '</tbody></table></div>'+
+      '<div style="font-size:.78rem;color:var(--mt);margin-top:6px;">मुले '+R.n[0]+', मुली '+R.n[1]+'. सरासरी = एकूण ÷ '+wd+' कामाचे दिवस (दोन दशांशांपर्यंत, पूर्ण न करता). आजारी ॲपमध्ये नोंदत नाही. फक्त पाहण्यासाठी, प्रिंट होत नाही.</div>';
+  });});
 }
 function emveCatUsersOpen(){
   var w=document.getElementById('cat-msg');if(!w)return;
@@ -7118,6 +7162,7 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='attfull'){emveAttFull();break;}
         else if(act==='attsave'){emveAttSave(false);break;}
         else if(act==='catprint'){emveCatPrint();break;}
+        else if(act==='catsum'){emveCatSum();break;}
         else if(act==='catusers'){emveCatUsersOpen();break;}
         else if(act==='catuserssave'){emveCatUsersSave();break;}
         else if(act==='pgterm'){emvePg.term=parseInt(el.getAttribute('data-t'),10)||1;emvePgStart(false);break;}
