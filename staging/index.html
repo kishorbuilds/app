@@ -5291,9 +5291,10 @@ function renderNikal(cls,term){term=term||'1';
     var pct=hasAny&&grandMax>0?Math.round(gTotal/grandMax*100):0;
     return{s:s,results:results,gTotal:hasAny?Math.round(gTotal*10)/10:'',pct:pct,hasAny:hasAny};
   });
-  var hasDat=stdData.filter(function(d){return d.hasAny;}).sort(function(a,b){return b.pct-a.pct;});
-  var rankMap={};
-  hasDat.forEach(function(d,i){rankMap[d.s.id]=(i===0||d.pct!==hasDat[i-1].pct)?i+1:rankMap[hasDat[i-1].s.id];});
+  /* गुणानुक्रम: एकूण गुणांवरून (दशांशासह); समान गुण = एकच क्रमांक, पुढचा क्रमांक वगळत नाही (1, 2, 2, 3) */
+  var hasDat=stdData.filter(function(d){return d.hasAny;}).sort(function(a,b){return (+b.gTotal)-(+a.gTotal);});
+  var rankMap={},rkN=0;
+  hasDat.forEach(function(d,i){if(i===0||(+d.gTotal)!==(+hasDat[i-1].gTotal))rkN++;rankMap[d.s.id]=rkN;});
   var termLabel=term==='1'?'प्रथम सत्र':'द्वितीय सत्र';
   var col1=isHigh?'लेखी':'FA';var col2=isHigh?'तोंडी':'SA';
   var thSubjs=subjs.map(function(s){return '<th colspan="'+(isHigh?3:4)+'" style="text-align:center;background:var(--d);color:#fff;font-size:.7rem;white-space:nowrap;padding:8px 6px;">'+s+'</th>';}).join('');
