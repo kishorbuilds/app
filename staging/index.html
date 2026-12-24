@@ -3526,7 +3526,7 @@ function emveCatView(){
 }
 /* ---------- शाळेचा मासिक अहवाल (विद्यार्थी पट व उपस्थिती) — office sheet as is, one table for the school.
    Rows = standards (divisions together) + एकूण. Each student is counted in exactly ONE group (the office sheet adds up to the पट):
-   religion first (मुस्लीम / बौद्ध / ख्रिश्चन), else category: SC → अनु.जाती, ST → अनु.जमाती, VJ + NT(B/C/D) → भ.वि.जा.ज.,
+   religion first (मुस्लीम / ख्रिश्चन; बौद्ध students go by category, i.e. SC), else category: SC → अनु.जाती, ST → अनु.जमाती, VJ + NT(B/C/D) → भ.वि.जा.ज.,
    OBC + SBC → इ.मा.व., खुला + EWS → सर्वसाधारण. The "एकूण" after सर्वसाधारण is सर्वसाधारण मुले + मुली (as the office fills it).
    सरासरी उपस्थिती = present days of the month ÷ work days, boys and girls apart, cut to 2 decimals.
    Admin (3 logins) + the catalogue people see and print it. Wrong or missing data → red list, no table. */
@@ -3535,7 +3535,7 @@ var EMVE_REP_STD={'5':'पाचवी','6':'सहावी','7':'सातव�
 function emveRepCan(){return emveAttIsAdm()||emveCatCan();}
 function emveRepGroup(s){
   var r=emveRelNorm(s.religion);if(!r)return {err:'धर्म नोंदलेला नाही'};
-  if(r==='मुस्लिम')return {g:4};if(/बौद्ध|बुद्ध|buddh/i.test(r))return {g:5};if(/ख्रि|christ/i.test(r))return {g:6};
+  if(r==='मुस्लिम')return {g:4};if(/ख्रि|christ/i.test(r))return {g:6}; /* बौद्ध go by their category (SC), Kishor 24 Dec; बौद्ध column stays as in the office sheet */
   var c=emveCatCatCol(s);
   if(c===2)return {g:0};if(c===3)return {g:1};if(c>=4&&c<=7)return {g:2};if(c===8||c===9)return {g:3};if(c===1)return {g:7};
   return {err:'प्रवर्ग ओळखता आला नाही ('+(s.category||'रिकामा')+')'};
