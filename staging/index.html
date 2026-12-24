@@ -3543,7 +3543,7 @@ function emveRepGroup(s){
 function secRepCard(){
   var cur=emveAttCurMonth();
   return '<div class="card"><div class="ct">📊 शाळेचा मासिक अहवाल (पट व उपस्थिती)</div>'+
-    '<div style="font-size:.82rem;color:var(--mt);margin-bottom:8px;">सर्व इयत्तांचा प्रवर्गानुसार पट व सरासरी उपस्थिती एकाच तक्त्यात. महिन्याचे हजर दिवस सर्व वर्गांचे भरलेले असावेत.</div>'+
+    '<div style="font-size:.82rem;color:var(--mt);margin-bottom:8px;">सर्व इयत्तांचा प्रवर्गानुसार पट व सरासरी उपस्थिती एकाच तक्त्यात. ज्या वर्गाची हजेरी भरलेली नाही, त्याची सरासरी कोरी राहते.</div>'+
     '<div class="fg2"><div class="fg"><label>महिना</label><select id="rep-m">'+EMVE_ATT_M.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===cur?' selected':'')+'>'+m[1]+' '+emveCatYear(m[0])+'</option>';}).join('')+'</select></div>'+
     '<div class="fg"><label>केंद्र</label><input id="rep-k" value="'+emveAttr(settings.cat_kendra==null||settings.cat_kendra===''?'दहिफळ':settings.cat_kendra)+'"></div>'+
     '<div class="fg"><label>माध्यम</label><input id="rep-md" value="'+emveAttr(settings.cat_medium==null||settings.cat_medium===''?'मराठी':settings.cat_medium)+'"></div></div>'+
@@ -3552,21 +3552,21 @@ function secRepCard(){
 }
 function emveRepCut(x){return (Math.floor(x*100+1e-9)/100).toFixed(2);}
 function emveRepData(k){
+  /* attendance not filled (or no work days) → that standard's average cells stay empty, no mark (Kishor 24 Dec); पट counts still shown */
   var wd=emveWD[k],R={err:[],rows:[]};
-  if(wd===''||wd==null||!(+wd>0)){R.err.push('या महिन्याचे कामाचे दिवस अजून भरलेले नाहीत (हजेरी → कामाचे दिवस).');return R;}
-  wd=+wd;R.wd=wd;
+  wd=(wd===''||wd==null||!(+wd>0))?0:+wd;R.wd=wd;
   var by={},order=[];
   CLASSES.forEach(function(c){var sd=String(c.id).replace(/\D/g,'');if(!EMVE_REP_STD[sd])return;
-    if(!by[sd]){by[sd]={sd:sd,p:[0,0],g:[],ps:[0,0]};for(var i=0;i<8;i++)by[sd].g.push([0,0]);order.push(sd);}
-    var o=by[sd],miss=[];
+    if(!by[sd]){by[sd]={sd:sd,p:[0,0],g:[],ps:[0,0],miss:!wd};for(var i=0;i<8;i++)by[sd].g.push([0,0]);order.push(sd);}
+    var o=by[sd];
     getStds(c.id).forEach(function(s){var who=emveClsLabel(c.id)+' '+s.roll+' '+s.name;
       var x=emveCatGender(s);if(x<0){R.err.push(who+': लिंग नोंदलेले नाही');return;}
       var gr=emveRepGroup(s);if(gr.err){R.err.push(who+': '+gr.err);return;}
+      o.p[x]++;o.g[gr.g][x]++;
       var v=emveAttGet(c.id,s.id,k);
-      if(v===''){miss.push(s.roll);return;}
+      if(v===''||!wd){o.miss=true;return;}
       if(+v>wd){R.err.push(who+': हजर दिवस ('+v+') कामाच्या दिवसांपेक्षा ('+wd+') जास्त');return;}
-      o.p[x]++;o.g[gr.g][x]++;o.ps[x]+=(+v);});
-    if(miss.length)R.err.push(emveClsLabel(c.id)+': या महिन्याचे हजर दिवस भरलेले नाहीत (हजेरी क्र. '+miss.join(', ')+')');
+      o.ps[x]+=(+v);});
   });
   order.sort(function(a,b){return a-b;});
   R.rows=order.map(function(sd){return by[sd];});
@@ -3578,11 +3578,11 @@ function emveRepTable(R){
     EMVE_REP_G.map(function(g){return '<th colspan="2">'+g+'</th>';}).join('')+'<th rowspan="2">एकूण</th><th colspan="2">सरासरी उपस्थिती</th></tr><tr>';
   for(var i=0;i<9;i++)h+='<th>मुले</th><th>मुली</th>';
   h+='<th>मुले</th><th>मुली</th></tr></thead><tbody>';
-  var T={p:[0,0],g:[],ps:[0,0]};for(i=0;i<8;i++)T.g.push([0,0]);
+  var T={p:[0,0],g:[],ps:[0,0],miss:false};for(i=0;i<8;i++)T.g.push([0,0]);
   var line=function(no,lb,o,b){var r='<tr'+(b?' class="b"':'')+'><td>'+no+'</td><td>'+lb+'</td><td>'+d(o.p[0])+'</td><td>'+d(o.p[1])+'</td><td>'+d(o.p[0]+o.p[1])+'</td>';
     o.g.forEach(function(x){r+='<td>'+d(x[0])+'</td><td>'+d(x[1])+'</td>';});
-    return r+'<td>'+d(o.g[7][0]+o.g[7][1])+'</td><td>'+(o.p[0]?emveRepCut(o.ps[0]/R.wd):'–')+'</td><td>'+(o.p[1]?emveRepCut(o.ps[1]/R.wd):'–')+'</td></tr>';};
-  R.rows.forEach(function(o,ix){h+=line(ix+1,EMVE_REP_STD[o.sd],o);
+    return r+'<td>'+d(o.g[7][0]+o.g[7][1])+'</td><td>'+(o.miss?'':o.p[0]?emveRepCut(o.ps[0]/R.wd):'–')+'</td><td>'+(o.miss?'':o.p[1]?emveRepCut(o.ps[1]/R.wd):'–')+'</td></tr>';};
+  R.rows.forEach(function(o,ix){h+=line(ix+1,EMVE_REP_STD[o.sd],o);if(o.miss)T.miss=true;
     for(var a=0;a<2;a++){T.p[a]+=o.p[a];T.ps[a]+=o.ps[a];for(var j=0;j<8;j++)T.g[j][a]+=o.g[j][a];}});
   h+=line('','एकूण',T,true);
   return h+'</tbody></table><div class="rep-note">प्रत्येक वर्गशिक्षक यांनी आपल्या वर्गाची माहिती भरतांना बिनचूक व बरोबर भरली असल्याची खात्री करावी.</div>';
