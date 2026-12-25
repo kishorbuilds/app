@@ -141,7 +141,8 @@ main{max-width:1400px;margin:0 auto;padding:20px;}
 .btn{padding:12px 24px;border:none;border-radius:14px;font-family:inherit;font-size:1rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:all .2s;}
 .btn:hover{transform:translateY(-2px);box-shadow:0 8px 16px rgba(0,0,0,.15);}
 .btn:active{transform:scale(0.98);}
-.bp{background:linear-gradient(135deg,var(--b),#1d4ed8);color:#fff;}
+.bp{background:linear-gradient(135deg,#3b82f6 0%,#4f46e5 100%);color:#fff;box-shadow:0 4px 14px rgba(79,70,229,.28),inset 0 1px 0 rgba(255,255,255,.22);}
+.bp:hover{background:linear-gradient(135deg,#2563eb 0%,#4338ca 100%);box-shadow:0 8px 20px rgba(79,70,229,.35);}
 .bs{background:linear-gradient(135deg,var(--g),#15803d);color:#fff;}
 .bd{background:linear-gradient(135deg,var(--r),#b91c1c);color:#fff;}
 .bb{background:var(--d);color:#fff;}
@@ -252,7 +253,7 @@ tr:hover td{background:#f1f5f9;}
 .info-f input,.info-f select{padding:10px;border-radius:10px;border:1.5px solid var(--bdr);font-size:1rem;font-family:inherit;background:#fff;width:100%;box-sizing:border-box;}
 .info-f input.bad,.info-f select.bad{border-color:#ef4444;background:#fef2f2;}
 .info-e{color:#b91c1c;font-weight:700;font-size:.72rem;min-height:0;}.info-e:empty{display:none;}
-.info-nav{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;background:#fff;padding:8px;border-radius:14px;box-shadow:0 -2px 16px rgba(15,23,42,.14);}.info-nav .btn{flex:1;padding-left:6px;padding-right:6px;}.etabs{display:flex;gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:7;background:var(--bg,#eef2ff);padding:6px 0;}.etab{flex:1;border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:12px;padding:10px 4px;font-family:inherit;font-weight:800;font-size:.82rem;cursor:pointer;}.etab.on{background:var(--b);border-color:var(--b);color:#fff;}.att-wdbox>summary{cursor:pointer;list-style:none;margin:0;}.att-wdbox>summary::-webkit-details-marker{display:none;}.att-wdbox>summary small{font-weight:600;color:var(--mt);font-size:.72rem;}.att-wdbox[open]>summary{margin-bottom:10px;}.att-save{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;width:calc(100% - 58px);margin-top:12px;box-shadow:0 6px 18px rgba(37,99,235,.35);}.info-nav .btn{flex:1;}
+.info-nav{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;background:#fff;padding:8px;border-radius:14px;box-shadow:0 -2px 16px rgba(15,23,42,.14);}.info-nav .btn{flex:1;padding-left:6px;padding-right:6px;}.etabs{display:flex;gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:7;background:var(--bg,#eef2ff);padding:6px 0;}.etab{flex:1;border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:12px;padding:10px 4px;font-family:inherit;font-weight:800;font-size:.82rem;cursor:pointer;}.etab.on{background:linear-gradient(135deg,#3b82f6,#4f46e5);border-color:transparent;color:#fff;box-shadow:0 3px 10px rgba(79,70,229,.25);}.att-wdbox>summary{cursor:pointer;list-style:none;margin:0;}.att-wdbox>summary::-webkit-details-marker{display:none;}.att-wdbox>summary small{font-weight:600;color:var(--mt);font-size:.72rem;}.att-wdbox[open]>summary{margin-bottom:10px;}.att-save{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;width:calc(100% - 58px);margin-top:12px;box-shadow:0 6px 18px rgba(37,99,235,.35);}.info-nav .btn{flex:1;}
 .tt-copy-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
 .tt-copy-on{margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:2px solid #fb923c;font-size:.85rem;color:#7c2d12;}
 .tt-copy-live{margin-top:8px;padding:8px 12px;border-radius:12px;background:#f0fdf4;border:1px solid #86efac;font-size:.85rem;color:#14532d;font-weight:700;}
@@ -4089,7 +4090,7 @@ function renderInfoList(){
   var rows=st.map(function(x){var n=emveInfoFilled(cls,x);if(n===N)full++;
     return '<div class="att-r info-r" data-action="infopick" data-sid="'+x.id+'"><span class="fee-roll">'+emveEsc(String(x.roll||''))+'</span><span class="fee-nm">'+emveEsc(x.name)+'</span>'+
       '<span class="info-n'+(n===N?' full':n?' part':'')+'">'+(n===N?'✓ पूर्ण':n+' / '+N)+'</span><span class="info-go">›</span></div>';}).join('');
-  w.innerHTML='<div class="att-top"><span>पूर्ण माहिती: <b>'+full+'</b> / '+st.length+' विद्यार्थी</span><span style="display:flex;gap:6px;flex:none;margin-left:auto;">'+(emveAttIsAdm()?'<button class="btn bo bsm" data-action="infoimp">📋 Paste</button>':'')+(emveAttCanCls(cls)&&emveStdHeader?'<button class="btn bp bsm" data-action="infoadd">➕ जोडा</button>':'')+'</span></div>'+emveCatReport(cls)+
+  w.innerHTML='<div class="att-top"><span>पूर्ण माहिती: <b>'+full+'</b> / '+st.length+' विद्यार्थी</span><span style="display:flex;gap:6px;flex:none;margin-left:auto;">'+(emveAttIsAdm()?'<button class="btn bo bsm" data-action="infoimp">📋 Paste</button>':'')+(emveAttCanCls(cls)&&emveStdHeader?'<button class="btn bp bsm" data-action="infoadd" style="white-space:nowrap;">➕ नवीन विद्यार्थी जोडा</button>':'')+'</span></div>'+emveCatReport(cls)+
     '<div class="fee-rows">'+rows+'</div>';
 }
 /* 📋 Paste (admin only): rows copied from any sheet. Columns are found by their heading, students by नोंदणी क्र.;
