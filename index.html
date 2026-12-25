@@ -1519,6 +1519,7 @@ function doLogin(){
     });
   });
 }function doLogout(){
+  try{emveSwLS().removeItem('emve_alt');emveSwLS().removeItem('emve_adm_at');}catch(e){}
   localStorage.removeItem('emve_token');emveToken='';emveLoadedAt={};
   localStorage.removeItem('emve_role');
   localStorage.removeItem('emve_user');
@@ -4464,7 +4465,7 @@ function renderSecRM(){
 function secRM(){
   sheetGet('settings', function(sr){
     if(sr && sr.length>1) sr.slice(1).forEach(function(r){
-      if(r[0]==='marksLocked') settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs|pc|cat)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);
+      if(r[0]==='marksLocked') settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs|pc|cat|adm)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);
     });
     var mkWrap = document.getElementById('mod-secs');
     if(mkWrap) mkWrap.innerHTML = renderSecRM();
@@ -6001,9 +6002,88 @@ function secAPw(){
     '<div class="fg"><label>लिपिक नवीन पासवर्ड</label><input type="password" id="pw-clk"></div>'+
     '<div class="fg" style="display:flex;align-items:flex-end;"><button class="btn bp" style="font-size:1rem;padding:10px 20px;" data-action="changepw">🔑 बदला</button></div></div>':'')+
     '<div class="tw"><table><thead><tr><th>शिक्षक</th><th>पासवर्ड</th><th>वर्गशिक्षक</th><th>कृती</th></tr></thead>'+
-    '<tbody>'+tcRows+'</tbody></table></div></div>';
+    '<tbody>'+tcRows+'</tbody></table></div></div>'+(curRole==='super'?emveSwUsersCard():'');
 }
 
+/* ---------- 🔁 खाते बदला (शिक्षक ⇄ प्रशासन) ----------
+   For the teachers in settings adm_users (default gorde): the teacher login and one admin login are both kept on this
+   device; one tap swaps them. The server still decides rights from each login's own token, so nothing is widened. */
+function emveSwLS(){return typeof emveStgLS!=='undefined'?emveStgLS:window.localStorage;}
+function emveSwUsers(){return String(settings.adm_users==null?'gorde':settings.adm_users).split(',').map(emveCatKey).filter(Boolean);}
+function emveSwAlt(){try{return JSON.parse(emveSwLS().getItem('emve_alt')||'null');}catch(e){return null;}}
+function emveSwMe(){return curRole==='shik'&&curTc&&(emveSwUsers().indexOf(emveCatKey(curTc.ttName||curTc.name))>=0||emveSwUsers().indexOf(emveCatKey(curTc.name))>=0);}
+function emveSwCan(){var a=emveSwAlt();return emveSwMe()||!!(a&&curRole!=='shik'&&a.role==='shik');}
+function emveSwHeader(){
+  var lb=document.getElementById('logout-btn');if(!lb)return;
+  var sb=document.getElementById('sw-btn');
+  if(!sb){sb=document.createElement('button');sb.id='sw-btn';sb.className='sbtn';sb.setAttribute('data-action','swmode');sb.style.cssText='display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:6px 8px;font-size:.62rem;line-height:1.1;white-space:nowrap;';lb.parentNode.insertBefore(sb,lb);}
+  var on=emveSwCan();sb.style.display=on?'inline-flex':'none';
+  sb.innerHTML='<span style="font-size:1.05rem;line-height:1;">🔁</span>'+(curRole==='shik'?'प्रशासन':'शिक्षक');sb.title=curRole==='shik'?'प्रशासन मोडमध्ये जा':'शिक्षक मोडमध्ये परत जा';
+  var a=emveSwAlt(),un=document.getElementById('uname');
+  /* switched admin: show (and record) the teacher himself, with an admin-mode chip, not the post's name */
+  if(on&&curRole!=='shik'&&a){var nm=(a.tc&&(a.tc.full||a.tc.name))||a.user||'';curUser=nm;if(un)un.textContent=nm;
+    var ch=document.getElementById('rchip');if(ch){ch.textContent='प्रशासन मोड';ch.className='rchip rs';}}
+}
+/* save what is pending, then hand over to the other login */
+function emveSwWait(cb){
+  emveAsFlush();var t0=Date.now();
+  if(emveAS.busy||emveAS.q.length)toast('भरलेले काम जतन होत आहे… थोडे थांबा');
+  (function w(){if((emveAS.busy||emveAS.q.length)&&Date.now()-t0<15000){setTimeout(w,400);return;}
+    if((emveDirty||emveAsPending())&&!confirm('⚠️ काही बदल अजून जतन झालेले नाहीत (Internet?).\nतरीही मोड बदलला तर ते जातील. पुढे जायचे?'))return;cb();})();
+}
+function emveSwPut(s){var LS=emveSwLS();
+  LS.setItem('emve_token',s.token);LS.setItem('emve_role',s.role);LS.setItem('emve_user',s.user||'');
+  LS.setItem('emve_tc',JSON.stringify(s.tc||null));LS.setItem('emve_login_time',Date.now());}
+function emveSwGo(){
+  if(!emveSwCan())return;
+  var LS=emveSwLS(),a=emveSwAlt(),cur={token:emveToken,role:curRole,user:curUser,tc:curTc};
+  /* an admin login lasts 12 h on the server; after 11 h ask the password again */
+  var admOld=Date.now()-parseInt(LS.getItem('emve_adm_at')||'0',10)>11*3600*1000;
+  if(!a||!a.token||(a.role!=='shik'&&admOld)){if(curRole==='shik')emveSwAsk();else toast('शिक्षक लॉगिन सापडले नाही. लॉगआउट करून पुन्हा लॉगिन करा.','err');return;}
+  emveSwWait(function(){emveSwPut(a);LS.setItem('emve_alt',JSON.stringify(cur));location.reload();});
+}
+/* first time on this device: ask the admin post and its password (typed by the teacher himself) */
+function emveSwAsk(){
+  var o=document.getElementById('sw-ov');if(o)o.parentNode.removeChild(o);
+  o=document.createElement('div');o.id='sw-ov';
+  o.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+  o.innerHTML='<div style="background:#fff;border-radius:14px;padding:18px;max-width:360px;width:100%;">'+
+    '<div style="font-weight:800;font-size:1.05rem;margin-bottom:6px;">🔁 प्रशासन मोड</div>'+
+    '<div style="font-size:.85rem;color:var(--mt);margin-bottom:12px;">या फोनवर पहिल्यांदा: प्रशासनाचे पद व त्याचा पासवर्ड एकदाच टाका. नंतर एका टॅपने मोड बदलता येईल.</div>'+
+    '<div class="fg"><label>पद</label><select id="sw-role"><option value="super">संस्थाचालक</option><option value="mukh">मुख्याध्यापक</option><option value="clerk">लिपिक</option></select></div>'+
+    '<div class="fg"><label>पासवर्ड</label><input type="password" id="sw-pw" autocomplete="current-password"></div>'+
+    '<div id="sw-err" style="color:#b91c1c;font-size:.85rem;min-height:1.2em;"></div>'+
+    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;"><button class="btn bo bsm" data-action="swcancel">रद्द</button><button class="btn bp bsm" id="sw-ok" data-action="swlogin">प्रवेश करा</button></div></div>';
+  document.body.appendChild(o);var p=document.getElementById('sw-pw');if(p)p.focus();
+}
+function emveSwCancel(){var o=document.getElementById('sw-ov');if(o)o.parentNode.removeChild(o);}
+function emveSwLogin(){
+  if(curRole!=='shik'||!emveSwMe())return;
+  var ar=(document.getElementById('sw-role')||{}).value||'',pw=(document.getElementById('sw-pw')||{}).value||'',er=document.getElementById('sw-err'),ok=document.getElementById('sw-ok');
+  if(!pw){if(er)er.textContent='पासवर्ड टाका.';return;}
+  if(ok)ok.disabled=true;if(er)er.textContent='';
+  var xhr=new XMLHttpRequest();xhr.open('POST',SURL,true);xhr.setRequestHeader('Content-Type','text/plain');
+  xhr.onreadystatechange=function(){if(xhr.readyState!==4)return;var res={};try{res=JSON.parse(xhr.responseText);}catch(e){}
+    if(!res.success||!res.token||res.role==='shik'){if(ok)ok.disabled=false;if(er)er.textContent=res.message||'Server शी connection झाले नाही.';return;}
+    var mine={token:emveToken,role:'shik',user:curUser,tc:curTc};
+    emveSwWait(function(){var LS=emveSwLS();
+      emveSwPut({token:res.token,role:res.role,user:{super:'संस्थाचालक',mukh:'मुख्याध्यापक',clerk:'लिपिक'}[res.role]||'',tc:null});
+      LS.setItem('emve_alt',JSON.stringify(mine));LS.setItem('emve_adm_at',String(Date.now()));
+      location.reload();});};
+  xhr.onerror=function(){if(ok)ok.disabled=false;if(er)er.textContent='Server शी connection झाले नाही.';};
+  xhr.send(JSON.stringify({action:'login',role:'admin',adminRole:ar,pw:pw}));
+}
+/* who gets the button: editable by संस्थाचालक (व्यवस्थापन → पासवर्ड) */
+function emveSwUsersCard(){
+  var L=emveSwUsers();
+  return '<div class="card"><div class="ct">🔁 प्रशासन मोड बटन कोणाला</div><div style="font-size:.85rem;color:var(--mt);margin-bottom:8px;">निवडलेल्या शिक्षकांना त्यांच्या लॉगिनमध्ये "🔁 प्रशासन मोड" बटन दिसेल. प्रशासनात जाण्यासाठी त्यांना पदाचा पासवर्ड एकदा टाकावाच लागतो.</div>'+
+    (TEACHERS||[]).filter(function(t){return !t.isMukh;}).map(function(t){var k=emveCatKey(t.ttName||t.name),on=L.indexOf(k)>=0||L.indexOf(emveCatKey(t.name))>=0;
+      return '<label style="display:flex;gap:8px;align-items:center;padding:4px 0;"><input type="checkbox" class="sw-u" data-k="'+emveAttr(k)+'"'+(on?' checked':'')+'> '+emveEsc(emveCatTc(t.ttName||t.name))+'</label>';}).join('')+
+    '<button class="btn bp bsm" data-action="swuserssave" style="margin-top:8px;">जतन करा</button></div>';
+}
+function emveSwUsersSave(){if(curRole!=='super')return;
+  var L=[].slice.call(document.querySelectorAll('.sw-u')).filter(function(x){return x.checked;}).map(function(x){return x.getAttribute('data-k');});
+  settings.adm_users=L.join(',');syncSettings();toast('जतन झाले ✅');}
 var bonafides=[];
 
 function secABona(){
@@ -6927,7 +7007,7 @@ function syncMks(cls,subj,auto){
   emveAsPost(shName,rows,'#mk-wrap',!auto,null);
 }
 
-function syncSettings(){var rows=[['key','value'],['marksLocked',settings.marksLocked?'1':'0']];Object.keys(settings).forEach(function(k){if(/^(tt|rs|pc|cat)_/.test(k))rows.push([k,String(settings[k])]);});sheetPost('settings',rows,null);}
+function syncSettings(){var rows=[['key','value'],['marksLocked',settings.marksLocked?'1':'0']];Object.keys(settings).forEach(function(k){if(/^(tt|rs|pc|cat|adm)_/.test(k))rows.push([k,String(settings[k])]);});sheetPost('settings',rows,null);}
 
 var emveStdHeader=null;
 function parseAndLoadStudents(sR){
@@ -6978,7 +7058,7 @@ function loadTransactionsAndSettings(){
     sheetGet('passwords',function(pwR){
       if(pwR.length>1)pwR.slice(1).forEach(function(r){if(r[0]&&r[1])PW[String(r[0])]=String(r[1]);});
       sheetGet('settings',function(sr){
-        if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs|pc|cat)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);});
+        if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs|pc|cat|adm)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);});
         sheetGet(TT_SHEET,function(ttR){
           ttLiveParse(ttR);
           loadTTMasterData(function(){
@@ -7050,7 +7130,7 @@ function loadAll(){
     }
   }));
   sheetGet('settings',step(function(sr){
-    if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs|pc|cat)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);});
+    if(sr.length>1)sr.slice(1).forEach(function(r){if(r[0]==='marksLocked')settings.marksLocked=(r[1]==='1'||r[1]===1||r[1]===true);if(/^(tt|rs|pc|cat|adm)_/.test(String(r[0])))settings[r[0]]=String(r[1]==null?'':r[1]);});
   }));
   sheetGet(TT_SHEET,step(ttLiveParse));
   sheetGet(TT_WORKLOAD_SHEET,step(emveParseWorkload));
@@ -7186,6 +7266,10 @@ document.addEventListener('DOMContentLoaded',function(){
       if(act){
         if(act==='login')doLogin();
         else if(act==='logout'){emveAsLogout();}
+        else if(act==='swmode'){emveSwGo();}
+        else if(act==='swlogin'){emveSwLogin();}
+        else if(act==='swcancel'){emveSwCancel();}
+        else if(act==='swuserssave'){emveSwUsersSave();}
         else if(act==='goback'){if(history.state&&history.state.emve){history.back();}else{curMod=null;showHome();}}
         else if(act==='closemodal')closeM('cm');
         else if(act==='toggleLock'){settings.marksLocked=!settings.marksLocked;syncSettings();toast(settings.marksLocked?'गुण नोंदणी बंद!':'गुण नोंदणी सुरू!');var btn=document.getElementById('tg-lk2');if(btn){btn.style.background=settings.marksLocked?'#dc2626':'#16a34a';btn.textContent=settings.marksLocked?'🔒 गुण नोंदणी बंद आहे — सुरू करा':'🔓 गुण नोंदणी सुरू आहे — बंद करा';}if(document.getElementById('mk-wrap')) document.getElementById('mk-wrap').innerHTML='';}
@@ -8094,6 +8178,7 @@ function setupHeader(){
   if(uname)uname.textContent=curUser||'';
   var chip=document.getElementById('rchip');
   if(chip){var map={super:'प्रशासन',mukh:'प्रशासन',clerk:'लिपिक',shik:'शिक्षक'};chip.textContent=map[curRole]||'';chip.className='rchip '+(curRole?'r'+curRole[0]:'');}
+  emveSwHeader();
 }
 function loadShikshakFirst(preRows){
   var go=function(rows){
@@ -8107,9 +8192,13 @@ function loadShikshakFirst(preRows){
         localStorage.setItem('emve_user',curUser);
         localStorage.setItem('emve_tc',JSON.stringify(curTc));
         setupHeader();
-      }else{
+      }else if(TEACHERS.length){
+        toast('तुमचे नाव शिक्षक यादीत सापडले नाही. पुन्हा लॉगिन करा.','err');
         doLogout();
         return;
+      }else{
+        /* the list could not be read (slow server / network): keep the session, do not log out */
+        toast('शिक्षक यादी आली नाही. Internet तपासा; लॉगिन चालू आहे.','err');
       }
     }
     emvePopulateTeacherLogin();

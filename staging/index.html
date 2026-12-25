@@ -8196,9 +8196,13 @@ function loadShikshakFirst(preRows){
         emveStgLS.setItem('emve_user',curUser);
         emveStgLS.setItem('emve_tc',JSON.stringify(curTc));
         setupHeader();
-      }else{
+      }else if(TEACHERS.length){
+        toast('तुमचे नाव शिक्षक यादीत सापडले नाही. पुन्हा लॉगिन करा.','err');
         doLogout();
         return;
+      }else{
+        /* the list could not be read (slow server / network): keep the session, do not log out */
+        toast('शिक्षक यादी आली नाही. Internet तपासा; लॉगिन चालू आहे.','err');
       }
     }
     emvePopulateTeacherLogin();
