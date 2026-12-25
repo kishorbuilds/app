@@ -252,6 +252,7 @@ tr:hover td{background:#f1f5f9;}
 .info-f{display:flex;flex-direction:column;gap:3px;font-size:.78rem;font-weight:700;color:#475569;}
 .info-f input,.info-f select{padding:10px;border-radius:10px;border:1.5px solid var(--bdr);font-size:1rem;font-family:inherit;background:#fff;width:100%;box-sizing:border-box;}
 .info-f input.bad,.info-f select.bad{border-color:#ef4444;background:#fef2f2;}
+.dob3{display:grid;grid-template-columns:1.1fr 1.5fr 1.2fr;gap:6px;}.dob3 select{padding:10px 4px;font-size:.95rem;}.info-f:has(.dob3){grid-column:1/-1;}.info-f:has(input.bad) .dob3 select{border-color:#ef4444;background:#fef2f2;}
 .info-e{color:#b91c1c;font-weight:700;font-size:.72rem;min-height:0;}.info-e:empty{display:none;}
 .info-nav{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;background:#fff;padding:8px;border-radius:14px;box-shadow:0 -2px 16px rgba(15,23,42,.14);}.info-nav .btn{flex:1;padding-left:6px;padding-right:6px;}.etabs{display:flex;gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:7;background:var(--bg,#eef2ff);padding:6px 0;}.etab{flex:1;border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:12px;padding:10px 4px;font-family:inherit;font-weight:800;font-size:.82rem;cursor:pointer;}.etab.on{background:linear-gradient(135deg,#3b82f6,#4f46e5);border-color:transparent;color:#fff;box-shadow:0 3px 10px rgba(79,70,229,.25);}.att-wdbox>summary{cursor:pointer;list-style:none;margin:0;}.att-wdbox>summary::-webkit-details-marker{display:none;}.att-wdbox>summary small{font-weight:600;color:var(--mt);font-size:.72rem;}.att-wdbox[open]>summary{margin-bottom:10px;}.att-save{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;width:calc(100% - 58px);margin-top:12px;box-shadow:0 6px 18px rgba(37,99,235,.35);}.info-nav .btn{flex:1;}
 .tt-copy-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
@@ -3643,8 +3644,32 @@ function emveCatUsersSave(){
 }
 /* ---- data ---- */
 /* date box: only digits are typed (phone number pad has no - or /); dashes appear by themselves → DD-MM-YYYY */
-function emveDateType(x){var d=String(x.value||'').replace(/\D/g,'').slice(0,8),v=d.slice(0,2);
-  if(d.length>2)v+='-'+d.slice(2,4);if(d.length>4)v+='-'+d.slice(4);if(x.value!==v)x.value=v;}
+function emveDateType(x){
+  /* reads what was typed or pasted one character at a time: digits fill day, month, year (2, 2, 4);
+     a typed / . - or space closes a one-digit day or month (5/6/2014 → 05-06-2014) */
+  var raw=String(x.value||''),f=['','',''],i=0,k,c;
+  for(k=0;k<raw.length;k++){c=raw.charAt(k);
+    if(/\d/.test(c)){if(f[i].length>=(i===2?4:2)){if(i===2)break;i++;}f[i]+=c;}
+    else if(/[\/.\-\s]/.test(c)&&f[i]&&i<2){if(f[i].length===1)f[i]='0'+f[i];i++;}}
+  var v=f[0]+(i>=1?'-'+f[1]:'')+(i>=2?'-'+f[2]:'');if(x.value!==v)x.value=v;}
+/* जन्मतारीख = three pickers (दिनांक, महिना, वर्ष). The chosen date goes into a hidden box as DD-MM-YYYY,
+   so checking and saving work exactly as before. A date is written only when all three are chosen. */
+function emveDob3(at,v){
+  var n=emveInfoNorm('dob',v),m=String(n).match(/^(\d{2})-(\d{2})-(\d{4})$/),dd=m?m[1]:'',mm=m?m[2]:'',y=m?m[3]:'',yy=new Date().getFullYear(),ds=[],ms=[],ys=[],i,dis=/\sdisabled/.test(at)?' disabled':'';
+  for(i=1;i<=31;i++)ds.push([('0'+i).slice(-2),String(i)]);
+  for(i=1;i<=12;i++)ms.push([('0'+i).slice(-2),EMVE_MON_FULL[i-1]]);
+  for(i=yy-3;i>=yy-22;i--)ys.push([String(i),String(i)]);
+  if(y&&!ys.some(function(o){return o[0]===y;}))ys.push([y,y]);
+  var sel=function(p,lbl,L,cur){return '<select class="dob3s" data-p="'+p+'"'+dis+'><option value="">'+lbl+'</option>'+L.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';};
+  return '<span class="dob3">'+sel('d','दिनांक',ds,dd)+sel('m','महिना',ms,mm)+sel('y','वर्ष',ys,y)+'</span><input type="hidden"'+at+' value="'+emveAttr(String(v||''))+'">';
+}
+function emveDob3Set(sel){
+  var w=sel.parentNode,h=w&&w.nextElementSibling;if(!h)return;
+  var g=function(p){var x=w.querySelector('select[data-p="'+p+'"]');return x?x.value:'';},d=g('d'),m=g('m'),y=g('y');
+  if(!d||!m||!y)return;
+  var v=d+'-'+m+'-'+y;h.setAttribute('data-touched','1');if(h.value===v)return;h.value=v;
+  h.dispatchEvent(new Event('input',{bubbles:true}));h.dispatchEvent(new Event('change',{bubbles:true}));
+}
 var EMVE_MON_FULL=['जानेवारी','फेब्रुवारी','मार्च','एप्रिल','मे','जून','जुलै','ऑगस्ट','सप्टेंबर','ऑक्टोबर','नोव्हेंबर','डिसेंबर'];
 /* '05-06-2014' → '5 जून 2014' (read aloud to catch a swapped day and month) */
 function emveDateWords(v){var m=String(v||'').match(/^(\d{2})-(\d{2})-(\d{4})$/);if(!m||+m[2]<1||+m[2]>12)return '';return (+m[1])+' '+EMVE_MON_FULL[+m[2]-1]+' '+m[3];}
@@ -4082,6 +4107,7 @@ function renderInfoList(){
   if(emveInfoErr[cls]){w.innerHTML='<div class="alert aw"><div>⚠️ जतन केलेली माहिती आणता आली नाही. जुनी माहिती पुसली जाऊ नये म्हणून नोंद थांबवली आहे.</div></div><button class="btn bp" data-action="inforetry">पुन्हा प्रयत्न करा</button>';return;}
   if(!emveInfoLoaded[cls]){w.innerHTML='<div style="padding:24px;text-align:center;color:var(--mt);font-weight:700;">⏳ माहिती आणत आहे…</div>';emveInfoLoad(cls,function(){if((document.getElementById('info-cls')||{}).value===cls)renderInfoList();});return;}
   if(emveAddCls===cls){emveAddForm(cls);return;}
+  var pk0=document.getElementById('info-cls');if(pk0&&pk0.parentNode)pk0.parentNode.style.display=''; /* back from the add form */
   var st=getStds(cls);if(!st.length){w.innerHTML='<div class="alert aw"><div>विद्यार्थी नाहीत</div></div>'+(emveAttCanCls(cls)&&emveStdHeader?'<button class="btn bp" data-action="infoadd" style="width:100%;">➕ विद्यार्थी जोडा</button>':'');return;}
   var cur=null;st.forEach(function(x){if(x.id===emveInfoCur)cur=x;});
   var pk=document.getElementById('info-cls');if(pk&&pk.parentNode)pk.parentNode.style.display=cur?'none':''; /* one student open: class picker hidden */
@@ -4252,7 +4278,7 @@ function emveAddForm(cls){
     f('roll','हजेरी क्रमांक','<input type="text" inputmode="numeric" maxlength="3"'+at('roll')+' value="'+emveAddRoll(cls)+'">')+
     f('name','विद्यार्थ्याचे पूर्ण नाव (आडनाव पहिले)','<input type="text" autocomplete="off"'+at('name')+' placeholder="उदा. पाटील आदित्य रमेश">')+
     f('regNo','जनरल रजिस्टर क्र.','<input type="text" maxlength="10" autocomplete="off"'+at('regNo')+'>')+
-    f('dob','जन्मतारीख','<input type="text" inputmode="numeric" maxlength="10" placeholder="फक्त अंक: 05062014 → 05-06-2014"'+at('dob')+'>')+
+    f('dob','जन्मतारीख (दिनांक, महिना, वर्ष निवडा)',emveDob3(at('dob'),''))+
     f('gender','लिंग','<select'+at('gender')+'><option value="">— निवडा —</option><option>मुलगा</option><option>मुलगी</option></select>')+
     f('admM','प्रवेश महिना (हजेरी याच महिन्यापासून मोजली जाईल)','<select'+at('admM')+'>'+EMVE_ATT_M.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===cur?' selected':'')+'>'+m[1]+'</option>';}).join('')+'</select>')+
     '</div><div style="font-size:.8rem;color:var(--mt);margin:8px 2px;">जतन केल्यावर धर्म, जात, प्रवर्ग, आई-वडील, आधार इ. बाकी माहिती भरण्याचा फॉर्म उघडेल.</div>'+
@@ -4316,7 +4342,8 @@ function emveInfoForm(cls,s,st){
         inp='<select'+at+'>'+gl.map(function(b){return '<option value="'+E(b)+'"'+(b===v?' selected':'')+'>'+(b||'— निवडा —')+'</option>';}).join('')+'</select>';}
       else if(f[2]==='cat'){var cs=[['','— निवडा —']].concat(EMVE_CATS);var known=false;cs.forEach(function(c){if(c[0]===v)known=true;});if(!known)cs.push([v,'⚠️ जुनी नोंद: '+v]);
         inp='<select'+at+'>'+cs.map(function(c){return '<option value="'+E(c[0])+'"'+(c[0]===v?' selected':'')+'>'+emveEsc(c[1])+'</option>';}).join('')+'</select>';}
-      else{var ty2=f[2]==='dob'?' type="text" inputmode="numeric" maxlength="10" placeholder="फक्त अंक: 05062014 → 05-06-2014"':f[2]==='gr'?' type="text" maxlength="10" autocomplete="off"':' type="text"';
+      else if(f[2]==='dob')inp=emveDob3(at,v);
+      else{var ty2=f[2]==='gr'?' type="text" maxlength="10" autocomplete="off"':' type="text"';
         var dl2=f[2]==='religion'?' list="info-rel"':f[2]==='caste'?' list="info-caste"':'';
         inp='<input'+ty2+dl2+at+' value="'+E(v)+'" enterkeyhint="next">';}
       html+='<label class="info-f"><span>'+f[1]+'</span>'+inp+'<small class="info-e"></small></label>';
@@ -7302,6 +7329,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(/^(nt-cls|nt-subj|nt-term|att-cls|att-m|info-cls|m-cls|m-subj|m-term)$/.test(id))emveAsFlush();
     else if(t.classList&&(t.classList.contains('nti')||t.classList.contains('atti')))emveAsSoon(1200);
     else if(t.classList&&t.classList.contains('pcf-chk')){var pof=[];[].slice.call(document.querySelectorAll('.pcf-chk')).forEach(function(c){if(!c.checked)pof.push(c.getAttribute('data-k'));});settings.pc_off=pof.join(',');syncSettings();emvePcfOpen=true;genCard();}
+    else if(t.classList&&t.classList.contains('dob3s'))emveDob3Set(t);
     else if(t.classList&&t.classList.contains('adi')){}
     else if(t.classList&&t.classList.contains('infi')){emveAsTouch(t);
       if(t.getAttribute('data-k')==='ifsc'){var bn=document.querySelector('#info-wrap .infi[data-k="bankName"]'),bc=String(t.value||'').trim().toUpperCase().slice(0,4);if(bn&&!String(bn.value).trim()&&EMVE_BANKS[bc]){bn.value=EMVE_BANKS[bc];emveAsTouch(bn);}}
