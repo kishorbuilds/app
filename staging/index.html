@@ -1236,7 +1236,7 @@ main:has(#mod-secs [data-action="emve-print"]) .ep-top-print,main:has(#mod-secs 
     <div class="mcard res" id="mod-res" data-action="openmod" data-mod="res"><div class="micon">&#x1F4CA;</div><div class="mtit">निकाल</div><div class="mdesc">गुण व प्रगतिपत्रक</div></div>
     <div class="mcard" id="mod-tt" data-action="openmod" data-mod="tt" style="border-top-color:var(--gold);"><div class="micon">&#x1F4C5;</div><div class="mtit">वेळापत्रक</div><div class="mdesc">तासिका समायोजन</div></div>
     <div class="mcard" id="mod-att" data-action="openmod" data-mod="att" style="border-top-color:#0ea5e9;display:none;"><div class="micon"><svg class="ei" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg></div><div class="mtit">हजेरी</div><div class="mdesc">महिन्याचे हजर दिवस</div></div>
-    <div class="mcard" id="mod-info" data-action="openmod" data-mod="info" style="border-top-color:#475569;display:none;"><div class="micon"><svg class="ei" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0"/><path d="M15 9h3M15 13h3"/></svg></div><div class="mtit">विद्यार्थी परिचय</div><div class="mdesc">पालक, संपर्क, आरोग्य, आधार, बँक</div></div>
+    <div class="mcard" id="mod-info" data-action="openmod" data-mod="info" style="border-top-color:#475569;display:none;"><div class="micon"><svg class="ei" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0"/><path d="M15 9h3M15 13h3"/></svg></div><div class="mtit">विद्यार्थी प्रोफाइल</div><div class="mdesc">पालक, संपर्क, आरोग्य, आधार, बँक</div></div>
     <div class="mcard" id="mod-fee" data-action="openmod" data-mod="fee" style="border-top-color:#16a34a;"><div class="micon"><svg class="ei" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3a5 5 0 0 0 0-10"/></svg></div><div class="mtit">शुल्क संकलन</div><div class="mdesc">फी नोंद व हिशेब</div></div>
     <div class="mcard" id="mod-exam" data-action="openmod" data-mod="exam" style="border-top-color:#7c3aed;display:none;"><div class="micon"><svg class="ei" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg></div><div class="mtit">परीक्षा व्यवस्था</div><div class="mdesc">बैठक व पर्यवेक्षण</div></div>
     <div class="mcard" id="mod-sp" data-action="openmod" data-mod="sp" style="border-top-color:#f59e0b;"><div class="micon">🏆</div><div class="mtit">स्पर्धा व उपक्रम</div><div class="mdesc">सहभागी विद्यार्थी यादी</div></div>
@@ -1748,7 +1748,7 @@ function buildTabs(){
   ]:curMod==='att'?[
     {id:'ratt',i:'🗓️',l:'हजेरी'},
   ]:curMod==='info'?[
-    {id:'rinfo',i:'🧾',l:'विद्यार्थी परिचय'},
+    {id:'rinfo',i:'🧾',l:'विद्यार्थी प्रोफाइल'},
   ]:curMod==='sp'?[
     {id:'spl',i:'🏆',l:'स्पर्धा'},
     {id:'spn',i:'🗂️',l:'स्पर्धा नियोजन',h:!spIsAdm()},
@@ -1856,7 +1856,7 @@ var spList=[],spLoaded=false,spCur='',spCls='',spSel={},spRows={},spDirty=false,
 function spIsAdm(){return exIsAdm();}
 function spMe(){return curTc?exTk(curTc):'';}
 function spIsInc(c){return !!(c&&curRole==='shik'&&curTc&&c.inc.some(function(n){return emveSameName(n,spMe());}));}
-/* print columns: अ.क्र. always; the rest chosen by tick (remembered on this device). Info fields come from विद्यार्थी परिचय (info_<cls>). */
+/* print columns: अ.क्र. always; the rest chosen by tick (remembered on this device). Info fields come from विद्यार्थी प्रोफाइल (info_<cls>). */
 function spColList(){return [['cls','इयत्ता'],['roll','हजेरी क्र.'],['name','विद्यार्थ्याचे नाव'],['regNo','जनरल रजिस्टर क्र.'],['dob','जन्मतारीख']].concat(EMVE_INFO_F.filter(function(f){return !f[4];}).map(function(f){return [f[0],f[1],1];}));}
 var SP_COLS_DEF=['cls','roll','name','regNo'];
 function spLS(){return typeof emveStgLS!=='undefined'?emveStgLS:window.localStorage;}
@@ -1995,8 +1995,8 @@ function spPrint(){
   all.sort(function(a,b){return (spOrd(a.cls)-spOrd(b.cls))||((parseInt(a.roll,10)||0)-(parseInt(b.roll,10)||0));});
   var cols=spColsGet(),defs={},needInfo=false;spColList().forEach(function(x){defs[x[0]]=x;if(x[2]&&cols.indexOf(x[0])>=0)needInfo=true;});
   var load=needInfo?cl.filter(function(x){return !emveInfoLoaded[x]&&spIds(c,x).length;}):[];
-  if(load.length){var n=load.length,bad=false;toast('विद्यार्थी परिचय माहिती आणत आहे…');
-    load.forEach(function(x){emveInfoLoad(x,function(ok){if(!ok)bad=true;if(--n)return;if(bad){toast('विद्यार्थी परिचय माहिती आली नाही. इंटरनेट तपासून पुन्हा प्रिंट करा.','err');return;}spPrint();});});return;}
+  if(load.length){var n=load.length,bad=false;toast('विद्यार्थी प्रोफाइल माहिती आणत आहे…');
+    load.forEach(function(x){emveInfoLoad(x,function(ok){if(!ok)bad=true;if(--n)return;if(bad){toast('विद्यार्थी प्रोफाइल माहिती आली नाही. इंटरनेट तपासून पुन्हा प्रिंट करा.','err');return;}spPrint();});});return;}
   var rows=all.map(function(s,i){var m=needInfo?emveInfoOf(s.cls,s):s;return '<tr><td>'+(i+1)+'</td>'+cols.map(function(k){return '<td'+(/^(name|father|mother|address)$/.test(k)?' style="text-align:left;"':'')+'>'+spH(spColVal(m,k))+'</td>';}).join('')+'</tr>';}).join('');
   var sub='दिनांक: '+(c.on?fmt(c.on):'-')+(c.inc.length?'  |  प्रभारी: '+spIncTxt(c):'')+'  |  एकूण सहभागी: '+all.length;
   emvePrint('<table><thead><tr><th>अ.क्र.</th>'+cols.map(function(k){return '<th>'+spH(defs[k][1])+'</th>';}).join('')+'</tr></thead><tbody>'+rows+'</tbody></table>',
@@ -3924,7 +3924,7 @@ function emveCatPdf(pages,fname,fail){
   };
   next();
 }
-/* ---------- विद्यार्थी परिचय: parent, contact, health info (class teacher fills own class) ----------
+/* ---------- विद्यार्थी प्रोफाइल: parent, contact, health info (class teacher fills own class) ----------
    Sheet tab info_<cls>: [sId, नाव, <field labels...>]; extra columns added later in the Sheet are kept.
    To collect a new detail later, add one line to EMVE_INFO_F. */
 var EMVE_INFO_F=[
@@ -4071,7 +4071,7 @@ function secRInfo(){
   var isA=emveAttIsAdm(),mine=curTc?normalizeClass(curTc.classOf):'';
   if(!isA&&!mine)return noAccess();
   var cl=isA?CLASSES:CLASSES.filter(function(c){return c.id===mine;});
-  return '<div class="card"><div class="ct">🧾 विद्यार्थी परिचय</div>'+
+  return '<div class="card"><div class="ct">🧾 विद्यार्थी प्रोफाइल</div>'+
     '<div class="fg"><label>वर्ग</label><select id="info-cls">'+(isA?'<option value="">— वर्ग निवडा —</option>':'')+cl.map(function(c){return '<option value="'+c.id+'"'+(!isA&&c.id===mine?' selected':'')+'>'+c.label+'</option>';}).join('')+'</select></div>'+
     '<div id="info-wrap"></div></div>';
 }
@@ -5108,7 +5108,7 @@ function emveNtParisarFill(cls,have,cb){
 }
 /* ===== निकाल कामाची प्रगती: मुख्याध्यापक / संस्थाचालक (शिक्षकनिहाय + वर्गनिहाय) ===== */
 var emvePg={term:1,view:'tc',items:null,loading:false,open:{},at:'',done:0,total:0,fterm:0};
-var EMVE_PG_K=[['mk','गुण'],['nt','विषय नोंदी'],['vs','वर्गशिक्षक नोंदी'],['att','हजेरी'],['info','परिचय']];
+var EMVE_PG_K=[['mk','गुण'],['nt','विषय नोंदी'],['vs','वर्गशिक्षक नोंदी'],['att','हजेरी'],['info','प्रोफाइल']];
 function emvePg58(cls){return getCtype(cls)!=='high';}
 function emvePgMkTab(cls,sb,t){return emvePg58(cls)?'mk5_t'+t+'_'+cls+'_'+emveMk5Sb(cls,sb).replace(/[^a-zA-Z0-9]/g,'X'):emveMarksTabs(cls,sb)[0];}
 function emvePgNtPar(cls,sb){return sb==='Parisar'&&/^5/.test(cls);}
@@ -5202,7 +5202,7 @@ function emvePgStart(force){
 }
 function emvePgPct(d,n){return n?Math.round(d/n*100):0;}
 function emvePgBar(d,n){var p=emvePgPct(d,n),c=p>=90?'#16a34a':p>=50?'#f59e0b':'#dc2626';return '<div class="pg-bar"><i style="width:'+p+'%;background:'+c+';"></i></div>';}
-function emvePgLbl(it){var k={mk:'गुण',nt:'विषय नोंदी',vs:'वर्गशिक्षक नोंदी',att:'हजेरी',info:'विद्यार्थी परिचय'}[it.kind];return it.sb?emveSubjLabel(it.cls,it.sb)+' · '+k:k;}
+function emvePgLbl(it){var k={mk:'गुण',nt:'विषय नोंदी',vs:'वर्गशिक्षक नोंदी',att:'हजेरी',info:'विद्यार्थी प्रोफाइल'}[it.kind];return it.sb?emveSubjLabel(it.cls,it.sb)+' · '+k:k;}
 function emvePgUnit(it){return it.kind==='att'?'महिने':it.kind==='info'?'माहिती':'विद्यार्थी';}
 function emvePgItem(it,who){
   var cl=(getCls(it.cls)||{}).label||it.cls,head=who?emveEsc(it.tc.n)+' · '+emveEsc(cl):emveEsc(cl);
