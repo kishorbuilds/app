@@ -8129,13 +8129,26 @@ function parseShikshakRows(rows){
 function parseTTTeachers(rows){
   TT_TEACHERS=parse2026TeacherRows(rows);
 }
+/* login teacher list: filled at once from the last list kept on this phone (ids + names only),
+   then refreshed from the server; a tap on शिक्षक never shows an empty list */
+var emveTcLoading=false;
+function emveTcListLS(){var L=[];try{L=JSON.parse(emveStgLS.getItem('emve_tclist')||'[]')||[];}catch(e){}return L;}
 function emvePopulateTeacherLogin(){
   var sel=document.getElementById('l-tc');
   if(!sel)return;
-  sel.innerHTML='<option value="">— निवड —</option>';
-  (TEACHERS||[]).filter(function(t){return !t.isMukh;}).forEach(function(t){
+  var L=(TEACHERS||[]).filter(function(t){return !t.isMukh&&t.name;}).map(function(t){return {id:t.id,name:t.name};});
+  if(L.length){try{emveStgLS.setItem('emve_tclist',JSON.stringify(L));}catch(e){}}else L=emveTcListLS();
+  var keep=sel.value;
+  sel.innerHTML='<option value="">'+(L.length?'— निवड —':'⏳ यादी आणत आहे…')+'</option>';
+  L.forEach(function(t){
     var o=document.createElement('option');o.value=t.id;o.textContent=t.name;sel.appendChild(o);
   });
+  if(keep)sel.value=keep;
+}
+function emveTcFetch(){
+  if(emveTcLoading)return;emveTcLoading=true;
+  sheetGet(TT_TEACHERS_SHEET,function(rows){emveTcLoading=false;parseTTTeachers(rows);parseShikshakRows(rows);emvePopulateTeacherLogin();
+    if(!(TEACHERS&&TEACHERS.length)&&!emveTcListLS().length){var sel=document.getElementById('l-tc');if(sel&&sel.options[0])sel.options[0].textContent='⚠️ यादी आली नाही — पुन्हा शिक्षक निवडा';}});
 }
 function onRole(){
   var r=(document.getElementById('l-role')||{}).value||'';
@@ -8143,10 +8156,8 @@ function onRole(){
   if(ts)ts.style.display=r==='shik'?'block':'none';
   if(as)as.style.display=r==='admin'?'block':'none';
   if(r==='shik'){
-    if(TEACHERS&&TEACHERS.length && TEACHERS[0] && TEACHERS[0].name){emvePopulateTeacherLogin();}
-    else{
-      sheetGet(TT_TEACHERS_SHEET,function(rows){parseTTTeachers(rows);parseShikshakRows(rows);emvePopulateTeacherLogin();});
-    }
+    emvePopulateTeacherLogin();
+    if(!(TEACHERS&&TEACHERS.length&&TEACHERS[0]&&TEACHERS[0].name))emveTcFetch();
   }
 }
 function doLogin(){
@@ -9224,7 +9235,7 @@ function ttPlacementReasonHard(lesson,day,p,opts){
 /* initialize teacher list from the 2026-27 sheet as soon as possible */
 document.addEventListener('DOMContentLoaded',function(){
   try{}catch(e){}
-  sheetGet(TT_TEACHERS_SHEET,function(rows){parseTTTeachers(rows);parseShikshakRows(rows);emvePopulateTeacherLogin();});
+  emvePopulateTeacherLogin();emveTcFetch();
 });
 </script>
 </body>
