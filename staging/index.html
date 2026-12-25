@@ -3854,7 +3854,23 @@ function emveCatSuLines(){var L=[];EMVE_CAT_SUCHANA.forEach(function(x){x.split(
   return L.map(function(l,i){return '<div class="c-ln" style="top:'+(EMVE_CAT_SUY[i]-0.4).toFixed(1)+'mm">'+emveCatE(l)+'</div>';}).join('');}
 /* one font size for all lines so the widest line fits like in the office file */
 function emveCatFit(pg){var b=pg.querySelectorAll('.c-fitw');for(var i=0;i<b.length;i++){var box=b[i],ln=box.querySelectorAll('.c-ln'),mx=0,k;
-  for(k=0;k<ln.length;k++)mx=Math.max(mx,ln[k].scrollWidth);if(mx>box.clientWidth){var fs=parseFloat(getComputedStyle(box).fontSize);box.style.fontSize=(fs*box.clientWidth/mx*0.995)+'px';}}}
+  for(k=0;k<ln.length;k++)mx=Math.max(mx,ln[k].scrollWidth);if(mx>box.clientWidth){var fs=parseFloat(getComputedStyle(box).fontSize);box.style.fontSize=(fs*box.clientWidth/mx*0.995)+'px';}}
+  emveCatFitRows(pg);}
+/* student list: a long word (जात, नाव, आईचे नाव …) must never make its row taller, or the attendance sheet beside it stops matching.
+   First smaller letters on one line (not below 10pt), else two small lines inside the same row height. */
+function emveCatFitRows(pg){
+  var MM=3.7795,tr=pg.querySelectorAll('.c-list tr:not(.ch)');
+  for(var i=0;i<tr.length;i++)for(var j=0;j<tr[i].children.length;j++){
+    var td=tr[i].children[j],t=td.textContent;if(!t)continue;
+    var sp=document.createElement('span');sp.style.cssText='display:inline-block;white-space:nowrap;';sp.textContent=t;td.textContent='';td.appendChild(sp);
+    var cs=getComputedStyle(td),have=td.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-1,w=sp.getBoundingClientRect().width;
+    if(w<=have){td.textContent=t;continue;}
+    var fs=parseFloat(cs.fontSize),one=fs*have/w*0.99,min=10*4/3;
+    if(one>=min){sp.style.fontSize=one+'px';continue;}
+    td.style.whiteSpace='normal';sp.style.whiteSpace='normal';sp.style.lineHeight='1.1';sp.style.maxWidth=have+'px';
+    for(var z=min;z>=6;z-=0.5){sp.style.fontSize=z+'px';if(sp.scrollWidth<=have+1&&sp.getBoundingClientRect().height<=(EMVE_CAT_RH-1.8)*MM)break;}
+  }
+}
 function emveCatP8(){
   var t='<table style="left:16.78mm;top:219.84mm;width:186.91mm;">'+emveCatCols(emveCatW([16.78,56.83,69.96,123.2,154.96,180.78,203.69]))+
     '<tr style="height:18.02mm" class="c-sh c-p7h"><td>कॅटलॉग मधील विद्यार्थ्याचा<br>अनुक्रमांक</td><td>नोंदणी<br>क्रमांक</td><td>विद्यार्थ्यांचे नाव</td><td>नाव कमी केल्याची<br>तारीख</td><td>अभ्यास</td><td>शेरा</td></tr>'+
