@@ -3629,6 +3629,12 @@ function emveCatUsersSave(){
   if(L.indexOf(me)<0&&curMod)setTimeout(function(){location.reload();},800);
 }
 /* ---- data ---- */
+/* date box: only digits are typed (phone number pad has no - or /); dashes appear by themselves → DD-MM-YYYY */
+function emveDateType(x){var d=String(x.value||'').replace(/\D/g,'').slice(0,8),v=d.slice(0,2);
+  if(d.length>2)v+='-'+d.slice(2,4);if(d.length>4)v+='-'+d.slice(4);if(x.value!==v)x.value=v;}
+var EMVE_MON_FULL=['जानेवारी','फेब्रुवारी','मार्च','एप्रिल','मे','जून','जुलै','ऑगस्ट','सप्टेंबर','ऑक्टोबर','नोव्हेंबर','डिसेंबर'];
+/* '05-06-2014' → '5 जून 2014' (read aloud to catch a swapped day and month) */
+function emveDateWords(v){var m=String(v||'').match(/^(\d{2})-(\d{2})-(\d{4})$/);if(!m||+m[2]<1||+m[2]>12)return '';return (+m[1])+' '+EMVE_MON_FULL[+m[2]-1]+' '+m[3];}
 function emveCatDob(s){var t=emveDobTxt(s.dob),m=String(t).match(/^(\d{2})-(\d{2})-(\d{4})$/);return m?{d:+m[1],m:+m[2],y:+m[3],txt:m[1]+'/'+m[2]+'/'+m[3]}:null;}
 function emveCatAge(dob,k){if(!dob)return '';var Y=emveCatYear(k),M=emveCatMonNo(k),a=Y-dob.y;if(M<dob.m||(M===dob.m&&1<dob.d))a--;return a>0&&a<40?a:'';}
 function emveCatGender(s){var g=emveGenNorm(s.gender);return g==='मुलगा'?0:g==='मुलगी'?1:-1;}
@@ -4234,7 +4240,7 @@ function emveAddForm(cls){
     f('roll','हजेरी क्रमांक','<input type="text" inputmode="numeric" maxlength="3"'+at('roll')+' value="'+emveAddRoll(cls)+'">')+
     f('name','विद्यार्थ्याचे पूर्ण नाव (आडनाव पहिले)','<input type="text" autocomplete="off"'+at('name')+' placeholder="उदा. पाटील आदित्य रमेश">')+
     f('regNo','जनरल रजिस्टर क्र.','<input type="text" maxlength="10" autocomplete="off"'+at('regNo')+'>')+
-    f('dob','जन्मतारीख','<input type="text" inputmode="numeric" maxlength="10" placeholder="दि-म-वर्ष, उदा. 05-06-2014"'+at('dob')+'>')+
+    f('dob','जन्मतारीख','<input type="text" inputmode="numeric" maxlength="10" placeholder="फक्त अंक: 05062014 → 05-06-2014"'+at('dob')+'>')+
     f('gender','लिंग','<select'+at('gender')+'><option value="">— निवडा —</option><option>मुलगा</option><option>मुलगी</option></select>')+
     f('admM','प्रवेश महिना (हजेरी याच महिन्यापासून मोजली जाईल)','<select'+at('admM')+'>'+EMVE_ATT_M.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===cur?' selected':'')+'>'+m[1]+'</option>';}).join('')+'</select>')+
     '</div><div style="font-size:.8rem;color:var(--mt);margin:8px 2px;">जतन केल्यावर धर्म, जात, प्रवर्ग, आई-वडील, आधार इ. बाकी माहिती भरण्याचा फॉर्म उघडेल.</div>'+
@@ -4256,7 +4262,7 @@ function emveAddCheck(cls,L){
   if(emveMIx(V.admM)<0)E.admM='महिना निवडा';
   if(nm&&!E.name)getStds(cls).forEach(function(x){if(emveInfoNorm('sname',x.name)===nm)warn='⚠️ याच नावाचा विद्यार्थी वर्गात आधीच आहे ('+x.roll+'). खात्री करा.';});
   [].slice.call(document.querySelectorAll('#info-wrap .adi')).forEach(function(x){var k=x.getAttribute('data-k'),e=document.querySelector('#info-wrap .info-e[data-e="'+k+'"]');
-    var show=!!E[k]&&(String(x.value||'').trim()!==''||x.getAttribute('data-touched'));x.classList.toggle('bad',show);if(e)e.textContent=show?E[k]:(k==='name'&&warn?warn:'');if(E[k])bad++;});
+    var xv=String(x.value||'').trim(),show=!!E[k]&&((xv!==''&&!(k==='dob'&&xv.length<10&&document.activeElement===x))||x.getAttribute('data-touched'));x.classList.toggle('bad',show);if(e){e.textContent=show?E[k]:(k==='name'&&warn?warn:(k==='dob'&&!E.dob?'✓ '+emveDateWords(dob):''));e.style.color=!show&&k==='dob'&&!E.dob?'#15803d':'';}if(E[k])bad++;});
   return bad;
 }
 function emveAddSave(){
@@ -4298,7 +4304,7 @@ function emveInfoForm(cls,s,st){
         inp='<select'+at+'>'+gl.map(function(b){return '<option value="'+E(b)+'"'+(b===v?' selected':'')+'>'+(b||'— निवडा —')+'</option>';}).join('')+'</select>';}
       else if(f[2]==='cat'){var cs=[['','— निवडा —']].concat(EMVE_CATS);var known=false;cs.forEach(function(c){if(c[0]===v)known=true;});if(!known)cs.push([v,'⚠️ जुनी नोंद: '+v]);
         inp='<select'+at+'>'+cs.map(function(c){return '<option value="'+E(c[0])+'"'+(c[0]===v?' selected':'')+'>'+emveEsc(c[1])+'</option>';}).join('')+'</select>';}
-      else{var ty2=f[2]==='dob'?' type="text" inputmode="numeric" maxlength="10" placeholder="दि-म-वर्ष, उदा. 05-06-2014"':f[2]==='gr'?' type="text" maxlength="10" autocomplete="off"':' type="text"';
+      else{var ty2=f[2]==='dob'?' type="text" inputmode="numeric" maxlength="10" placeholder="फक्त अंक: 05062014 → 05-06-2014"':f[2]==='gr'?' type="text" maxlength="10" autocomplete="off"':' type="text"';
         var dl2=f[2]==='religion'?' list="info-rel"':f[2]==='caste'?' list="info-caste"':'';
         inp='<input'+ty2+dl2+at+' value="'+E(v)+'" enterkeyhint="next">';}
       html+='<label class="info-f"><span>'+f[1]+'</span>'+inp+'<small class="info-e"></small></label>';
@@ -4332,13 +4338,14 @@ function emveInfoForm(cls,s,st){
 }
 function emveInfoCheck(){
   var bad=0;
-  [].slice.call(document.querySelectorAll('#info-wrap .infi')).forEach(function(x){
+  [].slice.call(document.querySelectorAll('#info-wrap .infi:not(.adi)')).forEach(function(x){
     var k=x.getAttribute('data-k'),v=String(x.value||'').trim(),b=false;
     if(v&&k==='phone')b=!/^[6-9]\d{9}$/.test(v);
     else if(v&&k==='weight')b=!(emveNum(v)>=8&&emveNum(v)<=150);
     else if(v&&k==='height')b=!(emveNum(v)>=60&&emveNum(v)<=220);
     var ty=emveInfoTy(k),why=emveInfoErrOf(ty,emveInfoNorm(ty,v));if(why)b=true;
-    var e=x.parentNode&&x.parentNode.querySelector('.info-e');if(e)e.textContent=b?(why||'चुकीची माहिती'):'';
+    if(k==='dob'&&v.length<10&&document.activeElement===x){b=false;why='';} /* still typing the date */
+    var e=x.parentNode&&x.parentNode.querySelector('.info-e');if(e){var dw=!b&&k==='dob'&&v?emveDateWords(emveInfoNorm('dob',v)):'';e.textContent=b?(why||'चुकीची माहिती'):(dw?'✓ '+dw:'');e.style.color=dw?'#15803d':'';}
     x.classList.toggle('bad',b);if(b)bad++;});
   return bad;
 }
@@ -7283,6 +7290,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(/^(nt-cls|nt-subj|nt-term|att-cls|att-m|info-cls|m-cls|m-subj|m-term)$/.test(id))emveAsFlush();
     else if(t.classList&&(t.classList.contains('nti')||t.classList.contains('atti')))emveAsSoon(1200);
     else if(t.classList&&t.classList.contains('pcf-chk')){var pof=[];[].slice.call(document.querySelectorAll('.pcf-chk')).forEach(function(c){if(!c.checked)pof.push(c.getAttribute('data-k'));});settings.pc_off=pof.join(',');syncSettings();emvePcfOpen=true;genCard();}
+    else if(t.classList&&t.classList.contains('adi')){}
     else if(t.classList&&t.classList.contains('infi')){emveAsTouch(t);
       if(t.getAttribute('data-k')==='ifsc'){var bn=document.querySelector('#info-wrap .infi[data-k="bankName"]'),bc=String(t.value||'').trim().toUpperCase().slice(0,4);if(bn&&!String(bn.value).trim()&&EMVE_BANKS[bc]){bn.value=EMVE_BANKS[bc];emveAsTouch(bn);}}
       emveInfoCheck();emveAsSoon(1200);}
@@ -7353,7 +7361,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(cn==='sub-mgx'){emveMgMore[b]=d.open;return;}
     if(cn!=='sub-mg')return;
     if(d.open){emveMgOpen=b;var all=document.querySelectorAll('details.sub-mg');for(var i=0;i<all.length;i++){if(all[i]!==d&&all[i].open)all[i].open=false;}}else if(emveMgOpen===b)emveMgOpen=null;},true);
-  document.addEventListener('input',function(ev){var id=(ev.target||{}).id||'';if(id==='rt-q')filterReturn();else if(id==='is-q')refreshIssued();else if(id==='ntp-q')emveNtPickFilter();else if((ev.target.className||'').indexOf('atti')>=0)emveAttCheck();else if(/\badi\b/.test(ev.target.className||'')&&emveAddCls)emveAddCheck(emveAddCls,students);var cn=' '+(ev.target.className||'')+' ';if(/ (mi|att-wdi) /.test(cn))emveDirty=true;if(/ mi /.test(cn)&&ev.target.closest&&ev.target.closest('#mk-wrap')){emveAsTouch(ev.target);emveAsSoon(4000);}if(/ (nti|atti) /.test(cn)){emveAsTouch(ev.target);emveAsSoon(4000);}if(/ infi /.test(cn)){emveAsTouch(ev.target);emveInfoCheck();emveAsSoon(4000);}});
+  document.addEventListener('input',function(ev){var dt0=ev.target;if(dt0&&dt0.getAttribute&&dt0.getAttribute('data-k')==='dob'&&/\b(adi|infi)\b/.test(dt0.className||''))emveDateType(dt0);var id=(ev.target||{}).id||'';if(id==='rt-q')filterReturn();else if(id==='is-q')refreshIssued();else if(id==='ntp-q')emveNtPickFilter();else if((ev.target.className||'').indexOf('atti')>=0)emveAttCheck();else if(/\badi\b/.test(ev.target.className||'')&&emveAddCls)emveAddCheck(emveAddCls,students);var cn=' '+(ev.target.className||'')+' ';if(/ (mi|att-wdi) /.test(cn))emveDirty=true;if(/ mi /.test(cn)&&ev.target.closest&&ev.target.closest('#mk-wrap')){emveAsTouch(ev.target);emveAsSoon(4000);}if(/ (nti|atti) /.test(cn)){emveAsTouch(ev.target);emveAsSoon(4000);}if(/ infi /.test(cn)&&!/ adi /.test(cn)){emveAsTouch(ev.target);emveInfoCheck();emveAsSoon(4000);}});
 
   document.addEventListener('click',function(ev){
     var el=ev.target;
