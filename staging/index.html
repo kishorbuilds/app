@@ -4091,8 +4091,7 @@ function renderInfoList(){
   var rows=st.map(function(x){var n=emveInfoFilled(cls,x);if(n===N)full++;
     return '<div class="att-r info-r" data-action="infopick" data-sid="'+x.id+'"><span class="fee-roll">'+emveEsc(String(x.roll||''))+'</span><span class="fee-nm">'+emveEsc(x.name)+'</span>'+
       '<span class="info-n'+(n===N?' full':n?' part':'')+'">'+(n===N?'✓ पूर्ण':n+' / '+N)+'</span><span class="info-go">›</span></div>';}).join('');
-  w.innerHTML=(emveAttCanCls(cls)&&emveStdHeader?'<button class="btn bp" data-action="infoadd" style="width:100%;margin-bottom:10px;">➕ विद्यार्थी जोडा</button>':'')+
-    '<div class="att-top"><span>पूर्ण माहिती: <b>'+full+'</b> / '+st.length+' विद्यार्थी</span>'+(emveAttIsAdm()?'<button class="btn bo bsm" data-action="infoimp">📋 Paste</button>':'')+'</div>'+emveCatReport(cls)+
+  w.innerHTML='<div class="att-top"><span>पूर्ण माहिती: <b>'+full+'</b> / '+st.length+' विद्यार्थी</span><span style="display:flex;gap:6px;flex:none;margin-left:auto;">'+(emveAttIsAdm()?'<button class="btn bo bsm" data-action="infoimp">📋 Paste</button>':'')+(emveAttCanCls(cls)&&emveStdHeader?'<button class="btn bp bsm" data-action="infoadd">➕ जोडा</button>':'')+'</span></div>'+emveCatReport(cls)+
     '<div class="fee-rows">'+rows+'</div>';
 }
 /* 📋 Paste (admin only): rows copied from any sheet. Columns are found by their heading, students by नोंदणी क्र.;
