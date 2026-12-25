@@ -3645,8 +3645,14 @@ function emveCatUsersSave(){
 }
 /* ---- data ---- */
 /* date box: only digits are typed (phone number pad has no - or /); dashes appear by themselves → DD-MM-YYYY */
-function emveDateType(x){var d=String(x.value||'').replace(/\D/g,'').slice(0,8),v=d.slice(0,2);
-  if(d.length>2)v+='-'+d.slice(2,4);if(d.length>4)v+='-'+d.slice(4);if(x.value!==v)x.value=v;}
+function emveDateType(x){
+  /* reads what was typed or pasted one character at a time: digits fill day, month, year (2, 2, 4);
+     a typed / . - or space closes a one-digit day or month (5/6/2014 → 05-06-2014) */
+  var raw=String(x.value||''),f=['','',''],i=0,k,c;
+  for(k=0;k<raw.length;k++){c=raw.charAt(k);
+    if(/\d/.test(c)){if(f[i].length>=(i===2?4:2)){if(i===2)break;i++;}f[i]+=c;}
+    else if(/[\/.\-\s]/.test(c)&&f[i]&&i<2){if(f[i].length===1)f[i]='0'+f[i];i++;}}
+  var v=f[0]+(i>=1?'-'+f[1]:'')+(i>=2?'-'+f[2]:'');if(x.value!==v)x.value=v;}
 var EMVE_MON_FULL=['जानेवारी','फेब्रुवारी','मार्च','एप्रिल','मे','जून','जुलै','ऑगस्ट','सप्टेंबर','ऑक्टोबर','नोव्हेंबर','डिसेंबर'];
 /* '05-06-2014' → '5 जून 2014' (read aloud to catch a swapped day and month) */
 function emveDateWords(v){var m=String(v||'').match(/^(\d{2})-(\d{2})-(\d{4})$/);if(!m||+m[2]<1||+m[2]>12)return '';return (+m[1])+' '+EMVE_MON_FULL[+m[2]-1]+' '+m[3];}
@@ -4084,6 +4090,7 @@ function renderInfoList(){
   if(emveInfoErr[cls]){w.innerHTML='<div class="alert aw"><div>⚠️ जतन केलेली माहिती आणता आली नाही. जुनी माहिती पुसली जाऊ नये म्हणून नोंद थांबवली आहे.</div></div><button class="btn bp" data-action="inforetry">पुन्हा प्रयत्न करा</button>';return;}
   if(!emveInfoLoaded[cls]){w.innerHTML='<div style="padding:24px;text-align:center;color:var(--mt);font-weight:700;">⏳ माहिती आणत आहे…</div>';emveInfoLoad(cls,function(){if((document.getElementById('info-cls')||{}).value===cls)renderInfoList();});return;}
   if(emveAddCls===cls){emveAddForm(cls);return;}
+  var pk0=document.getElementById('info-cls');if(pk0&&pk0.parentNode)pk0.parentNode.style.display=''; /* back from the add form */
   var st=getStds(cls);if(!st.length){w.innerHTML='<div class="alert aw"><div>विद्यार्थी नाहीत</div></div>'+(emveAttCanCls(cls)&&emveStdHeader?'<button class="btn bp" data-action="infoadd" style="width:100%;">➕ विद्यार्थी जोडा</button>':'');return;}
   var cur=null;st.forEach(function(x){if(x.id===emveInfoCur)cur=x;});
   var pk=document.getElementById('info-cls');if(pk&&pk.parentNode)pk.parentNode.style.display=cur?'none':''; /* one student open: class picker hidden */
