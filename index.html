@@ -3336,7 +3336,7 @@ function secRAtt(){
   var cur=emveAttCurMonth();
   return cat+'<div class="card"><div class="ct">🗓️ कामाचे दिवस (सर्व वर्गांना सारखे)</div><div id="att-wd">⏳</div></div>'+
     '<div class="card"><div class="ct">✅ विद्यार्थ्यांचे हजर दिवस</div>'+
-    '<div class="fg2"><div class="fg"><label>वर्ग</label><select id="att-cls">'+cl.map(function(c){return '<option value="'+c.id+'"'+(c.id===mine?' selected':'')+'>'+c.label+'</option>';}).join('')+'</select></div>'+
+    '<div class="fg2"><div class="fg"><label>वर्ग</label><select id="att-cls">'+(isA?'<option value="">— वर्ग निवडा —</option>':'')+cl.map(function(c){return '<option value="'+c.id+'"'+(!isA&&c.id===mine?' selected':'')+'>'+c.label+'</option>';}).join('')+'</select></div>'+
     '<div class="fg"><label>महिना</label><select id="att-m">'+EMVE_ATT_M.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===cur?' selected':'')+'>'+m[1]+'</option>';}).join('')+'<option value="all">संपूर्ण वर्ष (फक्त पाहणे)</option></select></div></div>'+
     '<div id="att-wrap"></div>'+
     '<button class="btn bo" data-action="attsum" style="width:100%;margin-top:10px;">📊 या महिन्याचा हजेरी गोषवारा (कॅटलॉग पान 7 साठी)</button><div id="att-sum"></div></div>';
@@ -3371,8 +3371,9 @@ function emveAttWDSave(){
 function renderAttList(){
   var w=document.getElementById('att-wrap');if(!w)return;
   var cls=(document.getElementById('att-cls')||{}).value||'',m=(document.getElementById('att-m')||{}).value||'';
-  emveAttCtx=null;
-  if(!cls||!m){w.innerHTML='';return;}
+  emveAttCtx=null;var sm=document.getElementById('att-sum');if(sm)sm.innerHTML='';
+  if(!cls){w.innerHTML='<div style="padding:18px;text-align:center;color:var(--mt);font-weight:700;">☝️ आधी वर्ग निवडा.</div>';return;}
+  if(!m){w.innerHTML='';return;}
   if(emveAttErr[cls]){w.innerHTML='<div class="alert aw"><div>⚠️ जतन केलेली हजेरी आणता आली नाही. जुनी नोंद पुसली जाऊ नये म्हणून नोंद थांबवली आहे.</div></div><button class="btn bp" data-action="attretry">पुन्हा प्रयत्न करा</button>';return;}
   if(!emveAttLoaded[cls]){w.innerHTML='<div style="padding:24px;text-align:center;color:var(--mt);font-weight:700;">⏳ हजेरी आणत आहे…</div>';emveAttLoadCls(cls,function(){if((document.getElementById('att-cls')||{}).value===cls)renderAttList();});return;}
   var st=getStds(cls);if(!st.length){w.innerHTML='<div class="alert aw"><div>विद्यार्थी नाहीत</div></div>';return;}
@@ -3444,7 +3445,7 @@ function secCatCard(){
   var cur=emveCatDefMonth();
   return '<div class="card"><div class="ct">📄 मासिक कॅटलॉग (प्रिंट)</div>'+
     '<div style="font-size:.82rem;color:var(--mt);margin-bottom:8px;">ऑफिसच्या नमुन्याप्रमाणे सर्व पाने एका PDF मध्ये. विद्यार्थ्यांची माहिती, विषय शिक्षक व वर्षारंभापासूनचे हजर दिवस ॲप भरते. रोजची हजेरी पेनने.</div>'+
-    '<div class="fg2"><div class="fg"><label>वर्ग</label><select id="cat-cls">'+CLASSES.map(function(c){var own=curTc&&normalizeClass(curTc.classOf)===c.id;return '<option value="'+c.id+'"'+(own?' selected':'')+'>'+c.label+'</option>';}).join('')+'</select></div>'+
+    '<div class="fg2"><div class="fg"><label>वर्ग</label><select id="cat-cls"><option value="">— वर्ग निवडा —</option>'+CLASSES.map(function(c){return '<option value="'+c.id+'">'+c.label+'</option>';}).join('')+'</select></div>'+
     '<div class="fg"><label>कोणत्या महिन्यासाठी</label><select id="cat-m">'+EMVE_ATT_M.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===cur?' selected':'')+'>'+m[1]+' '+emveCatYear(m[0])+'</option>';}).join('')+'</select></div></div>'+
     '<button class="btn bp" data-action="catprint" style="width:100%;margin-top:6px;">📄 कॅटलॉग PDF बनवा</button>'+
     '<div style="font-size:.78rem;color:#92400e;margin-top:6px;">प्रिंट करताना <b>Actual size / 100%</b> निवडा (Fit to page नको) आणि दोन्ही बाजूंनी (back to back) छापा.</div>'+
@@ -3480,6 +3481,7 @@ function emveAttSum(){
   emveCatSumIn('att-cls','att-m','att-sum');}
 function emveCatSumIn(ci,mi,wi){
   var cls=(document.getElementById(ci)||{}).value,k=(document.getElementById(mi)||{}).value,w=document.getElementById(wi);
+  if(w&&!cls){w.innerHTML='<div style="padding:8px;color:#991b1b;">☝️ आधी वर्ग निवडा.</div>';return;}
   if(!cls||!k||!w||!(emveCatCan()||emveAttCanCls(cls)))return;
   w.innerHTML='<div style="padding:10px;color:var(--mt);">⏳ हजेरी आणत आहे…</div>';
   emveAttLoadWD(function(ok0){emveAttLoadCls(cls,function(ok1){
@@ -3494,7 +3496,7 @@ function emveCatSumIn(ci,mi,wi){
     w.innerHTML=head+'<div style="overflow-x:auto;"><table class="cat-st"><thead><tr><th style="text-align:left;"></th><th>एकूण</th><th>सरासरी उपस्थिती</th></tr></thead><tbody>'+
       grp('उपस्थित',P,true)+row('आजारी','–','–',true)+grp('गैरहजर',A,true)+grp('एकूण',T,false)+
       '</tbody></table></div>'+
-      '<div style="font-size:.78rem;color:var(--mt);margin-top:6px;">मुले '+R.n[0]+', मुली '+R.n[1]+'. सरासरी = एकूण ÷ '+wd+' कामाचे दिवस (दोन दशांशांपर्यंत, पूर्ण न करता). आजारी ॲपमध्ये नोंदत नाही. फक्त पाहण्यासाठी, प्रिंट होत नाही.</div>';
+      '<div style="font-size:.78rem;color:var(--mt);margin-top:6px;">मुले '+R.n[0]+', मुली '+R.n[1]+'.</div>';
   });});
 }
 /* ---------- शाळेचा मासिक अहवाल (विद्यार्थी पट व उपस्थिती) — office sheet as is, one table for the school.
@@ -3842,7 +3844,8 @@ function emveCatLogo(done){
 }
 function emveCatPrint(){
   var cls=(document.getElementById('cat-cls')||{}).value,k=(document.getElementById('cat-m')||{}).value,msg=document.getElementById('cat-msg');
-  if(!cls||!k||!emveCatCan())return;
+  if(!cls){if(msg)msg.innerHTML='<div class="alert aw"><div>☝️ आधी वर्ग निवडा.</div></div>';return;}
+  if(!k||!emveCatCan())return;
   emveShowLoader('कॅटलॉग तयार होत आहे…');
   var fail=function(t){emveHideLoader();toast(t||'कॅटलॉग बनला नाही. Internet तपासा.','err');};
   emveWithWorkload(function(){emveAttLoadCls(cls,function(ok1){emveInfoLoad(cls,function(ok2){
@@ -4023,14 +4026,14 @@ function secRInfo(){
   if(!isA&&!mine)return noAccess();
   var cl=isA?CLASSES:CLASSES.filter(function(c){return c.id===mine;});
   return '<div class="card"><div class="ct">🧾 विद्यार्थी परिचय</div>'+
-    '<div class="fg"><label>वर्ग</label><select id="info-cls">'+cl.map(function(c){return '<option value="'+c.id+'"'+(c.id===mine?' selected':'')+'>'+c.label+'</option>';}).join('')+'</select></div>'+
+    '<div class="fg"><label>वर्ग</label><select id="info-cls">'+(isA?'<option value="">— वर्ग निवडा —</option>':'')+cl.map(function(c){return '<option value="'+c.id+'"'+(!isA&&c.id===mine?' selected':'')+'>'+c.label+'</option>';}).join('')+'</select></div>'+
     '<div id="info-wrap"></div></div>';
 }
 function renderInfoList(){
   var w=document.getElementById('info-wrap');if(!w)return;
   var cls=(document.getElementById('info-cls')||{}).value||'';
   emveInfoCtx=null;
-  if(!cls){w.innerHTML='';return;}
+  if(!cls){w.innerHTML='<div style="padding:18px;text-align:center;color:var(--mt);font-weight:700;">☝️ आधी वर्ग निवडा.</div>';return;}
   if(emveInfoErr[cls]){w.innerHTML='<div class="alert aw"><div>⚠️ जतन केलेली माहिती आणता आली नाही. जुनी माहिती पुसली जाऊ नये म्हणून नोंद थांबवली आहे.</div></div><button class="btn bp" data-action="inforetry">पुन्हा प्रयत्न करा</button>';return;}
   if(!emveInfoLoaded[cls]){w.innerHTML='<div style="padding:24px;text-align:center;color:var(--mt);font-weight:700;">⏳ माहिती आणत आहे…</div>';emveInfoLoad(cls,function(){if((document.getElementById('info-cls')||{}).value===cls)renderInfoList();});return;}
   var st=getStds(cls);if(!st.length){w.innerHTML='<div class="alert aw"><div>विद्यार्थी नाहीत</div></div>';return;}
