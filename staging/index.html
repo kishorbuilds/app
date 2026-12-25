@@ -6022,7 +6022,9 @@ function emveSwHeader(){
   var on=emveSwCan();sb.style.display=on?'inline-flex':'none';
   sb.innerHTML='<span style="font-size:1.05rem;line-height:1;">🔁</span>'+(curRole==='shik'?'प्रशासन':'शिक्षक');sb.title=curRole==='shik'?'प्रशासन मोडमध्ये जा':'शिक्षक मोडमध्ये परत जा';
   var a=emveSwAlt(),un=document.getElementById('uname');
-  if(on&&curRole!=='shik'&&a&&un)un.textContent=(curUser||'')+' · '+(a.user||'');
+  /* switched admin: show (and record) the teacher himself, with an admin-mode chip, not the post's name */
+  if(on&&curRole!=='shik'&&a){var nm=(a.tc&&(a.tc.full||a.tc.name))||a.user||'';curUser=nm;if(un)un.textContent=nm;
+    var ch=document.getElementById('rchip');if(ch){ch.textContent='प्रशासन मोड';ch.className='rchip rs';}}
 }
 /* save what is pending, then hand over to the other login */
 function emveSwWait(cb){
