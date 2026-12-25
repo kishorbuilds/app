@@ -1000,7 +1000,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #emve-print-root .ep-body table:not(.ep-plain) th *,#emve-print-root .ep-body table:not(.ep-plain) td *{color:#000!important;background:none!important;}
 #emve-print-root .ep-body table:not(.ep-plain) th{background:#e8e8e8!important;font-weight:800!important;text-align:center!important;}
 #emve-print-root .ep-body table:not(.ep-plain) thead{display:table-header-group;}
-#emve-print-root .ep-body tr{page-break-inside:avoid;break-inside:avoid;}
+#emve-print-root .ep-body tr{page-break-inside:avoid;break-inside:avoid;}#emve-print-root[data-big] .ep-body table:not(.ep-plain){font-size:12pt!important;}#emve-print-root[data-tight] .ep-body table:not(.ep-plain) td,#emve-print-root[data-tight] .ep-body table.nk-tbl:not(.ep-plain) tbody td{padding-top:1px!important;padding-bottom:1px!important;line-height:1.15!important;}#emve-print-root[data-tight] .ep-head{padding-bottom:3px;margin-bottom:4px;}
 #emve-print-root .bdg{background:none!important;color:#000!important;padding:0!important;font-weight:800;border-radius:0;}
 #emve-print-root .sg{display:flex!important;flex-wrap:wrap;gap:6px;margin:4px 0 8px!important;}
 #emve-print-root .sc{border:0.6pt solid #444!important;background:#fff!important;box-shadow:none!important;padding:4px 10px!important;border-radius:0!important;color:#000!important;min-width:0!important;}
@@ -3602,7 +3602,7 @@ function emveRepShow(){
 }
 function emveRepPrint(){
   if(!emveRepLast||!emveRepCan())return;
-  emvePrint('<div class="rep-pr">'+emveRepLast.html+'</div>',{title:'मासिक अहवाल (विद्यार्थी पट व उपस्थिती माहिती)',sub:'केंद्र: '+emveRepLast.kd+'     माध्यम: '+emveRepLast.md+'     माहे: '+emveRepLast.mon,orient:'landscape',onePage:true});
+  emvePrint('<div class="rep-pr">'+emveRepLast.html+'</div>',{title:'मासिक अहवाल (विद्यार्थी पट व उपस्थिती माहिती)',sub:'केंद्र: '+emveRepLast.kd+'     माध्यम: '+emveRepLast.md+'     माहे: '+emveRepLast.mon,orient:'landscape',onePage:true,fill:true});
 }
 function emveCatUsersOpen(){
   var w=document.getElementById('cat-msg');if(!w)return;
@@ -7593,12 +7593,18 @@ function emvePrintDone(){
 /* Safari / iPhone (any WebKit browser) lays out print pages differently from Chrome */
 var emveWebKit=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg|OPR|Android/.test(navigator.userAgent);
 /* rows of the print tables get equal extra height until the page is full (measured twice: height grows in a straight line) */
+var EMVE_ONE_MIN=0.8;
 function emvePrintFill(root,meas,target){
   var st=root.querySelector('style.ep-fill');if(!st){st=document.createElement('style');st.className='ep-fill';root.appendChild(st);}
-  var set=function(x){st.textContent='#emve-print-root .ep-body table:not(.ep-plain) tbody td{padding-top:'+x+'px!important;padding-bottom:'+x+'px!important;}';};
-  set(3);var h0=meas();if(!(target>h0+4))return;
-  set(13);var h1=meas();if(h1<=h0){set(3);return;}
-  set(Math.max(3,Math.min(40,Math.floor((3+10*(target-h0)/(h1-h0))*10)/10)));
+  var set=function(x){st.textContent='#emve-print-root .ep-body table:not(.ep-plain) tbody td,#emve-print-root[data-fill] .ep-body table.nk-tbl:not(.ep-plain) tbody td{padding-top:'+x+'px!important;padding-bottom:'+x+'px!important;}';};
+  var b0=root.getAttribute('data-tight')?1:3; /* tight rows (one-page squeeze) start from 1px */
+  set(b0);var h0=meas();if(!(target>h0+4))return;
+  /* page less than 3/4 full: larger letters first (only if the table still fits the width) */
+  if(b0===3&&h0<target*0.75){var bd=root.querySelector('.ep-body');root.setAttribute('data-big','1');
+    if(bd&&bd.scrollWidth>bd.clientWidth+2)root.removeAttribute('data-big');else{h0=meas();if(h0>target){root.removeAttribute('data-big');h0=meas();}}
+    if(!(target>h0+4))return;}
+  set(b0+10);var h1=meas();if(h1<=h0){set(b0);return;}
+  set(Math.max(b0,Math.min(40,Math.floor((b0+10*(target-h0)/(h1-h0))*10)/10)));
 }
 function emvePrint(src,opts){
   opts=opts||{};
@@ -7621,16 +7627,23 @@ function emvePrint(src,opts){
   if(opts.raw)root.className='ep-raw';
   document.body.appendChild(root);
   /* choose A4 portrait/landscape and shrink wide tables to fit the page */
-  var fit=function(o){root.className=(opts.raw?'ep-raw ':'')+'ep-measure '+(o==='landscape'?'ep-land':'ep-port');body.style.zoom='';var pg=root.querySelector('.ep-page');var need=Math.max(body.scrollWidth,pg?pg.offsetWidth:0),have=root.clientWidth||1;return need/have;};
+  var fit=function(o){root.className=(opts.raw?'ep-raw ':'')+'ep-measure '+(o==='landscape'?'ep-land':'ep-port');body.style.zoom='';body.style.width='';var pg=root.querySelector('.ep-page');var need=Math.max(body.scrollWidth,pg?pg.offsetWidth:0),have=root.clientWidth||1;return need/have;};
   var orient=opts.orient||'portrait';
   var ratio=fit(orient);
   if(!opts.orient&&ratio>1.02){orient='landscape';ratio=fit(orient);}
-  if(ratio>1.01)body.style.zoom=String(Math.max(0.45,Math.floor(100/ratio)/100));
+  if(ratio>1.01){var zr=Math.max(0.45,Math.floor(100/ratio)/100);body.style.zoom=String(zr);body.style.width=(100/zr)+'%';}
   if(opts.onePage){
+    /* shrink to one page only while text stays readable (>= EMVE_ONE_MIN); the shrunk body is laid out wider so it still
+       spans the whole page width (no empty side margins); otherwise it flows onto more pages, heading repeated */
     root.setAttribute('data-one','1');
-    var zz=parseFloat(body.style.zoom)||1,pg1=root.querySelector('.ep-page');
-    var hNeed=pg1?pg1.offsetHeight:body.scrollHeight,hHave=root.clientWidth*(orient==='landscape'?190/277:277/190)*0.98;
-    if(hNeed>hHave)body.style.zoom=String(Math.max(0.6,Math.floor(100*zz*hHave/hNeed)/100));
+    var zW=body.style.zoom,pg1=root.querySelector('.ep-page'),hHave=root.clientWidth*(orient==='landscape'?190/277:277/190)*0.98;
+    if((pg1?pg1.offsetHeight:body.scrollHeight)>hHave+1)root.setAttribute('data-tight','1'); /* tight rows before smaller letters */
+    for(var it=0;it<4;it++){
+      var zz=parseFloat(body.style.zoom)||1,hNeed=pg1?pg1.offsetHeight:body.scrollHeight;if(hNeed<=hHave+1)break;
+      var nz=Math.floor(100*zz*hHave/hNeed)/100;
+      if(nz<EMVE_ONE_MIN){root.removeAttribute('data-one');root.removeAttribute('data-tight');body.style.zoom=zW;body.style.width=zW?(100/parseFloat(zW))+'%':'';break;}
+      body.style.zoom=String(nz);body.style.width=(100/nz)+'%';
+    }
   }
   if(opts.fill){
     root.setAttribute('data-fill','1');
@@ -7762,7 +7775,7 @@ function emvePdf(orient,fname){
   var fail=function(){emveHideLoader();toast('PDF बनली नाही. Internet तपासा.','err');};
   emveLoadLibs(EMVE_PDF_LIBS,function(){
     var body=root.querySelector('.ep-body');
-    var z=body.style.zoom;body.style.zoom='';
+    var z=body.style.zoom,bw=body.style.width;body.style.zoom='';body.style.width='';
     var sy=window.pageYOffset||0;window.scrollTo(0,0);
     var M=10,A=orient==='landscape'?[297,210]:[210,297],CW=A[0]-2*M,CH=A[1]-2*M,PX=3.7795;
     root.classList.add('ep-capture');
@@ -7770,8 +7783,15 @@ function emvePdf(orient,fname){
     var w=Math.max(root.scrollWidth,body.scrollWidth);
     if(w>root.offsetWidth+1)root.style.width=w+'px';
     w=root.offsetWidth;
+    if(root.getAttribute('data-one')==='1'){
+      root.removeAttribute('data-tight');
+      if(root.scrollHeight*Math.min(CW/w,1/PX)>CH+0.5)root.setAttribute('data-tight','1');
+      for(var it=0;it<4;it++){var f0=Math.min(CW/w,1/PX),H0=root.scrollHeight;if(H0*f0<=CH+0.5)break;
+        var sh=CH/(H0*f0),now=f0*PX;if(now*sh<EMVE_ONE_MIN){root.removeAttribute('data-one');root.removeAttribute('data-tight');break;}
+        root.style.width=Math.round(w/sh)+'px';w=root.offsetWidth;}
+    }
     if(root.getAttribute('data-fill')==='1')emvePrintFill(root,function(){return root.scrollHeight;},CH/Math.min(CW/w,1/PX)*0.97);
-    var done=function(){var sn=body.querySelectorAll('table,tr');for(var q=0;q<sn.length;q++){sn[q].style.height='';sn[q].style.marginTop='';}root.classList.remove('ep-capture');root.style.width='';body.style.zoom=z;emveHideLoader();window.scrollTo(0,sy);};
+    var done=function(){var sn=body.querySelectorAll('table,tr');for(var q=0;q<sn.length;q++){sn[q].style.height='';sn[q].style.marginTop='';}root.classList.remove('ep-capture');root.style.width='';body.style.zoom=z;body.style.width=bw;emveHideLoader();window.scrollTo(0,sy);};
     emveSplitRowspan(root);
     /* whole-pixel rows so every table line prints equally thick */
     var snap=body.querySelectorAll('table:not(.ep-plain)');
