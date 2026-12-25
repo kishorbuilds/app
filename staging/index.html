@@ -4248,7 +4248,7 @@ function emveAddForm(cls){
   var pk=document.getElementById('info-cls');if(pk&&pk.parentNode)pk.parentNode.style.display='none';
   var f=function(k,lbl,inp){return '<label class="info-f"><span>'+lbl+' <b style="color:var(--r)">*</b></span>'+inp+'<small class="info-e" data-e="'+k+'"></small></label>';};
   var at=function(k){return ' class="infi adi" data-action="addin" data-k="'+k+'"';};
-  w.innerHTML='<div class="info-head"><button class="btn bo bsm" data-action="addcancel">◀ यादी</button><div style="flex:1;text-align:right;"><b>➕ नवीन विद्यार्थी</b><small>'+emveEsc(emveClsLabel(cls))+'</small></div></div>'+
+  w.innerHTML='<div class="info-head"><button class="btn bo bsm" data-action="addcancel">◀ यादी</button><div style="flex:1;display:flex;justify-content:flex-end;"><span class="btn bp bsm" style="cursor:default;pointer-events:none;flex-direction:column;align-items:center;line-height:1.2;"><b>➕ नवीन विद्यार्थी</b><small style="color:#fff;opacity:.9;font-weight:700;">'+emveEsc(emveClsLabel(cls))+'</small></span></div></div>'+
     '<div class="info-form">'+
     f('roll','हजेरी क्रमांक','<input type="text" inputmode="numeric" maxlength="3"'+at('roll')+' value="'+emveAddRoll(cls)+'">')+
     f('name','विद्यार्थ्याचे पूर्ण नाव (आडनाव पहिले)','<input type="text" autocomplete="off"'+at('name')+' placeholder="उदा. पाटील आदित्य रमेश">')+
