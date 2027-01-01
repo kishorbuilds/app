@@ -3155,7 +3155,7 @@ function emveFeeHomeRender(){
   w.innerHTML='<div class="card fee-home" style="border-top:5px solid #16a34a;margin-top:16px;margin-bottom:0;" data-action="openmod" data-mod="fee"><div class="ct">₹ फी वसुली <span class="ctag">'+order.length+'</span></div>'+
     order.map(function(id){var g=by[id],coll=0,exp=0,paid=0,n=0,due=0,dueAmt=0;
       g.cls.forEach(function(x){coll+=Math.min(x.o.coll,x.p.exp);exp+=x.p.exp;paid+=x.o.paid;n+=x.o.n-x.o.waived;due+=x.o.due;dueAmt+=x.o.dueAmt;});
-      if(emveFeeOpt(g.f))return '<div class="fh-f"><div style="font-weight:800;">🏆 '+emveEsc(g.f.name)+' — फी गोळा करा</div><div class="ebar-s">फी दिलेले '+(paid+due)+' विद्यार्थी · जमा '+emveRs(coll)+(due?' · <span style="color:#c2410c">थोडी दिलेले '+due+' (बाकी '+emveRs(dueAmt)+')</span>':'')+'</div></div>';
+      if(emveFeeOpt(g.f))return '<div class="fh-f"><div style="font-weight:800;">🏆 '+emveEsc(g.f.name)+(g.cls.some(function(x){return emveFeeMine(g.f,x.cls);})?' — फी गोळा करा':' — फी स्थिती')+'</div><div class="ebar-s">फी दिलेले '+(paid+due)+' विद्यार्थी · जमा '+emveRs(coll)+(due?' · <span style="color:#c2410c">थोडी दिलेले '+due+' (बाकी '+emveRs(dueAmt)+')</span>':'')+'</div></div>';
       var pct=exp>0?Math.round(100*coll/exp):100;
       return '<div class="fh-f">'+emveBar(pct,emveEsc(g.f.name)+(g.cls.length===1?' · '+emveClsLabel(g.cls[0].cls):''),paid+'/'+n+' विद्यार्थी · '+emveRs(coll)+' / '+emveRs(exp)+(due?' · <span style="color:#c2410c">बाकी '+due+' ('+emveRs(dueAmt)+')</span>':' · पूर्ण ✓'))+
         (g.cls.length>1?'<div class="fh-chips">'+g.cls.map(function(x){var c=x.p.pct>=90?'g':x.p.pct>=50?'o':'r';return '<span class="fh-c '+c+'">'+emveClsLabel(x.cls)+' '+x.p.pct+'%</span>';}).join('')+'</div>':'')+'</div>';
