@@ -1759,7 +1759,7 @@ function buildTabs(){
   ]:curMod==='info'?[
     {id:'rinfo',i:'🧾',l:'विद्यार्थी प्रोफाइल'},
   ]:curMod==='sp'?[
-    {id:'spl',i:'🏆',l:'स्पर्धा'},
+    {id:'spl',i:'🏆',l:'स्पर्धा व सहल'},
     {id:'spn',i:'🗂️',l:'स्पर्धा नियोजन',h:!spIsAdm()},
   ]:curMod==='exam'?[
     {id:'exb',i:'🪑',l:'बैठक व्यवस्था'},
@@ -1884,7 +1884,9 @@ function spFind(id){for(var i=0;i<spList.length;i++)if(spList[i].id===id)return 
 function spOrd(cls){cls=String(cls||'');var n=parseInt(cls,10);if(isNaN(n))return 999;var l=cls.charCodeAt(cls.length-1);return n*10+(l>=97&&l<=122?l-96:0);} /* 5 वी अ, 5 वी ब, 6 वी अ … 10 वी */
 function spH(t){return emveEsc(String(t==null?'':t));}
 function spStd(id){for(var i=0;i<students.length;i++)if(String(students[i].id)===String(id))return students[i];return null;}
-function spLoad(done){sheetGet('Spardha',function(r){if(emveGetFailed.Spardha){done(false);return;}spParse(r||[]);spLoaded=true;done(true);});}
+function spLoad(done){sheetGet('Spardha',function(r){if(emveGetFailed.Spardha){done(false);return;}spParse(r||[]);
+  if(!spIsAdm()&&!spList.some(spIsTrip)){spLoaded=true;done(true);return;}
+  emveFeeLoad(function(ok){if(ok)spLoaded=true;done(ok);});});}
 function spParse(r){
   spList=[];
   r.slice(1).forEach(function(x){var id=String(x[0]||'').trim();if(!id||id==='#')return;
@@ -1900,11 +1902,12 @@ function secSpAdm(){if(!spIsAdm())return noAccess();return '<div class="card"><d
 function renderSpList(){
   var el=document.getElementById('sp-root');if(!el)return;
   if(!spLoaded){el.innerHTML='⏳ आणत आहे…';spLoad(function(ok){if(!ok){var e2=document.getElementById('sp-root');if(e2)e2.innerHTML=spRetryHtml();return;}renderSpList();});return;}
-  var cur=spFind(spCur);if(cur&&(spIsAdm()||spMyCls(cur).length)){renderSpOne();return;}
+  var cur=spFind(spCur);if(cur&&spVis(cur)){renderSpOne();return;}
   spCur='';
-  var vis=spList.filter(function(c){return spIsAdm()||spMyCls(c).length;});
-  if(!vis.length){el.innerHTML='<div class="alert ai"><div>ℹ️ '+(spIsAdm()?'अजून कोणतीही स्पर्धा तयार केलेली नाही. <b>स्पर्धा नियोजन</b> मधून नवीन स्पर्धा तयार करा.':'तुमच्या वर्गासाठी सध्या कोणतीही स्पर्धा नाही.')+'</div></div>';return;}
+  var vis=spList.filter(spVis);
+  if(!vis.length){el.innerHTML='<div class="alert ai"><div>ℹ️ '+(spIsAdm()?'अजून कोणतीही स्पर्धा तयार केलेली नाही. <b>स्पर्धा नियोजन</b> मधून नवीन स्पर्धा किंवा सहल तयार करा.':'तुमच्या वर्गासाठी सध्या कोणतीही स्पर्धा नाही.')+'</div></div>';return;}
   el.innerHTML='<div style="display:grid;gap:8px;">'+vis.map(function(c){
+    if(spIsTrip(c))return spTripCard(c,false);
     return '<div class="card" data-action="sp-open" data-id="'+emveAttr(c.id)+'" style="cursor:pointer;margin:0;border-left:4px solid '+(c.st==='बंद'?'#94a3b8':'#f59e0b')+';">'+
       '<div style="font-weight:800;font-size:16px;">🏆 '+spH(c.name)+(c.st==='बंद'?' <span style="font-size:12px;color:#64748b;">(नोंदणी बंद)</span>':'')+'</div>'+
       '<div style="font-size:13px;color:#475569;margin-top:2px;">📅 '+spH(c.on?fmt(c.on):'-')+(c.inc.length?' · प्रभारी: '+spH(spIncTxt(c)):'')+'</div>'+
@@ -1913,11 +1916,13 @@ function renderSpList(){
 }
 function spOpen(id){
   if(spDirty&&!confirm('जतन न केलेले बदल आहेत. ते सोडून पुढे जायचे?'))return;
+  if(spIsTrip(spFind(id))){spTripOpen(id);return;}
   spCur=id;spCls='';spSel={};spDirty=false;spRows={};renderSpOne();
 }
 function renderSpOne(){
   var el=document.getElementById('sp-root');if(!el)return;
   var c=spFind(spCur);if(!c){spCur='';renderSpList();return;}
+  if(spIsTrip(c)){renderSpTrip(c);return;}
   var need=c.cls.filter(function(x){return !spRows[x];});
   if(need.length){
     el.innerHTML='⏳ सहभागी यादी आणत आहे…';
@@ -2016,9 +2021,10 @@ function spPrint(){
 function renderSpAdm(){
   var el=document.getElementById('sp-adm');if(!el)return;
   if(!spLoaded){el.innerHTML='⏳ आणत आहे…';spLoad(function(ok){if(!ok){var e2=document.getElementById('sp-adm');if(e2)e2.innerHTML=spRetryHtml();return;}renderSpAdm();});return;}
-  if(spEdit){el.innerHTML=spFormHtml(spEdit);spFormNote();return;}
-  el.innerHTML='<button class="btn bp" data-action="sp-new" style="width:100%;">➕ नवीन स्पर्धा तयार करा</button>'+
+  if(spEdit){el.innerHTML=spEdit.trip?spTripFormHtml(spEdit):spFormHtml(spEdit);spFormNote();return;}
+  el.innerHTML='<button class="btn bp" data-action="sp-new" style="width:100%;">➕ नवीन स्पर्धा तयार करा</button><button class="btn bs" data-action="sp-tnew" style="width:100%;margin-top:6px;">🚌 नवीन शैक्षणिक सहल (फीसह)</button>'+
     (spList.length?'<div style="display:grid;gap:8px;margin-top:10px;">'+spList.map(function(c){
+      if(spIsTrip(c))return spTripCard(c,true);
       return '<div class="card" style="margin:0;"><div style="font-weight:800;">🏆 '+spH(c.name)+(c.st==='बंद'?' <span style="font-size:12px;color:#64748b;">(बंद)</span>':'')+'</div>'+
         '<div style="font-size:13px;color:#475569;">📅 '+spH(c.on?fmt(c.on):'-')+(c.inc.length?' · प्रभारी: '+spH(spIncTxt(c)):' · प्रभारी नाही')+' · नोंद: '+(c.mode==='प्रभारी'?'फक्त प्रभारी':'वर्गशिक्षक')+(c.max?' · प्रति वर्ग कमाल '+c.max:'')+'</div>'+
         '<div style="font-size:12px;color:#64748b;">वर्ग: '+c.cls.map(function(x){return spH(emveClsLabel(x));}).join(', ')+'</div>'+
@@ -2066,7 +2072,9 @@ function spFormCheck(f){
   return {err:err,warn:warn};
 }
 function spFormNote(){
-  var el=document.getElementById('sp-f-note');if(!el||!spEdit)return;var r=spFormCheck(spFormRead());
+  var el=document.getElementById('sp-f-note');if(!el||!spEdit)return;
+  if(spEdit.trip)[].slice.call(document.querySelectorAll('.sp-fc')).forEach(function(x){var b=document.querySelector('.sp-tr-c[data-c="'+x.value+'"]');if(b)b.style.display=x.checked?'flex':'none';});
+  var r=spEdit.trip?spTripCheck(spTripRead()):spFormCheck(spFormRead());
   el.innerHTML=r.err.map(function(x){return '<div style="color:#b91c1c;font-weight:700;margin-top:4px;">✖ '+spH(x)+'</div>';}).join('')+
     r.warn.map(function(x){return '<div style="color:#b45309;margin-top:4px;">⚠️ '+spH(x)+'</div>';}).join('');
 }
@@ -2083,12 +2091,192 @@ function spPostList(list,msg,after){
   });
 }
 function spFormSave(){
+  if(spEdit&&spEdit.trip){spTripSave();return;}
   var f=spFormRead(),r=spFormCheck(f);
   if(r.err.length){spFormNote();toast(r.err[0],'err');return;}
   var c={id:f.id||('SP'+Date.now()),name:f.name,on:f.on,plan:f.plan,inc:f.inc.slice(),mode:f.mode,cls:f.cls.slice().sort(function(a,b){return spOrd(a)-spOrd(b);}),max:f.max,st:f.st};
   var list=spList.filter(function(x){return x.id!==c.id;});list.push(c);
   spPostList(list,'✓ स्पर्धा जतन झाली',function(){spEdit=null;renderSpAdm();});
 }
+/* ---------- शैक्षणिक सहल: a Spardha row and a Fees row with the same id 'TR…'.
+   Money lives only in the fee module (Fees, fee_<id>_<cls>); name/date/plan in Spardha. The fee is optional:
+   only students who paid something (or माफ) count, others are never shown as बाकी. */
+var spTripV='sum';
+function spIsTrip(c){return !!(c&&/^TR/.test(String(c.id)));}
+function spTripVis(c){var f=emveFeeFind(c.id);return spIsAdm()||!!(f&&f.classes.some(function(x){return emveFeeView(f,x);}));}
+function spVis(c){return spIsTrip(c)?spTripVis(c):(spIsAdm()||spMyCls(c).length>0);}
+function spFeeBusy(){for(var k in emveFeeSaving)if(emveFeeSaving.hasOwnProperty(k))return true;return false;}
+function spTripSub(c,f){return '📅 '+spH(c.on?fmt(c.on):'-')+(f?' · फी <b>'+emveRs(f.amount)+'</b>'+(Object.keys(f.clsAmt).length?' (काही वर्गांना वेगळी)':'')+(f.due?' · शेवटची तारीख '+spH(fmt(f.due)):''):'');}
+function spTripCard(c,adm){
+  var f=emveFeeFind(c.id),off=f&&f.closed;
+  return '<div class="card"'+(adm?'':' data-action="sp-open" data-id="'+emveAttr(c.id)+'"')+' style="margin:0;border-left:4px solid '+(off?'#94a3b8':'#16a34a')+';'+(adm?'':'cursor:pointer;')+'">'+
+    '<div style="font-weight:800;font-size:16px;">🚌 '+spH(c.name)+(off?' <span style="font-size:12px;color:#64748b;">(फी घेणे थांबवले)</span>':'')+'</div>'+
+    '<div style="font-size:13px;color:#475569;margin-top:2px;">'+spTripSub(c,f)+'</div>'+
+    '<div style="font-size:12px;color:#64748b;margin-top:2px;">वर्ग: '+(f?f.classes:c.cls).map(function(x){return spH(emveClsLabel(x));}).join(', ')+'</div>'+
+    (f?'':'<div style="color:#b91c1c;font-weight:700;margin-top:4px;">✖ या सहलीचे शुल्क सापडले नाही.'+(adm?' "बदला" उघडून पुन्हा जतन करा.':'')+'</div>')+
+    (adm?'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;"><button class="btn bo bsm" data-action="sp-edit" data-id="'+emveAttr(c.id)+'">✏️ बदला</button><button class="btn bo bsm" data-action="sp-del" data-id="'+emveAttr(c.id)+'">🗑 काढा</button></div>':
+      '<div style="margin-top:6px;font-weight:800;color:#15803d;">'+(spIsAdm()?'📒 हिशेब पहा':'₹ फी गोळा करा')+' →</div>')+'</div>';
+}
+function spTripOpen(id){
+  if(spFeeBusy()){toast('आधीची नोंद जतन होत आहे. थोडे थांबा.','err');return;}
+  spCur=id;spCls='';spDirty=false;spTripV=spIsAdm()?'sum':'col';
+  var el=document.getElementById('sp-root');if(el)el.innerHTML='⏳ आणत आहे…';
+  emveFeeLoad(function(ok){
+    if(spCur!==id)return;var e2=document.getElementById('sp-root');if(!e2)return;
+    if(!ok){e2.innerHTML=spRetryHtml();return;}
+    emveFeeData={};renderSpList();
+  });
+}
+function renderSpTrip(c){
+  var el=document.getElementById('sp-root');if(!el)return;var f=emveFeeFind(c.id),adm=spIsAdm();
+  var h='<div id="sp-trip"><button class="btn bo bsm" data-action="sp-back">← मागे</button>'+
+    '<div style="margin:10px 0 6px;font-size:18px;font-weight:800;">🚌 '+spH(c.name)+'</div><div style="font-size:13px;color:#475569;">'+spTripSub(c,f)+'</div>'+
+    (c.plan?'<div style="white-space:pre-wrap;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px;margin-top:8px;font-size:14px;">'+spH(c.plan)+'</div>':'');
+  if(!f){el.innerHTML=h+'<div class="alert aw" style="margin-top:8px;"><div>✖ या सहलीचे शुल्क सापडले नाही. स्पर्धा नियोजन मध्ये सहल "बदला" उघडून पुन्हा जतन करा.</div></div></div>';return;}
+  if(adm)h+='<div style="display:flex;gap:6px;margin:10px 0;"><button class="btn '+(spTripV==='sum'?'bp':'bo')+'" style="flex:1;" data-action="sp-tv" data-id="sum">📒 हिशेब</button><button class="btn '+(spTripV==='col'?'bp':'bo')+'" style="flex:1;" data-action="sp-tv" data-id="col">₹ फी गोळा करा</button></div>';
+  if(f.closed&&spTripV==='col')h+='<div class="alert aw" style="margin-top:8px;"><div>⏸ ऑफिसने फी घेणे थांबवले आहे.</div></div>';
+  h+='<div class="alert ai" style="margin:8px 0;"><div>फी दिलेले विद्यार्थीच सहलीत मोजले जातात. फी न दिलेले बाकीत दिसत नाहीत.</div></div>';
+  if(spTripV==='sum')h+='<select id="fee-sf" style="display:none;"><option value="'+emveAttr(f.id)+'" selected></option></select><div id="fee-sum-t"></div>';
+  else h+='<select id="fee-f" style="display:none;"><option value="'+emveAttr(f.id)+'" selected></option></select><div class="fg"><label>वर्ग</label><select id="fee-c"></select></div><div id="fee-list"></div>';
+  h+=spColsHtml()+'<button class="btn bp" data-action="sp-tprint" style="margin-top:10px;width:100%;">🖨 फी दिलेल्या विद्यार्थ्यांची अंतिम यादी'+(adm?' (सर्व वर्ग)':'')+'</button></div>';
+  el.innerHTML=h;
+  if(spTripV==='sum')renderFeeSumTable(true);else emveFeeClsOpts();
+}
+/* final list: paid in full / part paid / माफ, chosen columns, class-wise totals */
+function spTripPrint(){
+  var c=spFind(spCur),f=c&&emveFeeFind(c.id);if(!f)return;
+  if(spFeeBusy()){toast('नोंद जतन होत आहे. थोडे थांबून प्रिंट करा.','err');return;}
+  var cl=f.classes.filter(function(x){return emveFeeView(f,x);}).sort(function(a,b){return spOrd(a)-spOrd(b);});
+  if(!cl.length)return;
+  toast('यादी तयार करत आहे…');var n=cl.length,bad=false;
+  cl.forEach(function(x){emveFeeDataLoad(f.id,x,function(ok){if(!ok)bad=true;if(--n)return;
+    if(bad){toast('सर्व वर्गांच्या नोंदी आल्या नाहीत. इंटरनेट तपासून पुन्हा प्रिंट करा.','err');return;}spTripPrint2(c,f,cl);});});
+}
+function spTripPrint2(c,f,cl){
+  var G=[['पूर्ण फी भरलेले',[]],['थोडी फी भरलेले (बाकी आहे)',[]],['फी माफ',[]]],withStd={};
+  cl.forEach(function(x){var d=emveFeeData[emveFeeTab(f.id,x)],amt=emveFeeAmt(f,x);
+    getStds(x).forEach(function(s){var p=d.pay[s.id];if(!p||!(p.paid>0||p.st==='माफ'))return;withStd[x]=1;
+      G[p.st==='माफ'?2:p.paid>=amt?0:1][1].push({s:s,paid:p.paid,due:p.st==='माफ'?0:Math.max(0,amt-p.paid)});});});
+  var all=G[0][1].length+G[1][1].length+G[2][1].length;
+  if(!all){toast('अजून कोणीही सहलीची फी दिलेली नाही.','err');return;}
+  var cols=spColsGet(),defs={},needInfo=false;spColList().forEach(function(x){defs[x[0]]=x;if(x[2]&&cols.indexOf(x[0])>=0)needInfo=true;});
+  var load=needInfo?cl.filter(function(x){return !emveInfoLoaded[x]&&withStd[x];}):[];
+  if(load.length){var n=load.length,bad=false;
+    load.forEach(function(x){emveInfoLoad(x,function(ok){if(!ok)bad=true;if(--n)return;if(bad){toast('विद्यार्थी प्रोफाइल माहिती आली नाही. इंटरनेट तपासून पुन्हा प्रिंट करा.','err');return;}spTripPrint2(c,f,cl);});});return;}
+  var hasDue=G[1][1].length>0,span=1+cols.length,tot=0,due=0,R='text-align:right;';
+  var rows=G.map(function(g){if(!g[1].length)return '';var sm=0;
+    var r=g[1].map(function(o,i){var m=needInfo?emveInfoOf(o.s.cls,o.s):o.s;sm+=o.paid;due+=o.due;
+      return '<tr><td>'+(i+1)+'</td>'+cols.map(function(k){return '<td'+(/^(name|father|mother|address)$/.test(k)?' style="text-align:left;"':'')+'>'+spH(spColVal(m,k))+'</td>';}).join('')+'<td style="'+R+'">'+emveRs(o.paid)+'</td>'+(hasDue?'<td style="'+R+'">'+(o.due?emveRs(o.due):'—')+'</td>':'')+'</tr>';}).join('');
+    tot+=sm;
+    return '<tr><td colspan="'+(span+1+(hasDue?1:0))+'" style="text-align:left;font-weight:800;background:#f1f5f9;">'+g[0]+': '+g[1].length+' विद्यार्थी · '+emveRs(sm)+'</td></tr>'+r;}).join('');
+  rows+='<tr style="font-weight:800;"><td colspan="'+span+'" style="'+R+'">एकूण '+all+' विद्यार्थी</td><td style="'+R+'">'+emveRs(tot)+'</td>'+(hasDue?'<td style="'+R+'">'+emveRs(due)+'</td>':'')+'</tr>';
+  var T=[0,0,0,0,0,0],sumR=cl.map(function(x){var o=emveFeeStats(f,x,emveFeeData[emveFeeTab(f.id,x)]),v=[o.paid,o.part,o.waived,o.coll,o.rec,o.coll-o.rec];v.forEach(function(q,i){T[i]+=q;});
+    return '<tr><td>'+spH(emveClsLabel(x))+'</td>'+v.map(function(q,i){return '<td style="'+(i>2?R:'text-align:center;')+'">'+(i>2?emveRs(q):q)+'</td>';}).join('')+'</tr>';}).join('');
+  sumR+='<tr style="font-weight:800;"><td>एकूण</td>'+T.map(function(q,i){return '<td style="'+(i>2?R:'text-align:center;')+'">'+(i>2?emveRs(q):q)+'</td>';}).join('')+'</tr>';
+  emvePrint('<div><table><thead><tr><th>अ.क्र.</th>'+cols.map(function(k){return '<th>'+spH(defs[k][1])+'</th>';}).join('')+'<th>भरलेली रक्कम</th>'+(hasDue?'<th>बाकी</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div style="font-weight:800;margin:14px 0 4px;">वर्गनिहाय हिशेब</div><table><thead><tr><th>वर्ग</th><th>पूर्ण</th><th>थोडी</th><th>माफ</th><th>एकूण जमा</th><th>ऑफिसमध्ये जमा</th><th>ऑफिसला येणे बाकी</th></tr></thead><tbody>'+sumR+'</tbody></table></div>',
+    {title:'सहल: '+c.name,sub:'सहलीची तारीख: '+(c.on?fmt(c.on):'-')+'  |  फी: '+emveRs(f.amount)+'  |  विद्यार्थी: '+all+'  |  एकूण जमा: '+emveRs(tot),orient:cols.length>4?'landscape':'portrait',sign:['सहल प्रमुख','मुख्याध्यापक']});
+}
+/* admin form. col[c] = [first, second]: '' = class teacher, '-' = no second, '@CT' = class teacher as second */
+function spTripRaw(f,c){var ct=emveClassTeacher(c),L=(f.clsCol&&f.clsCol[c]?String(f.clsCol[c]).split(';'):[f.collector||'@CT']).map(function(x){x=String(x||'').trim();return x==='@CT'||emveSameName(x,ct)?'@CT':x;});
+  return [L[0]==='@CT'?'':L[0],L[1]||'-'];}
+function spTripEdit(c){
+  var el=document.getElementById('sp-adm');if(el)el.innerHTML='⏳ आणत आहे…';
+  emveFeeLoad(function(ok){
+    var e2=document.getElementById('sp-adm');if(!e2)return;if(!ok){e2.innerHTML=spRetryHtml();return;}
+    var f=c&&emveFeeFind(c.id),col={};if(f)f.classes.forEach(function(x){col[x]=spTripRaw(f,x);});
+    spEdit=c?{trip:true,id:c.id,name:c.name,on:c.on,plan:c.plan,cls:(f?f.classes:c.cls).slice(),amt:f?f.amount:'',due:f?f.due:'',col:col,st:f&&f.closed?'बंद':'चालू'}:
+      {trip:true,id:'TR'+Date.now(),name:'',on:'',plan:'',cls:[],amt:'',due:'',col:{},st:'चालू'};
+    renderSpAdm();
+  });
+}
+function spTripFormHtml(e){
+  var tl=(TEACHERS||[]).filter(function(t){return !t.isMukh;}),st='flex:1 1 220px;min-width:0;padding:8px;border-radius:9px;border:1px solid var(--bdr);font-family:inherit;';
+  function opts(v,first){return first+tl.map(function(t){return '<option value="'+emveAttr(t.name)+'"'+(emveSameName(v,t.name)?' selected':'')+'>'+spH(t.name)+'</option>';}).join('');}
+  return '<div style="font-weight:800;margin-bottom:8px;">🚌 '+(spFind(e.id)?'सहल बदला':'नवीन शैक्षणिक सहल')+'</div>'+
+    '<div class="fg"><label>सहलीचे नाव *</label><input id="sp-f-name" class="spf" maxlength="60" value="'+emveAttr(e.name)+'" placeholder="उदा. शैक्षणिक सहल, अजिंठा"></div>'+
+    '<div class="fg2"><div class="fg"><label>सहलीची तारीख *</label><input id="sp-f-on" class="spf" type="date" value="'+emveAttr(e.on)+'"></div>'+
+    '<div class="fg"><label>फी (₹, प्रति विद्यार्थी) *</label><input id="sp-f-amt" class="spf" type="number" inputmode="numeric" min="1" step="1" value="'+emveAttr(String(e.amt))+'"></div>'+
+    '<div class="fg"><label>फी देण्याची शेवटची तारीख</label><input id="sp-f-due" class="spf" type="date" value="'+emveAttr(e.due)+'"></div></div>'+
+    '<div class="fg"><label>नियोजन (ठिकाणे, वेळ, सूचना)</label><textarea id="sp-f-plan" class="spf" rows="3" style="width:100%;">'+spH(e.plan)+'</textarea></div>'+
+    '<div class="fg"><label>वर्ग निवडा आणि त्या वर्गाची फी कोण घेईल ते ठरवा *</label>'+
+      CLASSES.slice().sort(function(x,y){return spOrd(x.id)-spOrd(y.id);}).map(function(k){var on=e.cls.indexOf(k.id)>=0,r=e.col[k.id]||['','-'],ct=emveClassTeacher(k.id),cn='वर्गशिक्षक'+(ct?' ('+spH(ct)+')':' (नाहीत)');
+        return '<div style="border:1px solid #e2e8f0;border-radius:8px;padding:7px;margin-bottom:5px;"><label style="display:flex;align-items:center;gap:8px;font-weight:700;"><input type="checkbox" class="spf sp-fc" value="'+k.id+'"'+(on?' checked':'')+' style="width:18px;height:18px;flex:none;"> '+spH(k.label)+'</label>'+
+          '<div class="sp-tr-c" data-c="'+k.id+'" style="display:'+(on?'flex':'none')+';flex-wrap:wrap;gap:6px;margin-top:6px;"><select class="spf sp-t1" data-c="'+k.id+'" style="'+st+'">'+opts(r[0],'<option value="">'+cn+'</option>')+'</select>'+
+          '<select class="spf sp-t2" data-c="'+k.id+'" style="'+st+'">'+opts(r[1],'<option value="-">+ दुसरे शिक्षक: नाही</option><option value="@CT"'+(r[1]==='@CT'?' selected':'')+'>'+cn+'</option>')+'</select></div></div>';}).join('')+
+      '<button class="btn bo bsm" data-action="sp-fall">सर्व वर्ग निवडा / काढा</button></div>'+
+    '<div class="fg"><label>फी घेणे</label><select id="sp-f-st" class="spf"><option value="चालू"'+(e.st!=='बंद'?' selected':'')+'>चालू (शिक्षक फी घेऊ शकतात)</option><option value="बंद"'+(e.st==='बंद'?' selected':'')+'>थांबवले (फक्त पाहणे व प्रिंट)</option></select></div>'+
+    '<div id="sp-f-note"></div>'+
+    '<div style="display:flex;gap:6px;margin-top:8px;"><button class="btn bp" data-action="sp-fsave" style="flex:1;">💾 जतन करा</button><button class="btn bo" data-action="sp-fcancel">रद्द</button></div>';
+}
+function spTripRead(){
+  var g=function(id){var x=document.getElementById(id);return x?String(x.value||''):'';},col={};
+  var cl=[].slice.call(document.querySelectorAll('.sp-fc')).filter(function(x){return x.checked;}).map(function(x){return x.value;});
+  cl.forEach(function(c){var a=document.querySelector('.sp-t1[data-c="'+c+'"]'),b=document.querySelector('.sp-t2[data-c="'+c+'"]');col[c]=[a?a.value:'',b?b.value:'-'];});
+  return {trip:true,id:spEdit?spEdit.id:'',name:g('sp-f-name').replace(/\s+/g,' ').trim(),on:g('sp-f-on').trim(),plan:g('sp-f-plan').replace(/\s+$/,''),amtRaw:g('sp-f-amt').trim(),due:g('sp-f-due').trim(),cls:cl.sort(function(a,b){return spOrd(a)-spOrd(b);}),col:col,st:g('sp-f-st')==='बंद'?'बंद':'चालू'};
+}
+function spTripCheck(f){
+  var err=[],warn=[],old=emveFeeFind(f.id),D=/^\d{4}-\d{2}-\d{2}$/;
+  if(!f.name)err.push('सहलीचे नाव लिहा.');
+  else if(spList.some(function(c){return c.id!==f.id&&emveSameName(c.name,f.name)&&c.on===f.on;}))err.push('याच तारखेला याच नावाची नोंद आधीच आहे.');
+  if(!D.test(f.on))err.push('सहलीची तारीख निवडा.');
+  if(!/^[1-9]\d{0,5}$/.test(f.amtRaw))err.push('फी पूर्ण रुपयांत लिहा (उदा. 500).');
+  if(f.due&&!D.test(f.due))err.push('फीची शेवटची तारीख चुकीची आहे.');
+  else if(f.due&&f.on&&f.due>f.on)err.push('फीची शेवटची तारीख सहलीच्या तारखेनंतर आहे.');
+  if(!f.cls.length)err.push('किमान एक वर्ग निवडा.');
+  f.cls.forEach(function(c){var v=f.col[c],ct=emveClassTeacher(c);
+    if(!ct&&(v[0]===''||v[1]==='@CT'))err.push(emveClsLabel(c)+': वर्गशिक्षक नाहीत. फी घेणारे शिक्षक निवडा.');
+    else if((v[0]===''?'@CT':v[0])===v[1]||(ct&&v[0]&&v[1]==='@CT'&&emveSameName(v[0],ct))||(ct&&v[0]===''&&emveSameName(v[1],ct)))err.push(emveClsLabel(c)+': दोन्ही ठिकाणी एकच शिक्षक आहेत.');});
+  if(f.on&&f.on<today()&&f.st!=='बंद')warn.push('सहलीची तारीख मागील आहे.');
+  if(old&&String(old.amount)!==f.amtRaw)warn.push('फी '+emveRs(old.amount)+' वरून बदलत आहे. आधी पैसे दिलेल्यांची बाकीही बदलेल.');
+  return {err:err,warn:warn};
+}
+/* calls done(list of classes that have money / माफ / handover), or done(null) when it could not be checked */
+function spTripUsed(id,cls,done){
+  var n=cls.length,bad=false,used=[];if(!n){done(used);return;}
+  cls.forEach(function(c){emveFeeDataLoad(id,c,function(ok){if(!ok)bad=true;else{var d=emveFeeData[emveFeeTab(id,c)],any=d.hand.length>0;for(var k in d.pay)if(d.pay.hasOwnProperty(k)&&(d.pay[k].paid>0||d.pay[k].st))any=true;if(any)used.push(emveClsLabel(c));}
+    if(!--n)done(bad?null:used);});});
+}
+function spTripSave(){
+  if(spBusy)return;var e=spTripRead(),r=spTripCheck(e);
+  if(r.err.length){spFormNote();toast(r.err[0],'err');return;}
+  var old=emveFeeFind(e.id),gone=old?old.classes.filter(function(c){return e.cls.indexOf(c)<0;}):[];
+  spBusy=true;toast('जतन होत आहे…');
+  spTripUsed(e.id,gone,function(used){
+    if(!used||used.length){spBusy=false;toast(used?used.join(', ')+': या वर्गात पैशांची नोंद आहे, म्हणून वर्ग काढता येणार नाही.':'इंटरनेटमुळे तपासता आले नाही. पुन्हा प्रयत्न करा.','err');return;}
+    var m={},ca={};e.cls.forEach(function(c){var v=e.col[c],L=[v[0]||'@CT'];if(v[1]!=='-')L.push(v[1]);if(L.length>1||L[0]!=='@CT')m[c]=L.join(';');if(old&&old.clsAmt[c]!=null)ca[c]=old.clsAmt[c];});
+    var nf={id:e.id,name:e.name,amount:parseInt(e.amtRaw,10),clsAmt:ca,classes:e.cls.slice(),collector:'',due:e.due,created:old?old.created:today(),closed:e.st==='बंद',clsCol:m};
+    var keep=emveFees;emveFees=old?keep.map(function(x){return x.id===e.id?nf:x;}):keep.concat([nf]);
+    sheetPost('Fees',emveFeeRows(),function(res){
+      spBusy=false;
+      if(!(res&&res.success)){emveFees=keep;if(!(res&&(res.auth||res.stale)))toast('जतन झाले नाही. इंटरनेट तपासून पुन्हा जतन करा.','err');return;}
+      emveFeeHomeAt=0;
+      var list=spList.filter(function(x){return x.id!==e.id;});
+      list.push({id:e.id,name:e.name,on:e.on,plan:e.plan,inc:[],mode:'वर्गशिक्षक',cls:e.cls.slice(),max:0,st:e.st});
+      spPostList(list,'✓ सहल जतन झाली. ठरवलेल्या शिक्षकांना लॉगिनमध्ये दिसेल.',function(){spEdit=null;renderSpAdm();});
+    });
+  });
+}
+function spTripDel(c){
+  if(spBusy)return;spBusy=true;toast('तपासत आहे…');
+  emveFeeLoad(function(ok){
+    if(!ok){spBusy=false;toast('इंटरनेटमुळे तपासता आले नाही. पुन्हा प्रयत्न करा.','err');return;}
+    var f=emveFeeFind(c.id);
+    spTripUsed(c.id,f?f.classes:[],function(used){
+      spBusy=false;
+      if(!used){toast('इंटरनेटमुळे तपासता आले नाही. पुन्हा प्रयत्न करा.','err');return;}
+      if(used.length){alert('"'+c.name+'" काढता येणार नाही: '+used.join(', ')+' मध्ये पैशांची नोंद आहे.\n\nहिशेब टिकावा म्हणून सहल पुसली जात नाही. "बदला" मधून फी घेणे थांबवा.');return;}
+      if(!confirm('सहल "'+c.name+'" काढायची? यात कोणतीही रक्कम जमा नाही.'))return;
+      var fin=function(){spPostList(spList.filter(function(x){return x.id!==c.id;}),'✓ सहल काढली',function(){if(spCur===c.id)spCur='';renderSpAdm();});};
+      if(!f){fin();return;}
+      var keep=emveFees;emveFees=keep.filter(function(x){return x.id!==c.id;});spBusy=true;
+      sheetPost('Fees',emveFeeRows(),function(res){spBusy=false;
+        if(!(res&&res.success)){emveFees=keep;if(!(res&&(res.auth||res.stale)))toast('काढता आले नाही. पुन्हा प्रयत्न करा.','err');return;}
+        emveFeeHomeAt=0;fin();});
+    });
+  });
+}
+
 function spAct(act,el){
   var id=el.getAttribute('data-id')||'';
   if(act==='sp-retry'){spLoaded=false;spRows={};if(document.getElementById('sp-adm'))renderSpAdm();else renderSpList();}
@@ -2097,11 +2285,15 @@ function spAct(act,el){
   else if(act==='sp-save')spSave();
   else if(act==='sp-print')spPrint();
   else if(act==='sp-new'){spEdit={id:'',name:'',on:today(),plan:'',inc:[],mode:'वर्गशिक्षक',cls:CLASSES.map(function(k){return k.id;}),max:0,st:'चालू'};renderSpAdm();}
-  else if(act==='sp-edit'){var c=spFind(id);if(!c)return;spEdit={id:c.id,name:c.name,on:c.on,plan:c.plan,inc:c.inc.slice(),mode:c.mode,cls:c.cls.slice(),max:c.max,st:c.st};renderSpAdm();}
+  else if(act==='sp-tnew')spTripEdit(null);
+  else if(act==='sp-tprint')spTripPrint();
+  else if(act==='sp-tv'){if(spFeeBusy()){toast('नोंद जतन होत आहे. थोडे थांबा.','err');return;}spTripV=id;renderSpOne();}
+  else if(act==='sp-edit'){var c=spFind(id);if(!c)return;if(spIsTrip(c)){spTripEdit(c);return;}spEdit={id:c.id,name:c.name,on:c.on,plan:c.plan,inc:c.inc.slice(),mode:c.mode,cls:c.cls.slice(),max:c.max,st:c.st};renderSpAdm();}
   else if(act==='sp-fcancel'){spEdit=null;renderSpAdm();}
   else if(act==='sp-fall'){var bx=[].slice.call(document.querySelectorAll('.sp-fc'));var on=bx.some(function(x){return !x.checked;});bx.forEach(function(x){x.checked=on;});spFormNote();}
   else if(act==='sp-fsave')spFormSave();
   else if(act==='sp-del'){var d=spFind(id);if(!d)return;
+    if(spIsTrip(d)){spTripDel(d);return;}
     if(!confirm('स्पर्धा "'+d.name+'" काढायची? तिची सहभागी यादीही ॲपमध्ये दिसणार नाही.'))return;
     spPostList(spList.filter(function(x){return x.id!==id;}),'✓ स्पर्धा काढली',function(){if(spCur===id)spCur='';renderSpAdm();});}
 }
@@ -2703,6 +2895,9 @@ function exAct(act,el){
    fee_<id>_<cls> = one class: rows [sId,नाव,भरले,स्थिती,नोंद,By,Updated] + handover rows ['H',amount,givenOn,givenBy,receivedOn,receivedBy] */
 var emveFees=[],emveFeesLoaded=false,emveFeeData={},emveFeeErr={},emveFeeSaving={},emveFeePend={};
 function emveFeeIsAdm(){return curRole==='super'||curRole==='mukh'||curRole==='clerk';}
+/* trip fee (id 'TR…', made in स्पर्धा नियोजन) is optional: a student who paid nothing owes nothing */
+function emveFeeOpt(f){return !!(f&&/^TR/.test(String(f.id)));}
+function emveFeeOwes(f,p,amt){return p.st!=='माफ'&&p.paid<amt&&(!emveFeeOpt(f)||p.paid>0);}
 function emveFeeTab(id,cls){return 'fee_'+id+'_'+cls;}
 function emveNum(v){var n=parseFloat(String(v==null?'':v).replace(/[^0-9.]/g,''));return isNaN(n)?0:n;}
 /* fee amount cell: if the cell got a date format, 150 comes back as a 1900 date — turn it back into the number */
@@ -2766,6 +2961,7 @@ function emveFeeDataLoad(id,cls,done){
 function emveFeeStats(f,cls,d){
   var amt=emveFeeAmt(f,cls),st=emveFeeStds(f,cls),o={n:st.length,paid:0,part:0,due:0,waived:0,coll:0,dueAmt:0,given:0,rec:0};
   getStds(cls).forEach(function(s){var p=d.pay[s.id];if(p)o.coll+=p.paid;});
+  if(emveFeeOpt(f)){st=st.filter(function(s){var p=d.pay[s.id];return p&&(p.paid>0||p.st==='माफ');});o.n=st.length;}
   st.forEach(function(s){var p=d.pay[s.id]||{paid:0,st:''};
     if(p.st==='माफ')o.waived++;else if(p.paid>=amt&&amt>0)o.paid++;else{if(p.paid>0)o.part++;o.due++;o.dueAmt+=Math.max(0,amt-p.paid);}});
   d.hand.forEach(function(h){o.given+=h.amt;if(h.recOn)o.rec+=h.amt;});
@@ -2804,7 +3000,7 @@ function emveFeeWho(){return curTc?curTc.name:(curRole==='super'?'संस्�
 
 
 /* ---- fee progress (%), due-list picture, home widget ---- */
-function emveFeePct(f,cls,o){var exp=(o.n-o.waived)*emveFeeAmt(f,cls);return {exp:exp,pct:exp>0?Math.min(100,Math.round(100*Math.min(o.coll,exp)/exp)):100,cnt:(o.n-o.waived)>0?Math.round(100*o.paid/(o.n-o.waived)):100};}
+function emveFeePct(f,cls,o){var exp=(o.n-o.waived)*emveFeeAmt(f,cls);return {exp:exp,pct:exp>0?Math.min(100,Math.round(100*Math.min(o.coll,exp)/exp)):emveFeeOpt(f)&&!o.n?0:100,cnt:(o.n-o.waived)>0?Math.round(100*o.paid/(o.n-o.waived)):100};}
 function emveBar(pct,label,sub){
   var c=pct>=90?'#16a34a':pct>=50?'#f59e0b':'#ef4444';
   return '<div class="ebar"><div class="ebar-h"><span>'+label+'</span><b style="color:'+c+'">'+pct+'%</b></div><div class="ebar-t"><div class="ebar-f" style="width:'+pct+'%;background:'+c+'"></div></div>'+(sub?'<div class="ebar-s">'+sub+'</div>':'')+'</div>';
@@ -2817,7 +3013,7 @@ function emveShareCanvas(cv,name){
   return false;
 }
 function emveFeeDueCanvas(c){
-  var list=emveFeeStds(c.f,c.cls).filter(function(s){var p=c.d.pay[s.id]||{paid:0,st:''};return p.st!=='माफ'&&p.paid<c.amt;});
+  var list=emveFeeStds(c.f,c.cls).filter(function(s){var p=c.d.pay[s.id]||{paid:0,st:''};return emveFeeOwes(c.f,p,c.amt);});
   var W=1080,PAD=48,F='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Devanagari",Arial,sans-serif';
   var HEAD=300,RH=70,FOOT=130,H=HEAD+30+list.length*RH+30+FOOT;
   var cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d');
@@ -2850,7 +3046,7 @@ function emveFeeDueCanvas(c){
 }
 function emveFeeShareDue(){
   var c=emveFeeCur();if(!c)return;var r=emveFeeDueCanvas(c);
-  if(!r.n){toast('सर्वांनी फी भरली आहे.');return;}
+  if(!r.n){toast(emveFeeOpt(c.f)?'थोडी फी देऊन बाकी असलेले कोणी नाही.':'सर्वांनी फी भरली आहे.');return;}
   emveShareCanvas(r.cv,'fee-baki-'+c.cls+'.png');
 }
 /* home widget: teacher sees own classes, office sees whole school */
@@ -2879,6 +3075,7 @@ function emveFeeHomeRender(){
   w.innerHTML='<div class="card fee-home" style="border-top:5px solid #16a34a;margin-top:16px;margin-bottom:0;" data-action="openmod" data-mod="fee"><div class="ct">₹ फी वसुली <span class="ctag">'+order.length+'</span></div>'+
     order.map(function(id){var g=by[id],coll=0,exp=0,paid=0,n=0,due=0,dueAmt=0;
       g.cls.forEach(function(x){coll+=Math.min(x.o.coll,x.p.exp);exp+=x.p.exp;paid+=x.o.paid;n+=x.o.n-x.o.waived;due+=x.o.due;dueAmt+=x.o.dueAmt;});
+      if(emveFeeOpt(g.f))return '<div class="fh-f"><div style="font-weight:800;">🚌 '+emveEsc(g.f.name)+' — फी गोळा करा</div><div class="ebar-s">फी दिलेले '+(paid+due)+' विद्यार्थी · जमा '+emveRs(coll)+(due?' · <span style="color:#c2410c">थोडी दिलेले '+due+' (बाकी '+emveRs(dueAmt)+')</span>':'')+'</div></div>';
       var pct=exp>0?Math.round(100*coll/exp):100;
       return '<div class="fh-f">'+emveBar(pct,emveEsc(g.f.name)+(g.cls.length===1?' · '+emveClsLabel(g.cls[0].cls):''),paid+'/'+n+' विद्यार्थी · '+emveRs(coll)+' / '+emveRs(exp)+(due?' · <span style="color:#c2410c">बाकी '+due+' ('+emveRs(dueAmt)+')</span>':' · पूर्ण ✓'))+
         (g.cls.length>1?'<div class="fh-chips">'+g.cls.map(function(x){var c=x.p.pct>=90?'g':x.p.pct>=50?'o':'r';return '<span class="fh-c '+c+'">'+emveClsLabel(x.cls)+' '+x.p.pct+'%</span>';}).join('')+'</div>':'')+'</div>';
@@ -2941,7 +3138,7 @@ function renderFeeList(){
   var inL={};emveFeeStds(f,cls).forEach(function(s){inL[s.id]=1;});
   var rows=getStds(cls).filter(function(s){var p=d.pay[s.id];return inL[s.id]||(p&&(p.paid||p.st));}).map(function(s){
     var p=d.pay[s.id]||{paid:0,st:''},full=p.paid>=amt&&amt>0,act;
-    if(!can)act=p.st==='माफ'?'<span class="fee-chip w">माफ</span>':full?'<span class="fee-chip g">✓ '+emveRs(p.paid)+'</span>':'<span class="fee-chip o">बाकी '+emveRs(amt-p.paid)+'</span>';
+    if(!can)act=p.st==='माफ'?'<span class="fee-chip w">माफ</span>':full?'<span class="fee-chip g">✓ '+emveRs(p.paid)+'</span>':!emveFeeOwes(f,p,amt)?'<span style="color:#94a3b8;font-size:.8rem;">—</span>':'<span class="fee-chip o">बाकी '+emveRs(amt-p.paid)+'</span>';
     else if(p.st==='माफ')act='<span class="fee-chip w">माफ</span><button class="fee-mini" data-action="feeundo" data-sid="'+s.id+'">↺</button>';
     else if(full)act='<span class="fee-chip g">✓ '+emveRs(p.paid)+'</span><button class="fee-mini" data-action="feeundo" data-sid="'+s.id+'">↺</button>';
     else act=(p.paid>0?'<span class="fee-chip o">'+emveRs(p.paid)+' / '+emveRs(amt)+'</span>':'')+
@@ -2957,7 +3154,7 @@ function emveFeeCur(){var f=emveFeeFind((document.getElementById('fee-f')||{}).v
 var emveFeeCheckAt=0;
 function emveFeeRecheck(id){
   if(emveFeeIsAdm()||Date.now()-emveFeeCheckAt<60000)return;emveFeeCheckAt=Date.now();
-  emveFeeLoad(function(ok){var f=ok&&emveFeeFind(id);if(ok&&(!f||f.closed)&&document.getElementById('fee-col')){toast('ऑफिसने हे फी भरणे थांबवले आहे.','err');renderFeeCol();}});
+  emveFeeLoad(function(ok){var f=ok&&emveFeeFind(id);if(ok&&(!f||f.closed)&&(document.getElementById('fee-col')||document.getElementById('sp-trip'))){toast('ऑफिसने हे फी भरणे थांबवले आहे.','err');if(document.getElementById('fee-col'))renderFeeCol();else renderSpList();}});
 }
 function emveFeeAdd(sid,add,st){
   var c=emveFeeCur();if(!c||!emveFeeMine(c.f,c.cls))return;sid=parseInt(sid,10);
@@ -2979,6 +3176,7 @@ function emveFeePart(sid){
 }
 function emveFeeUndo(sid){
   var c=emveFeeCur();if(!c||!emveFeeMine(c.f,c.cls))return;sid=parseInt(sid,10);var p=c.d.pay[sid];if(!p)return;
+  if(c.f.closed&&!emveFeeIsAdm()){toast('हे फी भरणे थांबवले आहे.','err');return;}
   var o=emveFeeStats(c.f,c.cls,c.d);
   if(o.coll-p.paid<o.rec){toast('ही रक्कम ऑफिसमध्ये जमा होऊन पुष्टी झाली आहे. बदलासाठी ऑफिसशी बोला.','err');return;}
   if(!confirm('या विद्यार्थ्याची नोंद ('+(p.st||emveRs(p.paid))+') रद्द करायची?'))return;
@@ -2995,10 +3193,10 @@ function emveFeeGive(){
 }
 function emveFeePrintDue(){
   var c=emveFeeCur();if(!c)return;var i=0,o=emveFeeStats(c.f,c.cls,c.d);
-  var rows=emveFeeStds(c.f,c.cls).map(function(s){var p=c.d.pay[s.id]||{paid:0,st:''},st,due=0;i++;
+  var rows=emveFeeStds(c.f,c.cls).filter(function(s){var p=c.d.pay[s.id];return !emveFeeOpt(c.f)||(p&&(p.paid>0||p.st==='माफ'));}).map(function(s){var p=c.d.pay[s.id]||{paid:0,st:''},st,due=0;i++;
     if(p.st==='माफ')st='माफ';else if(p.paid>=c.amt&&c.amt>0)st='✓ भरले';else{due=c.amt-p.paid;st=p.paid>0?'थोडे भरले':'बाकी';}
     return '<tr'+(due>0?' style="background:#fff7ed;"':'')+'><td style="text-align:center;">'+i+'</td><td style="text-align:center;">'+emveEsc(String(s.roll||''))+'</td><td>'+emveEsc(s.name)+'</td><td style="text-align:right;">'+emveRs(p.paid)+'</td><td style="text-align:right;font-weight:800;">'+(due>0?emveRs(due):'—')+'</td><td style="text-align:center;font-weight:700;">'+st+'</td></tr>';}).join('');
-  if(!rows){toast('या वर्गात विद्यार्थी नाहीत.','err');return;}
+  if(!rows){toast(emveFeeOpt(c.f)?'या वर्गात अजून कोणी फी दिलेली नाही.':'या वर्गात विद्यार्थी नाहीत.','err');return;}
   rows+='<tr style="font-weight:800;"><td colspan="3" style="text-align:right;">एकूण</td><td style="text-align:right;">'+emveRs(o.coll)+'</td><td style="text-align:right;">'+emveRs(o.dueAmt)+'</td><td style="text-align:center;">'+o.paid+'/'+(o.n-o.waived)+' पूर्ण</td></tr>';
   emvePrint('<table><thead><tr><th>#</th><th>हजेरी क्र.</th><th>नाव</th><th>भरले</th><th>बाकी</th><th>स्थिती</th></tr></thead><tbody>'+rows+'</tbody></table>',
     {title:c.f.name+' — फी यादी',sub:emveClsLabel(c.cls)+' · फी '+emveRs(c.amt)+' · पूर्ण '+o.paid+' · बाकी '+o.due+' ('+emveRs(o.dueAmt)+')',orient:'portrait'});
@@ -3042,9 +3240,9 @@ function renderFeeSumTable(reload){
       '<td>'+(pend>0?'<button class="btn bs bsm" data-action="feerecv" data-cls="'+c+'">'+emveRs(pend)+' जमा झाले ✓</button>':(o.rec?'<span class="fee-ok">✓</span>':''))+'</td></tr>';
   }).join('');
   var Texp=0,Tcoll=0;f.classes.forEach(function(c){var d=emveFeeData[emveFeeTab(f.id,c)];if(!d)return;var o=emveFeeStats(f,c,d),p=emveFeePct(f,c,o);Texp+=p.exp;Tcoll+=Math.min(o.coll,p.exp);});
-  var Tp=Texp>0?Math.round(100*Tcoll/Texp):100;
+  var Tp=Texp>0?Math.round(100*Tcoll/Texp):emveFeeOpt(f)?0:100;
   w.innerHTML='<div class="fee-state'+(f.closed?' off':'')+'"><span>'+(f.closed?'⏸ फी भरणे थांबवले आहे — शिक्षकांना दिसत नाही':'● फी भरणे सुरू आहे')+'</span><span style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn bo bsm" data-action="feecol" data-id="'+emveAttr(f.id)+'">👤 संकलन अधिकार</button>'+emveFeePauseBtn(f)+'</span></div>'+
-    emveBar(Tp,'संपूर्ण शाळा वसुली',emveRs(Tcoll)+' / '+emveRs(Texp))+'<div class="fee-sum">'+
+    emveBar(Tp,emveFeeOpt(f)?'फी दिलेल्यांची वसुली':'संपूर्ण शाळा वसुली',emveRs(Tcoll)+' / '+emveRs(Texp))+'<div class="fee-sum">'+
     '<div class="fee-k b"><b>'+emveRs(T.coll)+'</b><span>एकूण जमा</span></div>'+
     '<div class="fee-k g"><b>'+emveRs(T.rec)+'</b><span>ऑफिसमध्ये जमा (पुष्टी)</span></div>'+
     '<div class="fee-k o"><b>'+emveRs(T.coll-T.rec)+'</b><span>भरणा / पुष्टी प्रलंबित</span></div>'+
@@ -3093,8 +3291,8 @@ function renderFeeNew(){
     if(!ok){w.innerHTML='<div class="alert aw"><div>⚠️ यादी आणता आली नाही.</div></div><button class="btn bp" data-action="feeretry">पुन्हा प्रयत्न करा</button>';return;}
     w.innerHTML=emveFees.length?emveFees.slice().reverse().map(function(f){
       return '<div class="fee-item'+(f.closed?' closed':'')+'"><div><b>'+emveEsc(f.name)+'</b> · '+emveRs(f.amount)+(Object.keys(f.clsAmt).length?' (काही वर्गांना वेगळी)':'')+
-        '<div class="fee-sub">'+(emveFeeList[f.id]?'फक्त निवडक '+emveFeeListN(f.id)+' विद्यार्थी · ':'सर्व विद्यार्थी · ')+f.classes.map(emveClsLabel).join(', ')+' · '+(Object.keys(f.clsCol||{}).length?'संकलन वर्गनिहाय':f.collector?emveEsc(f.collector):'वर्गशिक्षक')+(f.due?' · शेवट '+formatDateIndian(f.due):'')+'</div></div>'+
-        '<span class="fee-btns" id="fdw-'+emveAttr(f.id)+'"><button class="btn bo bsm" data-action="feelist" data-id="'+emveAttr(f.id)+'">👥 '+(emveFeeList[f.id]?'यादी ('+emveFeeListN(f.id)+') · नावे जोडा / काढा':'विद्यार्थी यादी')+'</button><button class="btn bo bsm" data-action="feecol" data-id="'+emveAttr(f.id)+'">👤 संकलन अधिकार</button><button class="btn bo bsm" data-action="feedue" data-id="'+emveAttr(f.id)+'">📅 मुदतवाढ</button>'+emveFeePauseBtn(f)+'<button class="btn bo bsm" data-action="feedel" data-id="'+emveAttr(f.id)+'" style="color:#b91c1c;border-color:#fca5a5;">🗑 शुल्क काढा</button></span></div>';}).join(''):'<div style="color:var(--mt);">अजून कोणतेही शुल्क नाही.</div>';
+        '<div class="fee-sub">'+(emveFeeList[f.id]?'फक्त निवडक '+emveFeeListN(f.id)+' विद्यार्थी · ':emveFeeOpt(f)?'🚌 सहल (ऐच्छिक) · ':'सर्व विद्यार्थी · ')+f.classes.map(emveClsLabel).join(', ')+' · '+(Object.keys(f.clsCol||{}).length?'संकलन वर्गनिहाय':f.collector?emveEsc(f.collector):'वर्गशिक्षक')+(f.due?' · शेवट '+formatDateIndian(f.due):'')+'</div></div>'+
+        '<span class="fee-btns" id="fdw-'+emveAttr(f.id)+'">'+(emveFeeOpt(f)?'':'<button class="btn bo bsm" data-action="feelist" data-id="'+emveAttr(f.id)+'">👥 '+(emveFeeList[f.id]?'यादी ('+emveFeeListN(f.id)+') · नावे जोडा / काढा':'विद्यार्थी यादी')+'</button>')+'<button class="btn bo bsm" data-action="feecol" data-id="'+emveAttr(f.id)+'">👤 संकलन अधिकार</button><button class="btn bo bsm" data-action="feedue" data-id="'+emveAttr(f.id)+'">📅 मुदतवाढ</button>'+emveFeePauseBtn(f)+'<button class="btn bo bsm" data-action="feedel" data-id="'+emveAttr(f.id)+'" style="color:#b91c1c;border-color:#fca5a5;">🗑 शुल्क काढा</button></span></div>';}).join(''):'<div style="color:var(--mt);">अजून कोणतेही शुल्क नाही.</div>';
   });
 }
 /* ---- who collects in each class (admin can change any time) ---- */
@@ -3272,6 +3470,8 @@ function emveFeeDueSave(id){
 /* delete a fee created by mistake (e.g. duplicate ID card fee): only when no money / माफ is recorded in any class */
 function emveFeeDelete(id){
   var f=emveFeeFind(id);if(!f||!emveFeeIsAdm())return;
+  if(emveFeeOpt(f)){if(!spLoaded){spLoad(function(ok){if(ok)emveFeeDelete(id);else toast('Internet मुळे तपासता आले नाही. पुन्हा प्रयत्न करा.','err');});return;}
+    if(spFind(id)){toast('ही सहल आहे. ती स्पर्धा व उपक्रम → स्पर्धा नियोजन मधून काढा.','err');return;}}
   var cls=f.classes.slice(),i=0,used=[];toast('तपासत आहे…');
   (function next(){
     if(i>=cls.length){
