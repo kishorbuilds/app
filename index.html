@@ -1719,6 +1719,7 @@ function renderNoticeBoard(){
 
 function showHome(){
   emveAsFlush();
+  emveUpdCheck();
   document.getElementById('home-view').style.display='block';
   document.getElementById('mod-view').style.display='none';
   curMod=null;
@@ -7831,7 +7832,7 @@ document.addEventListener('DOMContentLoaded',function(){
         else if(act==='mkcomb')emveMkComb(el.getAttribute('data-cls'),el.getAttribute('data-base'),el.getAttribute('data-term'));
         else if(act==='loadnikal')loadAndRenderNikal();
         else if(act==='emve-upd')emveUpdGo();
-        else if(act==='emve-upd-x'){var ub=document.getElementById('emve-upd');if(ub)ub.className='';emveUpd.hid=1;}
+        else if(act==='emve-upd-x'){var ub=document.getElementById('emve-upd');if(ub)ub.className='';emveUpd.hid=Date.now();}
         else if(act==='savett')saveTimetable();
         else if(act.indexOf('sp-')===0){spAct(act,el);break;}
         else if(act.indexOf('ex-')===0){exAct(act,el);break;}
@@ -8158,18 +8159,43 @@ function emvePrintForMenu(){
 window.addEventListener('beforeprint',emvePrintForMenu);
 /* app sent to background (WhatsApp, call, screen off): save now */
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')emveAsFlush();});
-/* ---- नवीन आवृत्ती: the app checks the server's copy of this page (ETag / Last-Modified) when it comes back
-   to the screen and every 30 min; if it changed, a bar at the bottom offers "अपडेट करा".
-   Unsaved entries are sent first; the page reloads only when nothing is pending. Works the same on iPhone and Android. */
-var emveUpd={base:'',hid:0,busy:0,at:0};
-function emveUpdTag(cb){
-  try{fetch(location.pathname+'?u='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){cb(r.ok?(r.headers.get('ETag')||r.headers.get('Last-Modified')||''):'');}).catch(function(){cb('');});}catch(e){cb('');}
-}
+/* ---- नवीन आवृत्ती: is the server's page newer than THIS open page? A tiny HEAD request at start, on every return to the
+   app / home page and every 3 min. Only when its date is newer than this page's own date (document.lastModified) is the
+   new page fetched and its code compared with the running code, so a publish that did not change the app (e.g. only the
+   test page) shows nothing. Changed: on the untouched login screen it reloads by itself (once per version, so it can never
+   loop); everywhere else the bar "अपडेट करा" comes. Unsaved entries are sent first. Any failure = nothing happens. */
+var emveUpd={hid:0,busy:0,at:0,same:'',found:'',touch:0,chk:0,
+  own:(function(){var d=Date.parse(document.lastModified);return isNaN(d)||Date.now()-d<5000?0:d;})()};
+function emveUpdSrc(){return [].slice.call(document.querySelectorAll('script:not([src]),style')).filter(function(e){return e.textContent.length>20000;});}
 function emveUpdCheck(){
-  if(Date.now()-emveUpd.at<60000)return;emveUpd.at=Date.now();
-  emveUpdTag(function(t){if(!t)return;if(!emveUpd.base){emveUpd.base=t;return;}if(t!==emveUpd.base)emveUpdShow();});
+  if(!emveUpd||emveUpd.busy||Date.now()-emveUpd.at<(emveUpd.chk?60000:20000))return;emveUpd.at=Date.now();emveUpd.chk=1;
+  var end=function(){emveUpd.chk=0;},tag='';
+  try{
+    fetch(location.pathname+'?u='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){
+      if(!r.ok)return;
+      var lm=r.headers.get('Last-Modified')||'',d=Date.parse(lm);tag=r.headers.get('ETag')||lm;
+      if(!tag||tag===emveUpd.same)return;
+      if(emveUpd.found===tag){emveUpdFound(tag);return;}
+      if(emveUpd.own&&!isNaN(d)&&d<=emveUpd.own){emveUpd.same=tag;return;}
+      return fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(function(q){return q.ok?q.text():'';}).then(function(t){
+        var S=emveUpdSrc();if(t.length<500000||t.slice(-200).indexOf('</html>')<0||!S.length)return;
+        if(S.every(function(e){return t.indexOf(e.textContent)>=0;})){emveUpd.same=tag;return;}
+        emveUpd.found=tag;emveUpdFound(tag);
+      });
+    }).then(end,end);
+  }catch(e){end();}
+}
+function emveUpdFound(tag){
+  var l=document.getElementById('login-screen'),p=document.getElementById('l-pw'),done='';
+  try{done=sessionStorage.getItem('emve_upd_auto')||'';}catch(e){done=tag;}
+  if(l&&l.style.display!=='none'&&!curRole&&!emveUpd.touch&&!(p&&p.value)&&!emveAsPending()&&done!==tag){
+    try{sessionStorage.setItem('emve_upd_auto',tag);}catch(e){emveUpdShow();return;}
+    emveUpdGo();return;
+  }
+  emveUpdShow();
 }
 function emveUpdShow(){
+  if(emveUpd.hid&&Date.now()-emveUpd.hid<15*60*1000)return;
   var b=document.getElementById('emve-upd');
   if(!b){b=document.createElement('div');b.id='emve-upd';b.innerHTML='<span>🔄 ॲपमध्ये नवीन बदल आले आहेत.</span><button type="button" class="emve-upd-go" data-action="emve-upd">अपडेट करा</button><button type="button" class="emve-upd-x" data-action="emve-upd-x" aria-label="बंद">✕</button>';document.body.appendChild(b);}
   b.className='on';
@@ -8179,15 +8205,18 @@ function emveUpdGo(){
   var b=document.getElementById('emve-upd');if(b)b.querySelector('span').textContent='⏳ अपडेट होत आहे…';
   emveAsFlush();var t0=Date.now();
   (function wait(){
-    if(!emveAsPending()){var go=function(){location.reload();};try{fetch(location.pathname,{cache:'reload'}).then(go,go);}catch(e){go();}return;}
+    if(!emveAsPending()){var no=function(){emveUpd.busy=0;if(b){b.querySelector('span').textContent='🔄 ॲपमध्ये नवीन बदल आले आहेत.';toast('अपडेट झाले नाही. Internet तपासा.','err');}};
+      try{fetch(location.pathname,{cache:'reload'}).then(function(r){if(r.ok)location.reload();else no();}).catch(no);}catch(e){no();}return;}
     if(Date.now()-t0>15000){emveUpd.busy=0;if(b)b.querySelector('span').textContent='🔄 ॲपमध्ये नवीन बदल आले आहेत.';toast('भरलेली माहिती अजून save झाली नाही (Internet?). Save झाल्यावर पुन्हा अपडेट करा.','err');return;}
     setTimeout(wait,500);
   })();
 }
-emveUpdCheck();
+/* after the whole page is read, so all its code is compared */
+document.addEventListener('DOMContentLoaded',emveUpdCheck);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){emveUpd.at=0;emveUpdCheck();}});
 window.addEventListener('pageshow',function(e){if(e.persisted){emveUpd.at=0;emveUpdCheck();}});
-setInterval(function(){if(document.visibilityState==='visible')emveUpdCheck();},30*60*1000);
+setInterval(function(){if(document.visibilityState==='visible')emveUpdCheck();},3*60*1000);
+['pointerdown','keydown','touchstart'].forEach(function(n){document.addEventListener(n,function(){emveUpd.touch=1;},true);});
 window.addEventListener('online',function(){emveAS.fail=0;emveAsRun();});
 window.addEventListener('popstate',function(){
   var mv=document.getElementById('mod-view'),inMod=mv&&mv.style.display!=='none';
