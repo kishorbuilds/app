@@ -4017,7 +4017,7 @@ function emveCatE(v){return emveEsc(String(v==null?'':v));}
 function emveCatCols(ws){return '<colgroup>'+ws.map(function(w){return '<col style="width:'+w+'mm">';}).join('')+'</colgroup>';}
 function emveCatPage1(D){
   var lbl=function(t){return t.split('|').join('<br>');};
-  var grp=[['मोफत|शिक्षण',7.3,7.31],['प्राथमिक|शिक्षक',7.3,7.31],['माध्यमिक|शिक्षक',7.3,7.31],['आजी/माजी|शिक्षक',7.24,9.54],['बी.सी.',7.3,7.31]];
+  var grp=[['मोफत|शिक्षण',7.3,7.31],['प्राथमिक|शिक्षक',7.3,7.31],['माध्यमिक|शिक्षक',7.3,7.31],['आजी/माजी|शिक्षक',7.24,7.31],['बी.सी.',7.3,7.31]];
   /* a label over two rows without rowspan (the PDF renderer paints rowspan cells wrongly) */
   var span=function(h,t){return '<div class="c-span" style="height:'+h+'mm">'+t+'</div>';};
   var blank=function(n,g){var s='';for(var i=0;i<n;i++)s+='<td'+(g?' class="cg"':'')+'></td>';return s;};
@@ -4026,11 +4026,14 @@ function emveCatPage1(D){
     rows+='<tr style="height:'+g[1]+'mm"><td class="cg cl nb">'+span(g[1]+g[2],lbl(g[0]))+'</td><td class="cl">मुले</td>'+blank(10,true)+'</tr>'+
       '<tr style="height:'+g[2]+'mm"><td class="cg"></td><td class="cl">मुली</td>'+blank(10,false)+'</tr>';
   });
-  rows+='<tr style="height:7.3mm"><td class="cg cl">एकूण</td><td class="cl">मुले</td><td class="cg nb"></td>'+blank(9,true)+'</tr>'+
-    '<tr style="height:8.36mm"><td></td><td class="cl">मुली</td><td class="cg"></td>'+blank(9,false)+'</tr>'+
+  /* एकूण block: मुले / मुली / एकूण rows; the first-day column has the numbers only (empty when a gender is missing) */
+  var fd=D.first?[D.first[0],D.first[1],D.first[0]+D.first[1]]:['','',''];
+  ['मुले','मुली','एकूण'].forEach(function(l,i){var g=i!==1;
+    rows+='<tr style="height:6.2mm"><td class="cg cl'+(i<2?' nb':'')+'">'+(i?'':span(18.6,'एकूण'))+'</td><td class="cl">'+l+'</td><td class="cv'+(g?' cg':'')+'">'+fd[i]+'</td>'+blank(9,g)+'</tr>';});
+  rows+=
     '<tr style="height:8.55mm"><td colspan="6" class="cg cft">पटावरील संख्या :</td><td colspan="6" class="cg cft">सरासरी हजेरी:</td></tr>';
   var t1='<table style="left:21.42mm;top:61.11mm;width:176.38mm;">'+emveCatCols([17.09,12.32,15.6,13.81,14.67,14.73,14.68,14.73,14.67,14.68,13.37,16.03])+
-    '<tr style="height:8.79mm"><td colspan="12" class="c-t1">विद्यार्थी संख्या</td></tr>'+
+    '<tr style="height:8.08mm"><td colspan="12" class="c-t1">विद्यार्थी संख्या</td></tr>'+
     '<tr style="height:8.48mm"><td colspan="2" class="cg nb">'+span(23.34,'शुल्काप्रमाणे<br>विद्यार्थ्यांची वर्गवारीने<br>संख्या')+'</td><td class="nb">'+span(23.34,'महिन्याच्या<br>पहिल्या<br>दिवशीची<br>संख्या')+'</td><td colspan="4" class="cg">दाखल झाले</td><td colspan="4" class="cg">सोडून गेले</td><td class="cg nb">'+span(23.34,'महिन्याच्या<br>शेवटची<br>संख्या')+'</td></tr>'+
     '<tr style="height:14.86mm"><td colspan="2" class="cg"></td><td></td><td>नवीन</td><td>इयत्ता<br>बदलुन</td><td>तुकडी<br>बदलून</td><td>शुल्क<br>बदलून</td><td>शुल्क<br>देऊन</td><td>इयत्ता<br>बदलुन</td><td>तुकडी<br>बदलून</td><td>शुल्क<br>बदलून</td><td class="cg"></td></tr>'+rows+'</table>';
   var heads=['एकूण|विद्यार्थी','बिगर|मागासवर्ग','अनु.जाती|नवबौद्धांस|ह','अनु.जमा|ती S.T.','विमुक्त|जाती|V.J.A.','भटक्या|जमाती|N.T.B.','भटक्या|जमाती|N.T.C.','भटक्या|जमाती|N.T.D.','इतर मागास|वर्ग OBC','विशेष|मागास|प्रवर्ग','एकूण|मागास'];
@@ -4184,11 +4187,14 @@ function emveCatData(cls,k){
     o.g=emveCatGender(s);o.c=emveCatCatCol(s);o.r=emveCatRelCol(s);
     if(o.g<0)noG.push(s.name);if(o.c<0)noC.push(s.name);if(o.r<0)noR.push(s.name);if(!dob)noD.push(s.name);else if(o.age===''||o.age<10||o.age>18)outAge.push(s.name+' ('+o.age+')');
     return o;});
+  /* महिन्याच्या पहिल्या दिवशीची संख्या: on the roll before this month; who joins in this very month is not in it */
+  if(!noG.length){D.first=[0,0];var nw=[];getStds(cls).forEach(function(s){if(!emveStdInM(s,k))return;if(emveAdmIx(s)===emveMIx(k)){nw.push(s.roll+' '+s.name);return;}D.first[emveCatGender(s)]++;});
+    if(nw.length)D.warn.push('या महिन्यात दाखल, म्हणून पहिल्या दिवशीच्या संख्येत धरलेले नाहीत: '+nw.join(', '));}
   D.sb=emveCatSubjects(cls);
   var dash=function(n){return n?n:'-';};
   var names=function(a){return a.slice(0,6).join(', ')+(a.length>6?' … (+'+(a.length-6)+')':'');};
   if(noYs)D.warn.push(noYs+' विद्यार्थ्यांचे मागील महिन्यांचे हजर दिवस ॲपमध्ये जतन नाहीत — त्यांचा "वर्षारंभापासून ह." रकाना कोरा राहील.');
-  if(noG.length)D.warn.push('लिंग नोंद नाही: '+names(noG));
+  if(noG.length)D.warn.push('लिंग नोंद नाही: '+names(noG)+' — पहिल्या दिवशीची संख्या कोरी राहील.');
   if(!noG.length&&!noC.length){
     var t=[];for(var j=0;j<11;j++)t.push([0,0]);
     D.st.forEach(function(o){t[0][o.g]++;t[o.c][o.g]++;if(o.c>1)t[10][o.g]++;});
