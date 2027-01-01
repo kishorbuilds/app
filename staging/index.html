@@ -1856,7 +1856,7 @@ function renderSec(id){
 }
 
 // ---- स्पर्धा व उपक्रम (competitions: class-wise participant lists) ----
-/* Spardha [ID, स्पर्धा, तारीख, नियोजन, प्रभारी, वर्ग, कमाल प्रति वर्ग, स्थिती]  (admin creates/edits; वर्ग = 5a|6b…; स्थिती चालू/बंद)
+/* Spardha [ID, स्पर्धा, तारीख, नियोजन, प्रभारी, वर्ग, कमाल प्रति वर्ग, स्थिती]  (admin creates/edits; वर्ग = 5a|6b…; स्थिती चालू/बंद/पूर्ण = जुनी, फक्त प्रशासनाला)
    sp_<cls> [स्पर्धा ID, विद्यार्थी ID, हजेरी क्र., नाव, नोंद करणारे, दिनांक]; a '#' row keeps each tab non-empty (server refuses empty saves)
    नोंद (column 9, chosen by admin per competition): 'वर्गशिक्षक' = every class teacher ticks own class (+ प्रभारी, if any, all classes);
    'प्रभारी' = only the प्रभारी शिक्षक (one or more, '|' separated in column 5) tick, in all classes. Admin can always tick. बंद = only admin can change. */
@@ -1879,7 +1879,7 @@ function spIncTxt(c){return c.inc.map(function(n){return emveFullName(n)||n;}).j
 function spMyClass(){return curRole==='shik'&&curTc?normalizeClass(curTc.classOf||''):'';}
 function spCanCls(c,cls){if(!c||c.cls.indexOf(cls)<0)return false;if(spIsAdm()||spIsInc(c))return true;return c.mode!=='प्रभारी'&&!!cls&&spMyClass()===cls;}
 function spMyCls(c){return c?c.cls.filter(function(x){return spCanCls(c,x);}):[];}
-function spCanEdit(c){return !!c&&(spIsAdm()||c.st!=='बंद');}
+function spCanEdit(c){return !!c&&!spDone(c)&&(spIsAdm()||c.st!=='बंद');}
 function spFind(id){for(var i=0;i<spList.length;i++)if(spList[i].id===id)return spList[i];return null;}
 function spOrd(cls){cls=String(cls||'');var n=parseInt(cls,10);if(isNaN(n))return 999;var l=cls.charCodeAt(cls.length-1);return n*10+(l>=97&&l<=122?l-96:0);} /* 5 वी अ, 5 वी ब, 6 वी अ … 10 वी */
 function spH(t){return emveEsc(String(t==null?'':t));}
@@ -1891,7 +1891,7 @@ function spParse(r){
   spList=[];
   r.slice(1).forEach(function(x){var id=String(x[0]||'').trim();if(!id||id==='#')return;
     spList.push({id:id,name:String(x[1]||'').trim(),on:normalizeDate(String(x[2]||'')),plan:String(x[3]||''),inc:String(x[4]||'').split('|').map(function(n){return n.trim();}).filter(Boolean),mode:String(x[8]||'').trim()==='प्रभारी'?'प्रभारी':'वर्गशिक्षक',
-      cls:String(x[5]||'').split('|').map(function(c){return normalizeClass(c);}).filter(Boolean),max:Math.max(0,parseInt(x[6],10)||0),st:String(x[7]||'').trim()==='बंद'?'बंद':'चालू'});});
+      cls:String(x[5]||'').split('|').map(function(c){return normalizeClass(c);}).filter(Boolean),max:Math.max(0,parseInt(x[6],10)||0),st:/^(बंद|पूर्ण)$/.test(String(x[7]||'').trim())?String(x[7]).trim():'चालू'});});
   spList.sort(function(a,b){return String(b.on||'').localeCompare(String(a.on||''));});
 }
 function spRetryHtml(){return '<div class="alert aw"><div>⚠️ server वरून माहिती आली नाही. इंटरनेट तपासा.</div></div><button class="btn bo" data-action="sp-retry">🔄 पुन्हा प्रयत्न करा</button>';}
@@ -1902,9 +1902,9 @@ function secSpAdm(){if(!spIsAdm())return noAccess();return '<div class="card"><d
 function renderSpList(){
   var el=document.getElementById('sp-root');if(!el)return;
   if(!spLoaded){el.innerHTML='⏳ आणत आहे…';spLoad(function(ok){if(!ok){var e2=document.getElementById('sp-root');if(e2)e2.innerHTML=spRetryHtml();return;}renderSpList();});return;}
-  var cur=spFind(spCur);if(cur&&spVis(cur)){renderSpOne();return;}
+  var cur=spFind(spCur);if(cur&&spVis(cur)&&(!spDone(cur)||document.getElementById('sp-adm'))){renderSpOne();return;}
   spCur='';
-  var vis=spList.filter(spVis);
+  var vis=spList.filter(function(c){return !spDone(c)&&spVis(c);});
   if(!vis.length){el.innerHTML='<div class="alert ai"><div>ℹ️ '+(spIsAdm()?'अजून कोणतीही स्पर्धा तयार केलेली नाही. <b>स्पर्धा नियोजन</b> मधून नवीन स्पर्धा किंवा सहल तयार करा.':'तुमच्या वर्गासाठी सध्या कोणतीही स्पर्धा नाही.')+'</div></div>';return;}
   el.innerHTML='<div style="display:grid;gap:8px;">'+vis.map(function(c){
     if(spIsTrip(c))return spTripCard(c,false);
@@ -1936,18 +1936,19 @@ function renderSpOne(){
   var cnt=c.cls.slice().sort(function(a,b){return spOrd(a)-spOrd(b);}).map(function(x){var k=spIds(c,x).length;
     return '<span style="display:inline-block;padding:3px 8px;margin:2px;border-radius:12px;background:'+(k?'#dcfce7':'#f1f5f9')+';font-size:12px;">'+spH(emveClsLabel(x))+': <b>'+k+'</b></span>';}).join('');
   var canEd=spCanEdit(c);
-  var h='<button class="btn bo bsm" data-action="sp-back">← सर्व स्पर्धा</button>'+
+  var h='<button class="btn bo bsm" data-action="sp-back">← मागे</button>'+
     '<div style="margin:10px 0 6px;font-size:18px;font-weight:800;">🏆 '+spH(c.name)+'</div>'+
     '<div style="font-size:13px;color:#475569;">📅 '+spH(c.on?fmt(c.on):'-')+(c.inc.length?' · प्रभारी शिक्षक: <b>'+spH(spIncTxt(c))+'</b>':'')+' · नोंद: '+(c.mode==='प्रभारी'?'फक्त प्रभारी':'वर्गशिक्षक')+(c.max?' · प्रति वर्ग कमाल '+c.max+' विद्यार्थी':'')+'</div>'+
     (c.plan?'<div style="white-space:pre-wrap;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px;margin-top:8px;font-size:14px;">'+spH(c.plan)+'</div>':'')+
+    (spDone(c)?'<div class="alert ai" style="margin-top:8px;"><div>📁 ही जुनी स्पर्धा आहे. फक्त पाहणे व प्रिंट.</div></div>':'')+
     (c.st==='बंद'?'<div class="alert aw" style="margin-top:8px;"><div>🔒 या स्पर्धेची नोंदणी बंद आहे'+(spIsAdm()?' (प्रशासन म्हणून तुम्ही बदल करू शकता).':'. बदल करता येणार नाहीत.')+'</div></div>':'')+
     '<div style="margin-top:8px;">'+cnt+'</div>';
   if(spCls){
-    var list=getStds(spCls);
+    var list=getStds(spCls);if(spDone(c))list=list.filter(function(s){return spSel[s.id];});
     h+='<div class="fg" style="margin-top:10px;"><label>वर्ग</label>'+(mine.length>1?'<select class="spc" data-kind="cls">'+mine.slice().sort(function(a,b){return spOrd(a)-spOrd(b);}).map(function(x){return '<option value="'+x+'"'+(x===spCls?' selected':'')+'>'+spH(emveClsLabel(x))+'</option>';}).join('')+'</select>':'<div style="font-weight:700;">'+spH(emveClsLabel(spCls))+'</div>')+'</div>';
-    if(!list.length)h+='<div class="alert ai"><div>या वर्गात विद्यार्थी नाहीत.</div></div>';
+    if(!list.length)h+='<div class="alert ai"><div>'+(spDone(c)?'या वर्गातून कोणी सहभागी नव्हते.':'या वर्गात विद्यार्थी नाहीत.')+'</div></div>';
     else{
-      h+='<div style="font-size:13px;color:#475569;margin:4px 0;">सहभागी विद्यार्थ्यांच्या नावावर ✔ करा आणि <b>जतन करा</b>.</div>'+
+      h+=(spDone(c)?'':'<div style="font-size:13px;color:#475569;margin:4px 0;">सहभागी विद्यार्थ्यांच्या नावावर ✔ करा आणि <b>जतन करा</b>.</div>')+
         '<div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">'+list.map(function(s){var on=!!spSel[s.id];
         return '<label style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid #f1f5f9;background:'+(on?'#f0fdf4':'#fff')+';cursor:pointer;">'+
           '<input type="checkbox" class="spc" data-kind="tick" data-sid="'+emveAttr(s.id)+'"'+(on?' checked':'')+(canEd?'':' disabled')+' style="width:20px;height:20px;flex:none;">'+
@@ -1977,7 +1978,7 @@ function spCheck(){
   return {err:err,warn:warn};
 }
 function spNote(){
-  var el=document.getElementById('sp-note');if(!el)return;var c=spFind(spCur);if(!c)return;
+  var el=document.getElementById('sp-note');if(!el)return;var c=spFind(spCur);if(!c||spDone(c))return;
   var k=spPicked().length,r=spCheck();
   el.innerHTML='<div style="font-weight:700;">निवडलेले: '+k+(c.max?' / कमाल '+c.max:'')+'</div>'+
     (spDirty?'<div style="background:#fef9c3;border:1px solid #facc15;border-radius:6px;padding:6px;margin-top:4px;">✏️ जतन न केलेले बदल आहेत.</div>':'')+
@@ -2022,14 +2023,17 @@ function renderSpAdm(){
   var el=document.getElementById('sp-adm');if(!el)return;
   if(!spLoaded){el.innerHTML='⏳ आणत आहे…';spLoad(function(ok){if(!ok){var e2=document.getElementById('sp-adm');if(e2)e2.innerHTML=spRetryHtml();return;}renderSpAdm();});return;}
   if(spEdit){el.innerHTML=spEdit.trip?spTripFormHtml(spEdit):spFormHtml(spEdit);spFormNote();return;}
+  if(spOld){el.innerHTML=spOldHtml();return;}
+  var act=spList.filter(function(c){return !spDone(c);}),nOld=spList.length-act.length;
   el.innerHTML='<button class="btn bp" data-action="sp-new" style="width:100%;">➕ नवीन स्पर्धा तयार करा</button><button class="btn bs" data-action="sp-tnew" style="width:100%;margin-top:6px;">🚌 नवीन शैक्षणिक सहल (फीसह)</button>'+
-    (spList.length?'<div style="display:grid;gap:8px;margin-top:10px;">'+spList.map(function(c){
+    (act.length?'<div style="display:grid;gap:8px;margin-top:10px;">'+act.map(function(c){
       if(spIsTrip(c))return spTripCard(c,true);
       return '<div class="card" style="margin:0;"><div style="font-weight:800;">🏆 '+spH(c.name)+(c.st==='बंद'?' <span style="font-size:12px;color:#64748b;">(बंद)</span>':'')+'</div>'+
         '<div style="font-size:13px;color:#475569;">📅 '+spH(c.on?fmt(c.on):'-')+(c.inc.length?' · प्रभारी: '+spH(spIncTxt(c)):' · प्रभारी नाही')+' · नोंद: '+(c.mode==='प्रभारी'?'फक्त प्रभारी':'वर्गशिक्षक')+(c.max?' · प्रति वर्ग कमाल '+c.max:'')+'</div>'+
         '<div style="font-size:12px;color:#64748b;">वर्ग: '+c.cls.map(function(x){return spH(emveClsLabel(x));}).join(', ')+'</div>'+
-        '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;"><button class="btn bo bsm" data-action="sp-edit" data-id="'+emveAttr(c.id)+'">✏️ बदला</button><button class="btn bo bsm" data-action="sp-del" data-id="'+emveAttr(c.id)+'">🗑 काढा</button></div></div>';
-    }).join('')+'</div>':'<div class="alert ai" style="margin-top:10px;"><div>अजून कोणतीही स्पर्धा नाही.</div></div>');
+        '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;"><button class="btn bo bsm" data-action="sp-edit" data-id="'+emveAttr(c.id)+'">✏️ बदला</button>'+spDoneBtn(c)+'</div></div>';
+    }).join('')+'</div>':'<div class="alert ai" style="margin-top:10px;"><div>सध्या कोणतीही चालू स्पर्धा नाही.</div></div>')+
+    '<button class="btn bo" data-action="sp-old" style="width:100%;margin-top:12px;">📁 जुन्या स्पर्धा ('+nOld+')</button>';
 }
 function spFormHtml(e){
   var tl=(TEACHERS||[]).filter(function(t){return exTk(t);});
@@ -2066,7 +2070,7 @@ function spFormCheck(f){
   if(f.mode==='प्रभारी'&&!f.inc.length)err.push('"फक्त प्रभारी" निवडले आहे: किमान एक प्रभारी शिक्षक निवडा.');
   if(f.mode==='वर्गशिक्षक'){var noCt=f.cls.filter(function(x){return !(TEACHERS||[]).some(function(t){return normalizeClass(t.classOf||'')===x;});});
     if(noCt.length)warn.push('या वर्गांना वर्गशिक्षक नाहीत: '+noCt.map(emveClsLabel).join(', ')+' (प्रभारी किंवा प्रशासनाला टिक करावे लागेल).');}
-  if(f.on&&f.on<today()&&f.st!=='बंद')warn.push('तारीख मागील आहे. स्पर्धा होऊन गेली असल्यास नोंदणी "बंद" करा.');
+  if(f.on&&f.on<today()&&f.st!=='बंद')warn.push('तारीख मागील आहे. स्पर्धा होऊन गेली असल्यास यादीत "✓ पूर्ण झाली" दाबा.');
   var old=f.id?spFind(f.id):null;
   if(old){var gone=old.cls.filter(function(x){return f.cls.indexOf(x)<0;});if(gone.length)warn.push('काढलेल्या वर्गांची ('+gone.map(emveClsLabel).join(', ')+') आधी निवडलेली नावे यादीत दिसणार नाहीत.');}
   return {err:err,warn:warn};
@@ -2104,7 +2108,7 @@ function spFormSave(){
 var spTripV='sum';
 function spIsTrip(c){return !!(c&&/^TR/.test(String(c.id)));}
 function spTripVis(c){var f=emveFeeFind(c.id);return spIsAdm()||!!(f&&f.classes.some(function(x){return emveFeeView(f,x);}));}
-function spVis(c){return spIsTrip(c)?spTripVis(c):(spIsAdm()||spMyCls(c).length>0);}
+function spVis(c){if(spDone(c)&&!spIsAdm())return false;return spIsTrip(c)?spTripVis(c):(spIsAdm()||spMyCls(c).length>0);}
 function spFeeBusy(){for(var k in emveFeeSaving)if(emveFeeSaving.hasOwnProperty(k))return true;return false;}
 function spTripSub(c,f){return '📅 '+spH(c.on?fmt(c.on):'-')+(f?' · फी <b>'+emveRs(f.amount)+'</b>'+(Object.keys(f.clsAmt).length?' (काही वर्गांना वेगळी)':'')+(f.due?' · शेवटची तारीख '+spH(fmt(f.due)):''):'');}
 function spTripCard(c,adm){
@@ -2114,7 +2118,7 @@ function spTripCard(c,adm){
     '<div style="font-size:13px;color:#475569;margin-top:2px;">'+spTripSub(c,f)+'</div>'+
     '<div style="font-size:12px;color:#64748b;margin-top:2px;">वर्ग: '+(f?f.classes:c.cls).map(function(x){return spH(emveClsLabel(x));}).join(', ')+'</div>'+
     (f?'':'<div style="color:#b91c1c;font-weight:700;margin-top:4px;">✖ या सहलीचे शुल्क सापडले नाही.'+(adm?' "बदला" उघडून पुन्हा जतन करा.':'')+'</div>')+
-    (adm?'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;"><button class="btn bo bsm" data-action="sp-edit" data-id="'+emveAttr(c.id)+'">✏️ बदला</button><button class="btn bo bsm" data-action="sp-del" data-id="'+emveAttr(c.id)+'">🗑 काढा</button></div>':
+    (adm?'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;"><button class="btn bo bsm" data-action="sp-edit" data-id="'+emveAttr(c.id)+'">✏️ बदला</button>'+spDoneBtn(c)+'</div>':
       '<div style="margin-top:6px;font-weight:800;color:#15803d;">'+(spIsAdm()?'📒 हिशेब पहा':'₹ फी गोळा करा')+' →</div>')+'</div>';
 }
 function spTripOpen(id){
@@ -2133,7 +2137,8 @@ function renderSpTrip(c){
     '<div style="margin:10px 0 6px;font-size:18px;font-weight:800;">🚌 '+spH(c.name)+'</div><div style="font-size:13px;color:#475569;">'+spTripSub(c,f)+'</div>'+
     (c.plan?'<div style="white-space:pre-wrap;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px;margin-top:8px;font-size:14px;">'+spH(c.plan)+'</div>':'');
   if(!f){el.innerHTML=h+'<div class="alert aw" style="margin-top:8px;"><div>✖ या सहलीचे शुल्क सापडले नाही. स्पर्धा नियोजन मध्ये सहल "बदला" उघडून पुन्हा जतन करा.</div></div></div>';return;}
-  if(adm)h+='<div style="display:flex;gap:6px;margin:10px 0;"><button class="btn '+(spTripV==='sum'?'bp':'bo')+'" style="flex:1;" data-action="sp-tv" data-id="sum">📒 हिशेब</button><button class="btn '+(spTripV==='col'?'bp':'bo')+'" style="flex:1;" data-action="sp-tv" data-id="col">₹ फी गोळा करा</button></div>';
+  if(spDone(c)){spTripV='sum';h+='<style>#sp-trip .fee-state,#sp-trip .fee-mini{display:none;}</style><div class="alert ai" style="margin-top:8px;"><div>📁 ही जुनी सहल आहे. फक्त हिशेब पाहणे व प्रिंट.</div></div>';}
+  else if(adm)h+='<div style="display:flex;gap:6px;margin:10px 0;"><button class="btn '+(spTripV==='sum'?'bp':'bo')+'" style="flex:1;" data-action="sp-tv" data-id="sum">📒 हिशेब</button><button class="btn '+(spTripV==='col'?'bp':'bo')+'" style="flex:1;" data-action="sp-tv" data-id="col">₹ फी गोळा करा</button></div>';
   if(f.closed&&spTripV==='col')h+='<div class="alert aw" style="margin-top:8px;"><div>⏸ ऑफिसने फी घेणे थांबवले आहे.</div></div>';
   h+='<div class="alert ai" style="margin:8px 0;"><div>फी दिलेले विद्यार्थीच सहलीत मोजले जातात. फी न दिलेले बाकीत दिसत नाहीत.</div></div>';
   if(spTripV==='sum')h+='<select id="fee-sf" style="display:none;"><option value="'+emveAttr(f.id)+'" selected></option></select><div id="fee-sum-t"></div>';
@@ -2265,7 +2270,7 @@ function spTripDel(c){
     spTripUsed(c.id,f?f.classes:[],function(used){
       spBusy=false;
       if(!used){toast('इंटरनेटमुळे तपासता आले नाही. पुन्हा प्रयत्न करा.','err');return;}
-      if(used.length){alert('"'+c.name+'" काढता येणार नाही: '+used.join(', ')+' मध्ये पैशांची नोंद आहे.\n\nहिशेब टिकावा म्हणून सहल पुसली जात नाही. "बदला" मधून फी घेणे थांबवा.');return;}
+      if(used.length){alert('"'+c.name+'" काढता येणार नाही: '+used.join(', ')+' मध्ये पैशांची नोंद आहे.\n\nहिशेब टिकावा म्हणून ती पुसली जात नाही. ती "जुन्या स्पर्धा" मध्येच राहील.');return;}
       if(!confirm('सहल "'+c.name+'" काढायची? यात कोणतीही रक्कम जमा नाही.'))return;
       var fin=function(){spPostList(spList.filter(function(x){return x.id!==c.id;}),'✓ सहल काढली',function(){if(spCur===c.id)spCur='';renderSpAdm();});};
       if(!f){fin();return;}
@@ -2277,11 +2282,74 @@ function spTripDel(c){
   });
 }
 
+/* ---------- finished competitions: स्थिती 'पूर्ण' = only admin sees them (जुन्या स्पर्धा: view, print, bring back, delete) ---------- */
+var spOld=false;
+function spDone(c){return !!(c&&c.st==='पूर्ण');}
+function spSetSt(c,st,msg){
+  spPostList(spList.map(function(x){if(x.id!==c.id)return x;var y={};for(var k in x)if(x.hasOwnProperty(k))y[k]=x[k];y.st=st;return y;}),msg,function(){if(spCur===c.id)spCur='';renderSpAdm();});
+}
+function spFinish(c){
+  if(spBusy)return;
+  if(spIsTrip(c)){spTripFinish(c);return;}
+  if(!confirm('"'+c.name+'" पूर्ण झाली?\nती शिक्षकांना दिसणार नाही. यादी "जुन्या स्पर्धा" मध्ये सुरक्षित राहील.'))return;
+  spSetSt(c,'पूर्ण','✓ "'+c.name+'" जुन्या स्पर्धांत ठेवली');
+}
+/* a trip can be finished only when all its money is confirmed by the office */
+function spTripFinish(c){
+  var no=function(){spBusy=false;toast('इंटरनेटमुळे तपासता आले नाही. पुन्हा प्रयत्न करा.','err');};
+  spBusy=true;toast('हिशेब तपासत आहे…');
+  emveFeeLoad(function(ok){
+    if(!ok){no();return;}
+    var f=emveFeeFind(c.id);if(!f){spBusy=false;spSetSt(c,'पूर्ण','✓ "'+c.name+'" जुन्या स्पर्धांत ठेवली');return;}
+    spTripUsed(c.id,f.classes,function(used){
+      if(!used){no();return;}
+      var left=[],part=0;
+      f.classes.forEach(function(x){var o=emveFeeStats(f,x,emveFeeData[emveFeeTab(f.id,x)]),b=Math.round(Math.max(o.coll-o.rec,o.given-o.rec)*100)/100;if(b>0)left.push(emveClsLabel(x)+': '+emveRs(b));part+=o.part;});
+      spBusy=false;
+      if(left.length){alert('"'+c.name+'" अजून पूर्ण करता येणार नाही. ऑफिसमध्ये पैसे जमा होणे / पुष्टी बाकी:\n\n'+left.join('\n'));return;}
+      if(!confirm('"'+c.name+'" पूर्ण झाली?\n'+(part?'⚠️ '+part+' विद्यार्थ्यांची थोडी फी अजून बाकी आहे.\n':'')+'ती शिक्षकांना दिसणार नाही आणि फी घेणे थांबेल. हिशेब "जुन्या स्पर्धा" मध्ये राहील.'))return;
+      var fin=function(){spSetSt(c,'पूर्ण','✓ "'+c.name+'" जुन्या स्पर्धांत ठेवली');};
+      if(f.closed){fin();return;}
+      f.closed=true;spBusy=true;
+      sheetPost('Fees',emveFeeRows(),function(res){spBusy=false;
+        if(!(res&&res.success)){f.closed=false;if(!(res&&(res.auth||res.stale)))toast('जतन झाले नाही. पुन्हा प्रयत्न करा.','err');return;}
+        emveFeeHomeAt=0;fin();});
+    });
+  });
+}
+function spRestore(c){
+  if(!confirm('"'+c.name+'" परत चालू यादीत आणायची?'+(spIsTrip(c)?'\nफी घेणे थांबलेलेच राहील; हवे असल्यास "बदला" मधून चालू करा.':'\nनोंदणी बंद राहील; हवे असल्यास "बदला" मधून चालू करा.')))return;
+  spSetSt(c,'बंद','✓ "'+c.name+'" परत आणली');
+}
+/* permanent delete, only from जुन्या स्पर्धा; says how many names go */
+function spDelete(c){
+  if(spBusy)return;if(!spDone(c)){toast('आधी "पूर्ण झाली" करा, मग जुन्या स्पर्धा मधून काढा.','err');return;}
+  if(spIsTrip(c)){spTripDel(c);return;}
+  var n=c.cls.length,bad=false;spBusy=true;toast('तपासत आहे…');
+  function fin(){spBusy=false;
+    if(bad){toast('इंटरनेटमुळे तपासता आले नाही. पुन्हा प्रयत्न करा.','err');return;}
+    var k=0;c.cls.forEach(function(x){k+=spIds(c,x).length;});
+    if(!confirm('"'+c.name+'" कायमची काढायची?\n'+(k?k+' सहभागी विद्यार्थ्यांची यादीही जाईल.':'यात एकही विद्यार्थी नाही.')+'\nॲपमधून ही परत आणता येणार नाही.'))return;
+    spPostList(spList.filter(function(x){return x.id!==c.id;}),'✓ स्पर्धा काढली',function(){if(spCur===c.id)spCur='';renderSpAdm();});}
+  if(!n){fin();return;}
+  c.cls.forEach(function(x){var tb='sp_'+x;sheetGet(tb,function(r){if(emveGetFailed[tb])bad=true;else spRows[x]=r||[];if(!--n)fin();});});
+}
+function spOldHtml(){
+  var L=spList.filter(spDone);
+  return '<button class="btn bo bsm" data-action="sp-old">← मागे</button><div style="margin:10px 0;font-size:17px;font-weight:800;">📁 जुन्या स्पर्धा ('+L.length+')</div>'+
+    (L.length?'<div style="display:grid;gap:8px;">'+L.map(function(c){var a=' data-id="'+emveAttr(c.id)+'">';
+      return '<div class="card" style="margin:0;border-left:4px solid #94a3b8;"><div style="font-weight:800;">'+(spIsTrip(c)?'🚌 ':'🏆 ')+spH(c.name)+'</div><div style="font-size:13px;color:#475569;">📅 '+spH(c.on?fmt(c.on):'-')+'</div>'+
+        '<div style="font-size:12px;color:#64748b;">वर्ग: '+c.cls.map(function(x){return spH(emveClsLabel(x));}).join(', ')+'</div>'+
+        '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;"><button class="btn bo bsm" data-action="sp-oldopen"'+a+(spIsTrip(c)?'📒 हिशेब / प्रिंट':'👁 यादी / प्रिंट')+'</button><button class="btn bo bsm" data-action="sp-restore"'+a+'↩ परत आणा</button><button class="btn bo bsm" style="color:#b91c1c;border-color:#fca5a5;" data-action="sp-del"'+a+'🗑 कायमची काढा</button></div></div>';}).join('')+'</div>':
+      '<div class="alert ai"><div>अजून कोणतीही जुनी स्पर्धा नाही.</div></div>');
+}
+function spDoneBtn(c){return '<button class="btn bs bsm" data-action="sp-done" data-id="'+emveAttr(c.id)+'">✓ पूर्ण झाली</button>'+(c.on&&c.on<today()?'<span style="align-self:center;font-size:12px;color:#b45309;font-weight:700;">तारीख होऊन गेली</span>':'');}
+
 function spAct(act,el){
   var id=el.getAttribute('data-id')||'';
   if(act==='sp-retry'){spLoaded=false;spRows={};if(document.getElementById('sp-adm'))renderSpAdm();else renderSpList();}
   else if(act==='sp-open')spOpen(id);
-  else if(act==='sp-back'){if(spDirty&&!confirm('जतन न केलेले बदल आहेत. ते सोडून मागे जायचे?'))return;spCur='';spCls='';spDirty=false;renderSpList();}
+  else if(act==='sp-back'){if(spDirty&&!confirm('जतन न केलेले बदल आहेत. ते सोडून मागे जायचे?'))return;spCur='';spCls='';spDirty=false;if(document.getElementById('sp-adm'))renderSpAdm();else renderSpList();}
   else if(act==='sp-save')spSave();
   else if(act==='sp-print')spPrint();
   else if(act==='sp-new'){spEdit={id:'',name:'',on:today(),plan:'',inc:[],mode:'वर्गशिक्षक',cls:CLASSES.map(function(k){return k.id;}),max:0,st:'चालू'};renderSpAdm();}
@@ -2292,10 +2360,11 @@ function spAct(act,el){
   else if(act==='sp-fcancel'){spEdit=null;renderSpAdm();}
   else if(act==='sp-fall'){var bx=[].slice.call(document.querySelectorAll('.sp-fc'));var on=bx.some(function(x){return !x.checked;});bx.forEach(function(x){x.checked=on;});spFormNote();}
   else if(act==='sp-fsave')spFormSave();
-  else if(act==='sp-del'){var d=spFind(id);if(!d)return;
-    if(spIsTrip(d)){spTripDel(d);return;}
-    if(!confirm('स्पर्धा "'+d.name+'" काढायची? तिची सहभागी यादीही ॲपमध्ये दिसणार नाही.'))return;
-    spPostList(spList.filter(function(x){return x.id!==id;}),'✓ स्पर्धा काढली',function(){if(spCur===id)spCur='';renderSpAdm();});}
+  else if(act==='sp-del'){var d=spFind(id);if(d)spDelete(d);}
+  else if(act==='sp-done'){var dn=spFind(id);if(dn)spFinish(dn);}
+  else if(act==='sp-restore'){var rs=spFind(id);if(rs&&!spBusy)spRestore(rs);}
+  else if(act==='sp-old'){spOld=!spOld;spCur='';renderSpAdm();}
+  else if(act==='sp-oldopen'){var ad=document.getElementById('sp-adm');if(ad){ad.innerHTML='<div id="sp-root"></div>';spOpen(id);}}
 }
 function spOnChange(t){
   var k=t.getAttribute('data-kind')||'';
@@ -3471,7 +3540,7 @@ function emveFeeDueSave(id){
 function emveFeeDelete(id){
   var f=emveFeeFind(id);if(!f||!emveFeeIsAdm())return;
   if(emveFeeOpt(f)){if(!spLoaded){spLoad(function(ok){if(ok)emveFeeDelete(id);else toast('Internet मुळे तपासता आले नाही. पुन्हा प्रयत्न करा.','err');});return;}
-    if(spFind(id)){toast('ही सहल आहे. ती स्पर्धा व उपक्रम → स्पर्धा नियोजन मधून काढा.','err');return;}}
+    if(spFind(id)){toast('ही सहल आहे. ती स्पर्धा नियोजन → जुन्या स्पर्धा मधून काढा.','err');return;}}
   var cls=f.classes.slice(),i=0,used=[];toast('तपासत आहे…');
   (function next(){
     if(i>=cls.length){
@@ -3501,6 +3570,8 @@ function emveFeeDelete(id){
 function emveFeePauseBtn(f){return f.closed?'<button class="btn bs bsm" data-action="feeclose" data-id="'+emveAttr(f.id)+'">▶ पुन्हा सुरू करा</button>':'<button class="btn bo bsm fee-pause" data-action="feeclose" data-id="'+emveAttr(f.id)+'">⏸ थांबवा</button>';}
 function emveFeeClose(id){
   var f=emveFeeFind(id);if(!f)return;
+  if(emveFeeOpt(f)&&f.closed){if(!spLoaded){spLoad(function(ok){if(ok)emveFeeClose(id);else toast('Internet मुळे तपासता आले नाही. पुन्हा प्रयत्न करा.','err');});return;}
+    if(spDone(spFind(id))){toast('ही सहल पूर्ण झाली आहे. आधी स्पर्धा नियोजन → जुन्या स्पर्धा मधून परत आणा.','err');return;}}
   if(!confirm(f.closed?'"'+f.name+'" फी भरणे पुन्हा सुरू करायचे? शिक्षकांना ते पुन्हा दिसेल.':'"'+f.name+'" फी भरणे थांबवायचे?\nशिक्षकांना ते दिसणार नाही. आतापर्यंतचा हिशेब सुरक्षित राहील.'))return;
   f.closed=!f.closed;
   sheetPost('Fees',emveFeeRows(),function(res){
